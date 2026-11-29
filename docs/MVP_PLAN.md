@@ -26,7 +26,7 @@ Legend: ✅ done · ⬜ to do
 | 1.3 | ✅ **Gold Desk (GC)**: real yields (U.S. Treasury), dollar index, futures curve, COT, ETF flows proxy, seasonality, Fed calendar | Claude | desk on real data |
 | 1.4 | ✅ **ES/NQ internals**: mega-cap contributions (NVDA, MSFT, AAPL, AMZN, META, GOOGL, AVGO, TSLA) like the Dow desk; breadth | Claude | "who's moving ES/NQ" panel |
 | 1.5 | ✅ **Economic calendar** with real dates (CPI, NFP, FOMC, PCE, ISM, EIA, API, storage) feeding the Insider, signals and Copilot | Claude | events show on the right days |
-| 1.6 | ⬜ **Validate signals on real history** (Databento 1-min, 2–3 years per market): keep what holds out-of-sample, label the rest experimental | Claude + You (Databento credit) | published stats per strategy |
+| 1.6 | 🟡 **Validate signals on real history**: harness done (`python -m app.tools.validate`, report in `docs/VALIDATION.md`, `/api/validation`); baseline on 42–45 Yahoo sessions = 0 validated. **Needs your Databento key** to backfill 2–3 years per market, then re-run | Claude + You (Databento credit) | published stats per strategy |
 | 1.7 | ⬜ **Copilot evaluation set**: 30 typical trader questions with expected tool use; tune prompt and effort | Claude | eval passes; cost per question measured |
 | 1.8 | ⬜ **Robustness**: error states, empty states, slow-source handling, mobile/tablet layout, page speed | Claude | clean on desktop and mobile |
 

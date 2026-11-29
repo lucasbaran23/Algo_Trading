@@ -714,6 +714,17 @@ def gold_desk():
     return _clean(gold.desk(hub.md))
 
 
+# ---------------------------------------------------------------------- strategy validation
+@app.get("/api/validation")
+def validation_report():
+    """The last strategy validation run (python -m app.tools.validate): verdict per strategy and market."""
+    from .tools import validate
+    rep = validate.load_report()
+    if rep is None:
+        raise HTTPException(404, "No validation report yet: run `cd backend && python -m app.tools.validate`.")
+    return rep
+
+
 # ---------------------------------------------------------------------- economic calendar
 @app.get("/api/econ/calendar")
 def econ_calendar(days: int = 21, markets: str = "ES,NQ,YM,GC,CL,NG"):

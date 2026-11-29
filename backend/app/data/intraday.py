@@ -213,11 +213,15 @@ def live_history(md, sym: str, max_age_s: int = 600) -> pd.DataFrame:
     return out
 
 
-def bars(md, symbol: str, sessions: int = 250) -> tuple[pd.DataFrame, str]:
+MAX_SESSIONS = int(os.getenv("INTRADAY_SESSIONS", "250"))   # the validation harness raises this to use years of bars
+
+
+def bars(md, symbol: str, sessions: int | None = None) -> tuple[pd.DataFrame, str]:
     """Intraday bars for a market and their source: 'CSV' (your file), 'YAHOO (delayed)' (live mode) or 'SIM'.
 
     Bars are 1-minute where available; older live days may be 5-minute (column `res`)."""
     import time as _t
+    sessions = sessions or MAX_SESSIONS
     c = universe.get(symbol)
     sym = c.data_symbol
     path = DATA_DIR / f"{sym}_1m.csv"
