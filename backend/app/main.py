@@ -182,8 +182,18 @@ class Hub:
                 log.exception("signal loop error")
 
     async def signal_event(self, ev: dict) -> None:
-        """Trade-signal lifecycle event -> websocket + alert feed."""
+        """Trade-signal lifecycle event -> websocket + alert feed. Premium-only setups go to premium sockets only and
+        stay out of the shared alert feed."""
         s = ev["signal"]
+        if s.get("setup") in PREMIUM_SETUPS:
+            data = json.dumps(_clean({"type": "tsignal", **ev}), default=str)
+            for ws, uid in list(self.clients.items()):
+                if _sees_premium(_tier_of_uid(uid)):
+                    try:
+                        await ws.send_text(data)
+                    except Exception:  # noqa: BLE001
+                        self.clients.pop(ws, None)
+            return
         sev = {"created": "INFO", "activated": "CRITICAL", "tp1": "WARN", "closed": "WARN"}[ev["event"]]
         a = self.alerts.push_external(s["symbol"], "TRADE", sev, ev["text"][:160], f"{s['name']} · {s['timeframe']} · {s['horizon']}",
                                       key=f"tsig:{s['id']}:{ev['event']}", cooldown=0)
@@ -276,6 +286,28 @@ async def auth_and_tiers(request: Request, call_next):
     if denied:
         return JSONResponse(status_code=denied[0], content=denied[1])
     return await call_next(request)
+
+
+PREMIUM_SETUPS = {"chameleon"}
+
+
+def _tier_of_uid(uid: int) -> str:
+    if not acct_auth.auth_on():
+        return acct_auth.local_user().tier
+    u = acct_store.get_user(uid)
+    return u.tier if u else "free"
+
+
+def _sees_premium(tier: str) -> bool:
+    from .accounts import tiers
+    return tiers.allows(tier, "premium")
+
+
+def _visible_signals(rows: list[dict], request: Request) -> list[dict]:
+    u = request.state.user
+    if u is not None and _sees_premium(u.tier):
+        return rows
+    return [s for s in rows if s.get("setup") not in PREMIUM_SETUPS]
 
 
 def _user(request: Request) -> acct_store.User:
@@ -714,32 +746,15 @@ def gold_desk():
     return _clean(gold.desk(hub.md))
 
 
-# ---------------------------------------------------------------------- researched strategy: prop-firm backtest
-@app.get("/api/research/prop")
-def research_prop():
-    """Saved prop-firm backtest of the researched ORB narrow-range strategy (python -m app.research.propsim)."""
-    import json
-    from .research import propsim
-    p = propsim.ROOT / "data" / "validation" / "prop_backtest.json"
-    if not p.exists():
-        raise HTTPException(404, "No prop backtest yet: run `cd backend && python -m app.research.propsim` or press RE-RUN.")
-    return json.loads(p.read_text())
-
-
-@app.post("/api/research/prop/run")
-def research_prop_run():
-    """Re-run the study on the latest hourly bars (about 10 seconds; needs internet for Yahoo)."""
-    import json
-    from .research import hourly, live, propsim
-    try:
-        st = propsim.study(hub.md.settings.cache_dir)
-    except Exception as exc:  # noqa: BLE001
-        raise HTTPException(503, f"Could not fetch hourly bars: {type(exc).__name__}: {str(exc)[:160]}") from exc
-    p = propsim.ROOT / "data" / "validation" / "prop_backtest.json"
-    p.write_text(hourly.dumps(st))
-    (propsim.ROOT.parent / "docs" / "PROP_BACKTEST.md").write_text(propsim.to_markdown(st))
-    live._STATS.clear()
-    return json.loads(p.read_text())
+# ---------------------------------------------------------------------- CHAMELEON (proprietary, premium)
+@app.get("/api/chameleon")
+def chameleon_public():
+    """Performance-only view of the proprietary CHAMELEON signal: hypothetical holdout results per prop firm."""
+    from .chameleon import core
+    pub = core.load_public()
+    if pub is None:
+        raise HTTPException(404, "CHAMELEON results are not published yet.")
+    return pub
 
 
 # ---------------------------------------------------------------------- strategy validation
@@ -958,15 +973,16 @@ def natgas_storage():
 
 # ---------------------------------------------------------------------- trade signals
 @app.get("/api/tsignals")
-async def tsignals(status: str | None = None, symbol: str | None = None, limit: int = 200):
+async def tsignals(request: Request, status: str | None = None, symbol: str | None = None, limit: int = 200):
     if symbol:
         _sym(symbol)
-    return _clean(hub.tsig.list(status, symbol, min(limit, 500)))
+    return _clean(_visible_signals(hub.tsig.list(status, symbol, min(limit, 500)), request))
 
 
 @app.get("/api/tsignals/stats")
-async def tsignal_stats():
-    return _clean(hub.tsig.stats())
+async def tsignal_stats(request: Request):
+    u = request.state.user
+    return _clean(hub.tsig.stats(None if u is not None and _sees_premium(u.tier) else PREMIUM_SETUPS))
 
 
 @app.post("/api/tsignals/{sid}/dismiss")

@@ -263,7 +263,7 @@ def study(cache_dir: Path) -> dict:
 
 
 def to_markdown(st: dict) -> str:
-    L = ["# Prop-firm backtest: researched intraday strategies", "",
+    L = ["# Prop-firm backtest: researched intraday strategies (INTERNAL - describes the CHAMELEON core; do not publish)", "",
          "Real 60-minute futures bars (Yahoo, Jul 2024 - Nov 2026, ~580 sessions per market). Configs were locked on the first 60% of "
          f"sessions; **all numbers below are out-of-sample** (from {max(st['cuts'].values())}) unless marked IS. Costs: $4.50 per round turn "
          "per full contract ($1.50 micro) + 1 tick slippage per entry/stop/time exit. Firm rules are the templates in `backend/data/firms.json` "

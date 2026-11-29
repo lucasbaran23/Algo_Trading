@@ -74,36 +74,69 @@ def test_sizing_uses_micros_and_cap():
     assert size == pytest.approx(1.5)
 
 
-def test_orb_nr_setup_plan():
+def test_chameleon_setup_plan_hides_logic():
     from app.tradesignals import setups
     ET = ZoneInfo("America/New_York")
     ctx = {"symbol": "GC", "sector": "Metals", "tick": 0.1, "last": 2005.0, "rnd": lambda v: round(round(v / 0.1) * 0.1, 6),
-           "adr": 30.0, "atr": 30.0, "prev_close": 2000.0, "levels": {"atr": 30.0, "vwap": 2004.0, "pivot": 2004.0, "s1": 1990.0, "r1": 2020.0, "s2": 1980.0, "r2": 2030.0, "pdh": 2025.0, "pdl": 1985.0, "prev_high": 2025.0, "prev_low": 1985.0},
+           "adr": 30.0, "atr": 30.0, "prev_close": 2000.0,
+           "levels": {"atr": 30.0, "vwap": 2004.0, "pivot": 2004.0, "s1": 1990.0, "r1": 2020.0, "s2": 1980.0, "r2": 2030.0,
+                      "pdh": 2025.0, "pdl": 1985.0, "prev_high": 2025.0, "prev_low": 1985.0},
            "session": {"high": 2010.0, "low": 2000.0, "open": 2002.0, "bars": []},
            "regime": {"kind": "mixed", "direction": "FLAT", "adx": 15.0}, "day_score": 0, "swing_score": 0, "swing_bias": "NEUTRAL",
            "cot_state": "NEUTRAL", "now_et": datetime(2026, 11, 30, 10, 0, tzinfo=ET), "news_items": [], "natgas": None,
            "sigma": None, "optlv": None, "voldiv": None,
-           "orb_nr": {"hi": 2010.0, "lo": 2000.0, "range": 10.0, "pct": 0.2, "nr": 0.7, "qualifies": True, "already_broken": False,
-                      "tp_mult": 2.0, "stop_frac": 1.0, "expires_in": 3 * 3600, "stats": None}}
-    plans = [p for p in setups.detect(ctx) if p["setup"] == "orb_nr"]
+           "chameleon": {"hi": 2010.0, "lo": 2000.0, "range": 10.0, "tp_mult": 2.0, "stop_frac": 1.0, "expires_in": 3 * 3600,
+                         "holdout": {"trades": 120, "win_pct": 49.0, "pf": 1.3}, "sizing": {"Topstep 50K": 15}}}
+    plans = [p for p in setups.detect(ctx) if p["setup"] == "chameleon"]
     assert {p["side"] for p in plans} == {1, -1}
     long = next(p for p in plans if p["side"] == 1)
-    assert long["entry"] == 2010.0 and long["stop"] == 2000.0 and long["tp1"] == 2030.0 and long["group"] == "orb_nr-GC"
-    ctx["orb_nr"]["qualifies"] = False
-    assert not [p for p in setups.detect(ctx) if p["setup"] == "orb_nr"]
+    assert long["entry"] == 2010.0 and long["stop"] == 2000.0 and long["tp1"] == 2030.0 and long["name"] == "CHAMELEON"
+    text = " ".join(long["reasons"]).lower() + long["style"].lower()
+    assert not any(w in text for w in ("range", "breakout", "first", "hour", "narrow", "opening"))   # nothing about the method
+    ctx["chameleon"] = None
+    assert not [p for p in setups.detect(ctx) if p["setup"] == "chameleon"]
 
 
-def test_prop_endpoint_serves_saved_study():
+def test_chameleon_endpoint_and_premium_gating(monkeypatch, tmp_path):
     from fastapi.testclient import TestClient
-    from app.main import app
-    from app.research import propsim
-    p = propsim.ROOT / "data" / "validation" / "prop_backtest.json"
-    with TestClient(app) as c:
-        r = c.get("/api/research/prop")
-        if p.exists():
+    from app.accounts import store
+    from app.chameleon import core
+    from app.main import app, hub
+    pub = core.load_public()
+    with TestClient(app) as c:                                   # AUTH_MODE off: local owner is ultimate
+        r = c.get("/api/chameleon")
+        if pub is not None:
             j = r.json()
-            assert r.status_code == 200 and set(j["portfolios"]) == set(propsim.PORTFOLIOS) and j["strategies"]
-            row = j["portfolios"]["All six"]["by_firm"]["Topstep 50K"]["rows"][0]
-            assert {"pass_pct", "fail_pct", "continuous"} <= set(row) and "max_drawdown_trade_by_trade" in row["continuous"]
-        else:
-            assert r.status_code == 404
+            assert r.status_code == 200 and j["firms"] and j["disclaimer"].startswith("HYPOTHETICAL")
+            blob = str(j).lower()
+            assert not any(w in blob for w in ("stop_frac", "tp_mult", "'nr'", "orb", "breakout", "config"))   # performance only
+    # hosted mode: a Pro user can neither read CHAMELEON nor see its signals
+    monkeypatch.setenv("AUTH_MODE", "on")
+    monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "app.db"))
+    store.reset_for_tests()
+    with TestClient(app) as c:
+        c.post("/api/auth/signup", json={"email": "pro@x.com", "password": "correct horse"})
+        u = store.get_user_by_email("pro@x.com")
+        store.set_tier(u.id, "pro")
+        assert c.get("/api/chameleon").status_code == 402
+        hub.tsig.signals["zz1"] = {"id": "zz1", "setup": "chameleon", "status": "PENDING", "created": 1e12, "symbol": "GC", "r": None, "name": "CHAMELEON"}
+        try:
+            assert all(s["setup"] != "chameleon" for s in c.get("/api/tsignals").json())
+            assert "CHAMELEON" not in c.get("/api/tsignals/stats").json()["by_setup"]
+            store.set_tier(u.id, "premium")
+            assert any(s["setup"] == "chameleon" for s in c.get("/api/tsignals").json())
+        finally:
+            hub.tsig.signals.pop("zz1", None)
+
+
+def test_chameleon_walk_forward_uses_only_the_past():
+    from app.chameleon import engine as E
+    days = [d.strftime("%Y-%m-%d") for d in pd.bdate_range("2025-01-01", "2025-04-30")]
+    cands = []
+    for d in days:
+        R = 1.0 if d < "2025-02-01" else -1.0                  # works in January, fails afterwards
+        cands.append({"date": d, "comp": "x", "reg": {}, "R": R, "t_entry": pd.Timestamp(d), "side": 1})
+    sel = E.walk_forward(cands, days, dict(gran="comp", k=5, theta=0.0, hl=None, min_n=5), "2025-01-01")
+    months = sorted({t["date"][:7] for t in sel})
+    # January has no history -> no trades; February trades on January's record; by April the losses switch it off
+    assert months[0] == "2025-02" and "2025-04" not in months

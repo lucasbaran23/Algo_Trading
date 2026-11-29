@@ -131,10 +131,13 @@ def spec(sym: str) -> Spec:
 
 
 def simulate(s: Session, side: int, i0: int, entry: float, stop: float | None, tp: float | None, at_open: bool,
-             exit_bar: int | None = None, band_exit=None) -> dict:
-    """Walk the trade bar by bar. Returns exit price, reason, exit bar and excursions (price units, signed by side)."""
+             exit_bar: int | None = None, band_exit=None, be_at: float | None = None) -> dict:
+    """Walk the trade bar by bar. Returns exit price, reason, exit bar and excursions (price units, signed by side).
+    be_at: once a bar CLOSES at least be_at x the initial risk in profit, the stop moves to the entry price for the
+    following bars (never inside the bar that triggered it)."""
     last = len(s.c) - 1 if exit_bar is None else exit_bar
     mfe = mae = 0.0
+    risk0 = abs(entry - stop) if stop is not None else None
     for j in range(i0, last + 1):
         o, h, l, c = s.o[j], s.h[j], s.l[j], s.c[j]
         if j > i0:
@@ -150,6 +153,8 @@ def simulate(s: Session, side: int, i0: int, entry: float, stop: float | None, t
             return _x(tp, "target", j, mfe, mae)
         if band_exit is not None and j > i0 and band_exit(j, c):
             return _x(c, "band", j, mfe, mae)
+        if be_at and risk0 and (c - entry) * side >= be_at * risk0 and (stop - entry) * side < 0:
+            stop = entry                                       # breakeven from the next bar on
     return _x(s.c[last], "time", last, mfe, mae)
 
 
@@ -187,7 +192,7 @@ def imom(sp: Spec, S: list[Session], thr: float, sl: float | None, hold: int, tr
 
 
 def orb(sp: Spec, S: list[Session], stop_frac: float, tp_mult: float | None, filt: str, nr: float = 0.5,
-        last_entry: int | None = None) -> list[dict]:
+        last_entry: int | None = None, be_at: float | None = None) -> list[dict]:
     """Opening-range breakout (Crabel 1990; Zarattini & Aziz 2023, ORB on index futures/ETFs): the first hour sets the
     range; trade the first break of its high or low, stop a fraction of the range back, target a multiple of it."""
     out = []
@@ -214,7 +219,7 @@ def orb(sp: Spec, S: list[Session], stop_frac: float, tp_mult: float | None, fil
                 e = s.o[j] if at_open else lvl
                 stop = e - side * stop_frac * R
                 tp = e + side * tp_mult * R if tp_mult else None
-                out.append(trade(sp, s, side, j, e, stop, tp, at_open, stop_frac * R))
+                out.append(trade(sp, s, side, j, e, stop, tp, at_open, stop_frac * R, be_at=be_at))
                 break
     return out
 

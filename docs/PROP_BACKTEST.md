@@ -1,4 +1,4 @@
-# Prop-firm backtest: researched intraday strategies
+# Prop-firm backtest: researched intraday strategies (INTERNAL - describes the CHAMELEON core; do not publish)
 
 Real 60-minute futures bars (Yahoo, Jul 2024 - Nov 2026, ~580 sessions per market). Configs were locked on the first 60% of sessions; **all numbers below are out-of-sample** (from 2025-12-18) unless marked IS. Costs: $4.50 per round turn per full contract ($1.50 micro) + 1 tick slippage per entry/stop/time exit. Firm rules are the templates in `backend/data/firms.json` (not verified). Re-run: `cd backend && python -m app.research.propsim`.
 

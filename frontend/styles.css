@@ -333,6 +333,7 @@ label.opt { display: flex; gap: 4px; align-items: center; color: var(--ink-2); c
 .grade.gA { color: var(--up); border-color: rgb(var(--up-rgb) / .5); }
 .grade.gB { color: var(--warn); border-color: rgb(var(--warn-rgb) / .5); }
 .grade.gC { color: var(--muted); }
+.grade.gP { color: var(--s4); border-color: color-mix(in srgb, var(--s4) 50%, transparent); }
 .ir-align { display: grid; grid-template-columns: auto 1fr auto auto; gap: 16px; align-items: center; margin: 4px 0 8px; }
 .ir-abar { height: 14px; }
 .ir-setup { font-weight: 800; color: var(--accent); }

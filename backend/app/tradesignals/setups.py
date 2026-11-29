@@ -240,22 +240,22 @@ def detect(ctx: dict) -> list[dict]:
                 if p:
                     out.append(p)
 
-    # 7. Researched: first-hour opening-range breakout on narrow-range days (validated out-of-sample, docs/PROP_BACKTEST.md)
-    o = ctx.get("orb_nr")
-    if o and o["qualifies"] and not o["already_broken"] and o["lo"] < last < o["hi"]:
-        st = (o.get("stats") or {}).get("oos") or {}
-        perf = (f"Backtest out-of-sample on {ctx['symbol']}: {st['n']} trades, win {st['win_pct']}%, profit factor {st['pf']}, "
-                f"avg ${st['avg']:,.0f}/contract after costs") if st.get("n") else "Validated out-of-sample across six futures markets"
+    # 7. CHAMELEON (proprietary): only the order levels and the hypothetical backtest are shown, never the logic
+    o = ctx.get("chameleon")
+    if o and o["lo"] < last < o["hi"]:
+        hz = o.get("holdout") or {}
+        sizing = ", ".join(f"{f.split(' ')[0]} {v:g}%" for f, v in (o.get("sizing") or {}).items())
         for side in (1, -1):
             entry = o["hi"] if side > 0 else o["lo"]
             stop = entry - side * o["stop_frac"] * o["range"]
             tgt = entry + side * o["tp_mult"] * o["range"]
-            p = _plan(ctx, "orb_nr", "ORB narrow-range (researched)", "Breakout", "1h", "Intraday", "B", side, "stop",
-                      entry, stop, tgt, tgt, expires_in=o["expires_in"], group=f"orb_nr-{ctx['symbol']}",
-                      reasons=[f"First session hour range {ctx['rnd'](o['lo'])}-{ctx['rnd'](o['hi'])} is narrower than {int(100 * (1 - o['pct']))}% of the last 20 days",
-                               f"Buy a break of the high / sell a break of the low (one-cancels-other); stop at the other side; "
-                               f"target {o['tp_mult']:g}x the range; otherwise flat at the session's last hour",
-                               perf, "Crabel (1990); Zarattini & Aziz (2023). Size: 10-15% of your drawdown allowance per trade"])
+            p = _plan(ctx, "chameleon", "CHAMELEON", "Proprietary", "Intraday", "Intraday", "P", side, "stop",
+                      entry, stop, tgt, tgt, expires_in=o["expires_in"], group=f"chameleon-{ctx['symbol']}",
+                      reasons=[f"Proprietary CHAMELEON signal for {ctx['symbol']}: place both orders, one cancels the other",
+                               "Exit at the target, the stop, or the end of the session",
+                               (f"Hypothetical out-of-sample backtest on {ctx['symbol']}: {hz['trades']} trades, win {hz['win_pct']}%, "
+                                f"profit factor {hz['pf']}" if hz.get("trades") else "Hypothetical out-of-sample backtest: see the CHAMELEON tab"),
+                               f"Suggested risk per trade (% of your max drawdown): {sizing}" if sizing else "Size: see the CHAMELEON tab"])
             if p:
                 out.append(p)
 

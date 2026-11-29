@@ -103,14 +103,14 @@ class SignalManager:
             }
             ctx["voldiv"] = self._voldiv_state(hub, sym, ctx)
             try:
-                from ..research import live as rlive
-                ctx["orb_nr"] = rlive.orb_nr_state(hub.md, sym, now_et)
+                from ..chameleon import live as clive
+                ctx["chameleon"] = clive.state(hub.md, sym, now_et)
             except Exception:  # noqa: BLE001
-                ctx["orb_nr"] = None
+                ctx["chameleon"] = None
             for plan in setups.detect(ctx):
-                key = (sym, plan["setup"], plan["side"] if plan["setup"] in ("orb", "orb_nr") else 0)
+                key = (sym, plan["setup"], plan["side"] if plan["setup"] in ("orb", "chameleon") else 0)
                 if any(s["symbol"] == sym and s["setup"] == plan["setup"] and s["status"] in OPEN and
-                       (plan["setup"] not in ("orb", "orb_nr") or s["side"] == plan["side"]) for s in self.signals.values()):
+                       (plan["setup"] not in ("orb", "chameleon") or s["side"] == plan["side"]) for s in self.signals.values()):
                     continue
                 if now - self._cooldown.get(key, 0) < 1800:
                     continue
@@ -309,7 +309,7 @@ class SignalManager:
             r_exit = (exit_px - s["fill"]) * s["side"] / risk
             r_tp1 = (s["tp1"] - s["fill"]) * s["side"] / risk
             s["r"] = round(0.5 * r_tp1 + 0.5 * r_exit if s["tp1_hit"] else r_exit, 2)
-        self._cooldown[(s["symbol"], s["setup"], s["side"] if s["setup"] in ("orb", "orb_nr") else 0)] = now
+        self._cooldown[(s["symbol"], s["setup"], s["side"] if s["setup"] in ("orb", "chameleon") else 0)] = now
         return self._event("closed", s)
 
     def dismiss(self, sid: str) -> dict | None:
@@ -351,8 +351,9 @@ class SignalManager:
             out = [s for s in out if s["symbol"] == sym]
         return out[:limit]
 
-    def stats(self) -> dict:
-        done = [s for s in self.signals.values() if s["r"] is not None]
+    def stats(self, exclude: set | None = None) -> dict:
+        pool = [s for s in self.signals.values() if not exclude or s.get("setup") not in exclude]
+        done = [s for s in pool if s["r"] is not None]
         def agg(rows):
             if not rows:
                 return {"n": 0}
@@ -363,7 +364,7 @@ class SignalManager:
         for s in done:
             by.setdefault(s["name"], []).append(s)
         counts = {}
-        for s in self.signals.values():
+        for s in pool:
             counts[s["status"]] = counts.get(s["status"], 0) + 1
         return {"overall": agg(done), "by_setup": {k: agg(v) for k, v in sorted(by.items())}, "counts": counts,
                 "channels": notify.channels()}
