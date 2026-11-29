@@ -52,3 +52,39 @@ def test_snooping_statistics_on_noise_and_on_a_real_edge():
     assert SR.pbo_cscv(edge, S=8)["pbo"] < 0.1
     srs = noise.mean(0) / noise.std(0)
     assert SR.deflated_sharpe(noise[:, int(np.argmax(srs))].astype(float), srs)["dsr"] < 0.95
+
+
+def test_five_minute_variants_match_resimulation_and_one_minute_path(monkeypatch):
+    from app.lab import fivemin as F, search5 as S5
+    rng = np.random.default_rng(9)
+    idx = pd.DatetimeIndex([d + pd.Timedelta(minutes=k) for d in pd.bdate_range("2026-03-02", periods=110) for k in range(0, 1440)])
+    px = 6000 * np.exp(np.cumsum(rng.normal(0, 0.00035, len(idx))))
+    o = np.r_[px[0], px[:-1]]
+    one = pd.DataFrame({"o": o, "h": np.maximum(o, px) + 0.25, "l": np.minimum(o, px) - 0.25, "c": px, "v": 50.0}, index=idx)
+    five = one.resample("5min", label="left", closed="left").agg({"o": "first", "h": "max", "l": "min", "c": "last", "v": "sum"}).dropna()
+
+    class _MD:
+        def __init__(self):
+            dd = one["c"].resample("1D").agg(["first", "max", "min", "last"]).dropna()
+            dd = pd.concat([pd.DataFrame({"date": pd.bdate_range("2025-09-01", periods=130), "close": 6000.0, "high": 6040.0, "low": 5960.0}),
+                            pd.DataFrame({"date": dd.index, "close": dd["last"].to_numpy(), "high": dd["max"].to_numpy(), "low": dd["min"].to_numpy()})])
+            self.daily = {"ES": dd.reset_index(drop=True)}
+    monkeypatch.setattr(F, "load_5m", lambda md, sym: (five.copy(), "SYNTH"))
+    monkeypatch.setattr(S5.CE, "fomc_days", lambda: set())
+    monkeypatch.setattr(S5.S, "SCOPES", {"All six": ["ES"], "Indices": ["ES"], "Commodities": ["GC"]})
+    g, days, _ = F.build(_MD(), "ES")
+    assert days and all("trend" in d.ctx for d in days)
+    S5._DATA = {"ES": (g, days)}
+    bk = S5.Book5([S5.market_worker("ES")])
+    random.seed(4)
+    vs = random.sample([v for v in bk.variants if v[2] == "All six"], 30)
+    for v in vs:
+        for mi, mode in enumerate(S5.MODES):
+            r, _ = bk.combine(v, mi)
+            tr = S5.trades_for(v, "2000", "2100", mode)
+            a, b = np.sort(r[np.isfinite(r)]), np.sort([t["R"] for t in tr])
+            assert len(a) == len(b) and np.allclose(a, b, atol=1e-4), bk.name(v)
+    # the 1-minute path runs the same orders and gives finite micro R values
+    g1 = one[["o", "h", "l", "c"]]
+    t1 = S5.trades_for(vs[0], "2000", "2100", one_min={"ES": g1})
+    assert all(np.isfinite(t["R"]) for t in t1)

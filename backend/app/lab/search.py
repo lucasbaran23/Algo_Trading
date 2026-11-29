@@ -199,7 +199,10 @@ def _prev_median(w: np.ndarray, n: int, min_n: int = 20) -> np.ndarray:
 
 # ---------------------------------------------------------------------- assembling variants
 class Book:
-    """All simulated bases for all markets, and the per-variant combination (filter, OCO / first signal, scope)."""
+    """All simulated bases for all markets, and the per-variant combination (filter, OCO / first signal, scope).
+    Subclasses (other bar sizes) override LEVELS_ / BASES_."""
+    LEVELS_ = LEVELS
+    BASES_ = BASES
 
     def __init__(self, results: list):
         results = sorted(results, key=lambda x: EV.MARKETS.index(x[0]))
@@ -210,12 +213,16 @@ class Book:
         self.date = np.concatenate([r[1]["date"] for r in results])
         self.trend = np.concatenate([r[1]["trend"] for r in results])
         self.vol = np.concatenate([r[1]["vol_pct"] for r in results])
-        self.width = {k: np.concatenate([r[1]["width"][k] for r in results]) for k in LEVELS}
-        self.wmed = {k: np.concatenate([r[1]["wmed"][k] for r in results]) for k in LEVELS}
+        self.width = {k: np.concatenate([r[1]["width"][k] for r in results]) for k in self.LEVELS_}
+        self.wmed = {k: np.concatenate([r[1]["wmed"][k] for r in results]) for k in self.LEVELS_}
         self.dates = np.array(sorted(set(self.date)))
         self.di = np.searchsorted(self.dates, self.date)
         self.scope = {s: np.isin(self.mkt, m) for s, m in SCOPES.items()}
-        self.variants = [(b, f, s) for b in range(len(BASES)) for f in FILTERS for s in SCOPES]
+        self.variants = [(b, f, s) for b in range(len(self.BASES_)) for f in FILTERS for s in SCOPES]
+
+    def name(self, v: tuple) -> str:
+        lvl, ent, win, st, tg = self.BASES_[v[0]]
+        return f"{lvl}/{ent}/{win}/stop={st}/tp={tg}/filter={v[1]} [{v[2]}]"
 
     def fmask(self, f: str, level: str, side: int) -> np.ndarray:
         if f == "none":
@@ -232,7 +239,7 @@ class Book:
     def combine(self, v: tuple, mi: int) -> tuple[np.ndarray, np.ndarray]:
         """(R per row with NaN where no trade, side per row) for variant v under fill model mi."""
         b, f, s = v
-        lvl = BASES[b][0]
+        lvl = self.BASES_[b][0]
         RL, RS = self.R[b, 0, mi], self.R[b, 1, mi]
         EL, ES = self.E[b, 0, mi], self.E[b, 1, mi]
         sc = self.scope[s]
@@ -378,7 +385,7 @@ def walk_forward(bk: Book, agg: dict) -> dict:
         oos.append(r[sel])
         oos_w.append(rw[sel])
         picks.append((v, c, end))
-        steps.append({"period": period, "variant": name(v), "train": {"n": int(N[k]), "avg_r": round(float(mean[k]), 4), "t": round(float(t[k]), 2),
+        steps.append({"period": period, "variant": bk.name(v), "train": {"n": int(N[k]), "avg_r": round(float(mean[k]), 4), "t": round(float(t[k]), 2),
                                                                      "worst_avg_r": round(float(worst[k]), 4)},
                       "oos": tstats(r[sel]), "oos_worst": tstats(rw[sel])})
     allr = np.concatenate(oos) if oos else np.array([])

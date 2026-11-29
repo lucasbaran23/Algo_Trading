@@ -144,6 +144,7 @@ def build(md, sym: str, lookback: int = 20) -> tuple[pd.DataFrame, list[Day5], s
             vh = dvol[dvol.index < d].dropna().tail(250)
             ctx = {"pdh": prev["h"], "pdl": prev["l"], "pdc": prev["c"], "sd_d": float(np.std(rets) * prev["c"]),
                    "atr_d": float(drng[drng.index < d].tail(20).mean()),
+                   "trend": float(np.sign(dclose[dclose.index < d].iloc[-1] - dclose[dclose.index < d].iloc[-20])) if (dclose.index < d).sum() >= 20 else 0.0,
                    "vol_pct": float((vh.iloc[:-1] < vh.iloc[-1]).mean()) if len(vh) > 20 else 0.5,
                    "onh": float(on["h"].max()) if len(on) else np.nan, "onl": float(on["l"].min()) if len(on) else np.nan}
             tp = (s["h"] + s["l"] + s["c"]) / 3

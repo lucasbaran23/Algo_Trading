@@ -193,6 +193,50 @@ def _store_path(md, sym: str) -> Path:
     return Path(md.settings.cache_dir) / "intraday" / f"{sym}_bars.csv.gz"
 
 
+# Purchased history (Databento) is also kept in the repository so it survives cache resets and reaches every checkout
+# with a git pull. Private repository only: the data is licensed for your own use, not for redistribution.
+ARCHIVE_DIR = Path(__file__).resolve().parents[2] / "data" / "market"
+
+
+def archive_path(sym: str) -> Path:
+    return ARCHIVE_DIR / f"{sym}_1m_db.csv.gz"
+
+
+def save_archive(md, sym: str) -> dict:
+    """Copy the Databento bars of the store into the repository archive (merged with what is already there)."""
+    path = _store_path(md, sym)
+    if not path.exists():
+        return {"ok": False, "reason": "no store"}
+    df = pd.read_csv(path, index_col="ts", parse_dates=["ts"])
+    db = df[df["src"] == "DB"] if "src" in df else df.iloc[0:0]
+    ap = archive_path(sym)
+    if ap.exists():
+        old = pd.read_csv(ap, index_col="ts", parse_dates=["ts"])
+        db = pd.concat([old, db])
+        db = db[~db.index.duplicated(keep="last")]
+    db = db.sort_index()
+    ap.parent.mkdir(parents=True, exist_ok=True)
+    db.to_csv(ap, compression="gzip", float_format="%.10g")
+    return {"ok": True, "bars": int(len(db)), "from": str(db.index[0]) if len(db) else None, "to": str(db.index[-1]) if len(db) else None}
+
+
+def seed_from_archive(md, sym: str) -> bool:
+    """Merge the repository archive into the local store when the store is missing bars the archive has."""
+    ap = archive_path(sym)
+    if not ap.exists():
+        return False
+    path = _store_path(md, sym)
+    arc = pd.read_csv(ap, index_col="ts", parse_dates=["ts"])
+    old = pd.read_csv(path, index_col="ts", parse_dates=["ts"]) if path.exists() else None
+    if old is not None and len(arc) and arc.index[0] >= old.index[0] and arc.index.isin(old.index).all():
+        return False
+    merged = merge_bars(old, arc)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    merged.to_csv(path, compression="gzip")
+    _CACHE.pop(sym, None)
+    return True
+
+
 def live_history(md, sym: str, max_age_s: int = 600) -> pd.DataFrame:
     """Real intraday history that grows over time.
 
@@ -203,6 +247,10 @@ def live_history(md, sym: str, max_age_s: int = 600) -> pd.DataFrame:
     import time as _t
     c = universe.get(sym)
     path = _store_path(md, sym)
+    try:
+        seed_from_archive(md, sym)
+    except Exception:  # noqa: BLE001
+        pass
     old = None
     if path.exists():
         old = pd.read_csv(path, index_col="ts", parse_dates=["ts"])
