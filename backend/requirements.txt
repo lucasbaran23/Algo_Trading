@@ -9,3 +9,4 @@ tzdata>=2024.1      # time-zone database (required on Windows)
 anthropic>=2.12   # optional: only used when NEWS_CLASSIFIER=claude
 xlrd>=2.0
 openpyxl>=3.1
+scikit-learn>=1.5   # research only: app/lab/ml.py (adaptive machine-learning study)

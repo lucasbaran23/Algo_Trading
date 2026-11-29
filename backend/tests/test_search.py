@@ -163,3 +163,41 @@ def test_noise_area_momentum_rides_a_trend_day():
     t = [x for x in tr if x["date"] == days[-1].date]
     assert t and t[0]["side"] == 1 and t[0]["R"] > 0 and t[0]["why"] in ("time", "trail")
     assert t[0]["risk"] >= 0.1 * 20.0 * 50 - 1e-6                         # risk unit floor: 10% of the daily range
+
+
+def test_ml_features_use_no_future_bars(monkeypatch):
+    from app.lab import fivemin as F, ml as ML
+    rng = np.random.default_rng(21)
+    idx = pd.DatetimeIndex([d + pd.Timedelta(minutes=k) for d in pd.bdate_range("2025-01-06", periods=80) for k in range(0, 1440)])
+    px = 6000 * np.exp(np.cumsum(rng.normal(0, 0.0004, len(idx))))
+
+    def frames(p):
+        o = np.r_[p[0], p[:-1]]
+        one = pd.DataFrame({"o": o, "h": np.maximum(o, p) + 0.25, "l": np.minimum(o, p) - 0.25, "c": p, "v": 50.0 + (np.arange(len(p)) % 7)}, index=idx)
+        return one
+
+    class _MD:
+        def __init__(self, one):
+            dd = one["c"].resample("1D").agg(["max", "min", "last"]).dropna()
+            dd = pd.concat([pd.DataFrame({"date": pd.bdate_range("2024-06-03", periods=140), "close": 6000.0, "high": 6040.0, "low": 5960.0}),
+                            pd.DataFrame({"date": dd.index, "close": dd["last"].to_numpy(), "high": dd["max"].to_numpy(), "low": dd["min"].to_numpy()})])
+            self.daily = {"ES": dd.reset_index(drop=True)}
+    monkeypatch.setattr(ML.CE, "fomc_days", lambda: set())
+
+    def feats(one):
+        monkeypatch.setattr(F, "load_5m", lambda md, sym, tf=5: (one.resample("5min", label="left", closed="left").agg(
+            {"o": "first", "h": "max", "l": "min", "c": "last", "v": "sum"}).dropna(), "SYNTH"))
+        g5, days, _ = F.build(_MD(one), "ES")
+        return ML.features("ES", g5, days, one)
+    a = feats(frames(px))
+    last = a["date"].max()
+    t_dec = a[(a["date"] == last) & (a["mins"] == 60)]["t_dec"].iloc[0]
+    px2 = px.copy()
+    px2[idx >= t_dec] *= 1.03                                            # change only what happens after the decision
+    b = feats(frames(px2))
+    ra = a[(a["date"] == last) & (a["mins"] == 60)][ML.FEATURES].to_numpy(float)
+    rb = b[(b["date"] == last) & (b["mins"] == 60)][ML.FEATURES].to_numpy(float)
+    assert np.allclose(np.nan_to_num(ra), np.nan_to_num(rb)), [f for f, x, y in zip(ML.FEATURES, ra[0], rb[0]) if not np.isclose(np.nan_to_num(x), np.nan_to_num(y))]
+    ya = a[(a["date"] == last) & (a["mins"] == 60)]["y_close"].iloc[0]
+    yb = b[(b["date"] == last) & (b["mins"] == 60)]["y_close"].iloc[0]
+    assert not np.isclose(ya, yb)                                        # ...while the label does change

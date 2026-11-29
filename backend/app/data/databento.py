@@ -92,7 +92,8 @@ def parse_csv(text: str) -> pd.DataFrame:
     return out.dropna(subset=["close"]).sort_index()
 
 
-def backfill(md, symbol: str = "NG", years: float = 2.0, max_usd: float | None = None, dry_run: bool = False) -> dict:
+def backfill(md, symbol: str = "NG", years: float = 2.0, max_usd: float | None = None, dry_run: bool = False,
+             start_date: str | None = None) -> dict:
     """Download `years` of 1-minute bars in yearly chunks and merge them into the intraday store.
 
     Safe to re-run: every chunk is saved as soon as it arrives, and chunks already covered by Databento bars in the
@@ -102,7 +103,8 @@ def backfill(md, symbol: str = "NG", years: float = 2.0, max_usd: float | None =
         return {"ok": False, "reason": "DATABENTO_API_KEY not set", "signup": SIGNUP}
     max_usd = float(os.getenv("DATABENTO_MAX_USD", "5")) if max_usd is None else max_usd
     end = safe_end()
-    start = end - timedelta(days=int(365 * years))
+    start = (datetime.fromisoformat(start_date).replace(tzinfo=timezone.utc) if start_date
+             else end - timedelta(days=int(365 * years)))
     path = intraday._store_path(md, symbol) if md is not None else None
     have = None
     if path is not None and path.exists():
@@ -110,17 +112,18 @@ def backfill(md, symbol: str = "NG", years: float = 2.0, max_usd: float | None =
         db = old[old["src"] == "DB"] if "src" in old else old.iloc[0:0]
         if len(db):
             have = tuple(pd.Timestamp(x).tz_localize("America/New_York").tz_convert("UTC").to_pydatetime() for x in (db.index.min(), db.index.max()))
-    chunks, t = [], start
-    while t < end:
-        t2 = min(end, t + timedelta(days=365))
-        # start after the Databento bars the store already has, so nothing is bought twice; a remainder of a few days
-        # inside an already-covered chunk is only a weekend or holiday (the daily top-up handles fresh days)
-        a_ = t
-        if have and have[0] <= t + timedelta(days=4):
-            a_ = max(t, have[1] - timedelta(minutes=1))
-        if a_ == t or t2 - a_ > timedelta(days=4):
-            chunks.append((a_.strftime("%Y-%m-%dT%H:%M"), t2.strftime("%Y-%m-%dT%H:%M")))
-        t = t2
+    # only the parts NOT already covered by Databento bars: before the stored range and after it (so nothing is bought
+    # twice); a gap of a few days is only a weekend or holiday (the daily top-up handles fresh days)
+    segments = [(start, end)] if not have else [(start, min(end, have[0])), (max(start, have[1] - timedelta(minutes=1)), end)]
+    chunks = []
+    for s0, s1 in segments:
+        if s1 <= s0 or (have and s1 - s0 <= timedelta(days=4)):
+            continue
+        t = s0
+        while t < s1:
+            t2 = min(s1, t + timedelta(days=365))
+            chunks.append((t.strftime("%Y-%m-%dT%H:%M"), t2.strftime("%Y-%m-%dT%H:%M")))
+            t = t2
     if not chunks:
         return {"ok": True, "cost_usd": 0.0, "chunks": 0, "reason": "already downloaded"}
     total = sum(cost(symbol, a, b) for a, b in chunks)
