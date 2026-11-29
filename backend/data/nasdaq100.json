@@ -1,0 +1,12 @@
+{
+  "as_of": "2025-12 (approximate)",
+  "verified": false,
+  "note": "Nasdaq-100 members used to estimate NQ weights. Membership changes each December and on corporate events: check nasdaq.com/market-activity/quotes/nasdaq-ndx-index and edit this list. GOOGL and GOOG are both members.",
+  "tickers": ["AAPL", "MSFT", "NVDA", "AMZN", "META", "GOOGL", "GOOG", "AVGO", "TSLA", "COST", "NFLX", "PLTR", "AMD", "ASML",
+              "CSCO", "TMUS", "AZN", "LIN", "PEP", "INTU", "ISRG", "TXN", "QCOM", "AMGN", "BKNG", "ADBE", "SHOP", "AMAT", "GILD",
+              "PDD", "HON", "MU", "LRCX", "ADP", "CMCSA", "PANW", "KLAC", "ADI", "APP", "CRWD", "MELI", "SBUX", "INTC", "VRTX",
+              "CEG", "MSTR", "ORLY", "DASH", "CDNS", "SNPS", "CTAS", "MDLZ", "MAR", "ABNB", "REGN", "FTNT", "PYPL", "MRVL", "ADSK",
+              "CSX", "WDAY", "ROP", "AEP", "AXON", "CHTR", "PCAR", "NXPI", "MNST", "FAST", "TTWO", "PAYX", "KDP", "EA", "IDXX",
+              "ROST", "VRSK", "XEL", "BKR", "EXC", "FANG", "CCEP", "CPRT", "CTSH", "ODFL", "KHC", "TEAM", "ZS", "GEHC", "DDOG",
+              "CSGP", "LULU", "TTD", "DXCM", "BIIB", "ON", "GFS", "CDW", "WBD", "ARM", "TRI", "MCHP"]
+}

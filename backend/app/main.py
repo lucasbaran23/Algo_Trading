@@ -675,6 +675,13 @@ def index_desk():
     return _clean(out)
 
 
+@app.get("/api/indices/internals")
+def index_internals():
+    """ES/NQ internals: mega-cap contributions in futures points, breadth, equal- vs cap-weight (Pro)."""
+    from .indices import megacap
+    return _clean(megacap.internals(hub.md))
+
+
 class ScenarioIn(BaseModel):
     shocks: dict[str, float]
 

@@ -2,7 +2,7 @@
    how the three index futures move together and apart, volatility indices and company news. */
 "use strict";
 
-const IDX = { d: null, sc: null, rows: [["UNH", -5], ["", 0], ["", 0]] };
+const IDX = { d: null, mi: null, sc: null, rows: [["UNH", -5], ["", 0], ["", 0]] };
 
 function idxBars(w) {          // who's moving the Dow today: diverging bars in Dow points
   const rows = [...w].sort((a, b) => b.points - a.points);
@@ -67,6 +67,7 @@ function idxRender() {
       <div class="headline">${fut("YM")}${fut("ES")}${fut("NQ")}<span class="badge ${d.source === "SIM" ? "sim" : "live"}">${esc(d.source)}</span></div></div>
       <div class="dt-badges"><span class="bias ${r.rotation.z > 1 ? "b-down" : r.rotation.z < -1 ? "b-up" : "b-flat"}">${esc(r.rotation.label)}</span>
         ${t?.divergent ? '<span class="bias b-down">DOW / NASDAQ DIVERGING TODAY</span>' : ""}</div></div>
+    <div id="idxInt">${IDX.mi ? idxInternals() : '<div class="box muted">Loading ES / NQ internals (S&amp;P 500 and Nasdaq-100 members)…</div>'}</div>
     <div class="tiles">
       ${t ? tile("Today Dow / S&P / Nasdaq", `<span class="${cls(t.chg_pct.DJI)}">${signed(t.chg_pct.DJI, 2)}</span> / <span class="${cls(t.chg_pct.SPX)}">${signed(t.chg_pct.SPX, 2)}</span> / <span class="${cls(t.chg_pct.NDX)}">${signed(t.chg_pct.NDX, 2)}</span>%`) : ""}
       ${t ? tile("Nasdaq minus Dow today", `${signed(t.nasdaq_minus_dow_pct, 2)}% (z ${signed(t.spread_z, 1)})`) : ""}
@@ -133,15 +134,56 @@ function idxRender() {
   </div>`;
 }
 
+// ------------------------------------------------------------------ ES / NQ internals
+function idxContribBars(rows, fut) {
+  const r = [...rows].sort((a, b) => b.fut_pts - a.fut_pts), W = 520, rh = 15, H = r.length * rh + 8, mid = 260;
+  const mx = Math.max(...r.map((x) => Math.abs(x.fut_pts)), 0.1), sc = (v) => (v / mx) * 190;
+  return `<svg viewBox="0 0 ${W} ${H}" class="opt-svg" role="img" aria-label="${fut} points contributed by the biggest movers">
+    <line x1="${mid}" x2="${mid}" y1="0" y2="${H}" style="stroke:var(--line)"/>
+    ${r.map((x, i) => { const y = 4 + i * rh, x0 = x.fut_pts >= 0 ? mid : mid + sc(x.fut_pts);
+      return `<rect x="${x0}" y="${y}" width="${Math.max(1, Math.abs(sc(x.fut_pts)))}" height="${rh - 4}" rx="2" style="fill:var(--${x.fut_pts >= 0 ? "up" : "down"})"><title>${x.ticker} ${signed(x.chg_pct, 2)}% × ${fx(x.weight_pct, 2)}% weight = ${signed(x.fut_pts, 1)} ${fut} pts</title></rect>
+        <text x="${x.fut_pts >= 0 ? mid - 6 : mid + 6}" y="${y + 10}" font-size="10" text-anchor="${x.fut_pts >= 0 ? "end" : "start"}" style="fill:var(--ink-2)">${x.ticker} ${signed(x.chg_pct, 1)}%</text>
+        <text x="${x.fut_pts >= 0 ? mid + sc(x.fut_pts) + 4 : mid + sc(x.fut_pts) - 4}" y="${y + 10}" font-size="10" text-anchor="${x.fut_pts >= 0 ? "start" : "end"}" style="fill:var(--muted)">${signed(x.fut_pts, 1)}</text>`; }).join("")}
+  </svg>`;
+}
+
+function idxInternals() {
+  const m = IDX.mi;
+  if (m.error) return `<div class="box muted">ES/NQ internals unavailable: ${esc(m.error)}</div>`;
+  const card = (k) => { const c = m[k]; if (!c) return ""; const b = c.breadth;
+    return `<div class="box"><div class="sec">WHO'S MOVING ${k} <span class="muted">${c.future === "ES" ? "S&amp;P 500 · SPY holdings " + esc(m.holdings_asof) : `Nasdaq-100 · weights ESTIMATED (${m.ndx_weights.covered_members} members, ±${fx(m.ndx_weights.tracking_bp_per_day_1m, 0)} bp/day)`}</span></div>
+      <div class="tiles">${tile("Index", `${signed(c.index_chg_pct, 2)}%`, cls(c.index_chg_pct))}${tile(`${k} pts (cash move)`, signed(c.fut_pts_total, 1), cls(c.fut_pts_total))}
+        ${tile("Mega-caps", `${signed(c.mega_bp, 0)} bp`, cls(c.mega_bp))}${tile("Everything else", `${signed(c.rest_bp, 0)} bp`, cls(c.rest_bp))}
+        ${tile("Up / down", `${b.up} / ${b.down}`)}${tile("Median stock", `${signed(b.median_chg_pct, 2)}%`, cls(b.median_chg_pct))}${tile("Above 20-day avg", `${fx(b.pct_above_20d, 0)}%`)}</div>
+      <div class="headline"><span>${esc(c.reading)}</span></div>
+      ${idxContribBars(c.top, k)}
+      <table class="tbl"><thead><tr><th>MEGA-CAP</th><th>WEIGHT</th><th>CHG</th><th>${k} PTS</th><th>1% =</th></tr></thead><tbody>
+        ${c.mega.map((x) => `<tr><td class="sym">${x.ticker}</td><td>${fx(x.weight_pct, 2)}%</td><td class="${cls(x.chg_pct)}">${signed(x.chg_pct, 2)}%</td><td class="${cls(x.fut_pts)}">${signed(x.fut_pts, 1)}</td><td>${fx(x.pts_per_1pct, 1)} pts</td></tr>`).join("")}
+        <tr><td class="sym">Total (${fx(c.mega_weight_pct, 1)}% of the index)</td><td></td><td></td><td class="${cls(c.mega_pts)}">${signed(c.mega_pts, 1)}</td><td></td></tr></tbody></table>
+      <div class="muted">Model ${signed(c.model_bp, 0)} bp vs actual ${signed(c.actual_bp, 0)} bp (gap ${signed(c.tracking_bp, 0)} bp). "1% =" is how many ${k} points a 1% move in that stock is worth.</div></div>`; };
+  const ew = Object.entries(m.equal_vs_cap || {});
+  return `<div class="dt-row dt-r2b">${card("ES")}${card("NQ")}</div>
+    ${ew.length ? `<div class="box"><div class="sec">EQUAL WEIGHT VS CAP WEIGHT <span class="muted">is the move broad or carried by the giants?</span></div>
+      <div class="tiles">${ew.map(([k, x]) => `${tile(`${k} ${x.pair} today`, `${signed(x.equal_minus_cap_1d, 2)}%`, cls(x.equal_minus_cap_1d))}${tile(`${k} 20 days`, `${signed(x.equal_minus_cap_20d, 2)}%`, cls(x.equal_minus_cap_20d))}`).join("")}</div>
+      <div class="muted">Positive = the average stock beat the heavyweights (broad market); negative = a narrow, mega-cap-led tape where ES/NQ can hide weak breadth.</div></div>` : ""}`;
+}
+
+async function idxLoadInternals() {
+  try { IDX.mi = await api("/api/indices/internals"); } catch (e) { IDX.mi = { error: String(e.message || e) }; }
+  const el = $("#idxInt");
+  if (el && S.view === "IDX") el.innerHTML = idxInternals();
+}
+
 async function idxScenarioRun(shocks) {
   IDX.sc = await api("/api/indices/scenario", { method: "POST", body: { shocks } });
   idxRender();
 }
 
 VIEWS.IDX = async function (v) {
-  setTitle("INDEX DESK · YM / ES / NQ · DOW 30 WEIGHTS · DIVERGENCE · SCENARIOS");
+  setTitle("INDEX DESK · YM / ES / NQ · WHO'S MOVING THE INDEX · DOW 30 · DIVERGENCE");
   tools(`<button class="tbtn" data-idxrefresh="1">↻ REFRESH</button>`);
   v.innerHTML = '<div class="pad muted">Loading the Dow 30, the index relationships and the volatility indices…</div>';
+  idxLoadInternals();
   IDX.d = await api("/api/indices/desk");
   if (!IDX.sc) { try { IDX.sc = await api("/api/indices/scenario", { method: "POST", body: { shocks: { UNH: -5 } } }); } catch { IDX.sc = null; } }
   idxRender();
@@ -163,5 +205,5 @@ document.addEventListener("click", async (ev) => {
     IDX.rows = [...pairs.map(([t, v]) => [t, parseFloat(v)]), ["", 0], ["", 0]].slice(0, Math.max(3, pairs.length));
     return idxScenarioRun(Object.fromEntries(pairs.map(([t, v]) => [t, parseFloat(v)])));
   }
-  if (ev.target.closest("[data-idxrefresh]")) { IDX.d = await api("/api/indices/desk"); idxRender(); }
+  if (ev.target.closest("[data-idxrefresh]")) { IDX.d = await api("/api/indices/desk"); idxRender(); idxLoadInternals(); }
 });

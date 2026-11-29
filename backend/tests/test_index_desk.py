@@ -71,3 +71,34 @@ def test_endpoints():
         r = c.post("/api/indices/scenario", json={"shocks": {"GS": 2, "CAT": -1}})
         assert r.status_code == 200 and "total_points" in r.json()
         assert c.post("/api/indices/scenario", json={"shocks": {"NOPE": 1}}).status_code == 400
+
+
+def test_ndx_capping_rule():
+    import pandas as pd
+    from app.indices import megacap as mc
+    raw = pd.Series([30, 20, 15, 10, 5] + [1] * 20, index=[f"T{i}" for i in range(25)], dtype=float)
+    w = mc.cap_ndx(raw.copy(), 40)
+    assert w.sum() == pytest.approx(100) and w.max() <= 24
+    big = w[w > 4.5]
+    assert big.sum() <= 48.01
+    assert list(w.sort_values(ascending=False).index[:3]) == ["T0", "T1", "T2"]   # order preserved
+
+
+def test_es_nq_internals_sim():
+    from app.indices import megacap as mc
+    from app.main import hub
+
+    with TestClient(app):
+        out = mc.internals(hub.md)
+    assert out["source"] == "SIM"
+    es, nq = out["ES"], out["NQ"]
+    assert es["tracking_bp"] == pytest.approx(0, abs=1)          # SIM SPX is built from the same weights
+    assert es["mega_bp"] + es["rest_bp"] == pytest.approx(es["model_bp"], abs=0.2)
+    assert es["breadth"]["up"] + es["breadth"]["down"] <= es["breadth"]["n"] and es["top"] and nq["mega"]
+    assert 28 <= out["ndx_weights"]["cap_target_pct"] <= 48
+
+
+def test_internals_endpoint():
+    with TestClient(app) as c:
+        j = c.get("/api/indices/internals").json()
+        assert "ES" in j and "NQ" in j and j["equal_vs_cap"]

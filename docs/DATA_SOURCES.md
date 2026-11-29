@@ -28,6 +28,10 @@ Open-Meteo's free tier is 10,000 weighted calls/day and **non-commercial**. The 
 | VXD, VIX, VXN volatility indices | Yahoo `^VXD`, `^VIX`, `^VXN` | index-level implied vol |
 | Company news | Yahoo Finance RSS per ticker | |
 
+| S&P 500 weights (ES internals) | SPY daily holdings file from State Street (`www.ssga.com`) | refreshed twice a day; tracks the S&P 500 within a few bp |
+| Nasdaq-100 weights (NQ internals) | **Estimated** from the S&P weights of the members in `backend/data/nasdaq100.json` plus the Nasdaq-100 capping rule, calibrated to the last month of index moves | Invesco's QQQ holdings download refuses automated requests; members outside the S&P 500 (ASML, AZN, PDD, ARM, MELI, …) are not modelled; the desk shows the tracking error |
+| Breadth, equal vs cap weight | Yahoo spark for all ~520 members, `RSP`/`SPY`, `QQEW`/`QQQ` | 3-minute cache |
+
 **Per-stock implied volatility** is not available free: CBOE's delayed-quote pages block automated access and
 Yahoo's options endpoint needs a session token. Options: a broker API with option greeks (e.g. Tradier, Interactive
 Brokers), or paid data (Databento OPRA, ORATS, Polygon/Massive options).
