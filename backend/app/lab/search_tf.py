@@ -74,6 +74,8 @@ def worker(args) -> dict:
     vs = [(tf, fam, i) for fam in PACKAGES for i in range(len(F.GRIDS[fam]))]
     Ro = np.full((len(vs), len(dl)), np.nan, np.float32)
     Rw = np.full((len(vs), len(dl)), np.nan, np.float32)
+    Fo = np.full((len(vs), len(dl)), np.nan, np.float32)
+    Fw = np.full((len(vs), len(dl)), np.nan, np.float32)
     for k, (_, fam, i) in enumerate(vs):
         for d, od in _orders(m, tf, fam, i, g, days):
             a = sim.run_np(*A, od, sp.tick, sp.pv, "ohlc")
@@ -82,7 +84,9 @@ def worker(args) -> dict:
             w = sim.run_np(*A, od, sp.tick, sp.pv, "conservative")
             Ro[k, dix[d.date]] = _r_micro(a)
             Rw[k, dix[d.date]] = _r_micro(w) if w else np.nan
-    return {"market": m, "tf": tf, "days": dl, "vars": vs, "Ro": Ro, "Rw": Rw}
+            Fo[k, dix[d.date]] = a["pnl"] / a["risk"]
+            Fw[k, dix[d.date]] = w["pnl"] / w["risk"] if w else np.nan
+    return {"market": m, "tf": tf, "days": dl, "vars": vs, "Ro": Ro, "Rw": Rw, "Fo": Fo, "Fw": Fw}
 
 
 class TFBook:

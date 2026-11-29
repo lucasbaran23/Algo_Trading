@@ -125,6 +125,7 @@ def market_worker(m: str):
     days = _usable(days, CE.fomc_days())
     n, nb = len(days), len(BASES)
     R = np.full((nb, 2, 2, n), np.nan, np.float32)
+    RF = np.full((nb, 2, 2, n), np.nan, np.float32)                     # full-contract R (NG is traded with full contracts)
     E = np.full((nb, 2, 2, n), -1, np.int32)
     TK = np.full((nb, 2, 2, n), np.nan, np.float32)
     width = {k: np.full(n, np.nan) for k in LEVELS}
@@ -149,11 +150,13 @@ def market_worker(m: str):
                         t = sim.run_np(*A, od, sp.tick, sp.pv, mode)
                         if t:
                             R[b, si, mi, i] = r_micro(t)
+                            RF[b, si, mi, i] = t["pnl"] / t["risk"]
                             E[b, si, mi, i] = t["e_bar"]
                             TK[b, si, mi, i] = S._tie_key(t, *A)
     meta = {"date": np.array([d.date for d in days]), "trend": np.array([d.ctx.get("trend", 0.0) for d in days]),
             "vol_pct": np.array([d.ctx.get("vol_pct", 0.5) for d in days]), "width": width}
     meta["wmed"] = {k: S._prev_median(w, 60) for k, w in width.items()}
+    meta["RF"] = RF
     return m, meta, R, E, TK
 
 

@@ -142,3 +142,24 @@ def test_timeframe_search_arrays_match_resimulation(monkeypatch):
         assert np.allclose(np.sort(ro[np.isfinite(ro)]), np.sort([t["R"] for t in tr]), atol=1e-4), bk.name(v)
         checked += len(tr)
     assert checked > 0
+
+
+def test_noise_area_momentum_rides_a_trend_day():
+    from types import SimpleNamespace
+    from app.lab import search_mkt as SM
+    idx = pd.DatetimeIndex([d + pd.Timedelta(minutes=5 * k) for d in pd.bdate_range("2026-03-02", periods=20) for k in range(78)]) + pd.Timedelta(hours=9, minutes=30)
+    rng = np.random.default_rng(3)
+    px = 6000 + rng.normal(0, 1.0, len(idx)).cumsum() * 0.2
+    last = slice(len(idx) - 78, len(idx))
+    px[last] = px[len(idx) - 79] + np.linspace(0, 60, 78)                 # final day trends up all session
+    o = np.r_[px[0], px[:-1]]
+    g = pd.DataFrame({"o": o, "h": np.maximum(o, px) + 0.25, "l": np.minimum(o, px) - 0.25, "c": px}, index=idx)
+    days = []
+    for k in range(20):
+        pos = np.arange(78 * k, 78 * (k + 1))
+        vw = pd.Series(px[pos]).expanding().mean().to_numpy()
+        days.append(SimpleNamespace(date=str(idx[pos[0]].date()), pos=pos, ctx={"pdc": px[pos[0] - 1] if k else px[0], "vwap": vw, "atr_d": 20.0}))
+    tr = SM.noise_trades(g, days, "ES", mult=1.0, every=30, stop="band_vwap", exit="checkpoint", reentry=False)
+    t = [x for x in tr if x["date"] == days[-1].date]
+    assert t and t[0]["side"] == 1 and t[0]["R"] > 0 and t[0]["why"] in ("time", "trail")
+    assert t[0]["risk"] >= 0.1 * 20.0 * 50 - 1e-6                         # risk unit floor: 10% of the daily range

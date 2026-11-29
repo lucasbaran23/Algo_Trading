@@ -513,7 +513,14 @@ def audit_5m(md, data: dict, v: tuple) -> dict:
             "bias_r": round(float(dl.mean()), 4), "bias_t": round(float(dl.mean() / (dl.std(ddof=1) / math.sqrt(len(dl)))), 2) if dl.std() > 0 else 0.0}
 
 
-def prop_frontier(trades: list[dict], days: list[str], seeds: int = 10) -> dict:
+def full_contract_view(trades: list[dict]) -> list[dict]:
+    """Make the prop replay size these trades in WHOLE contracts (used for NG): the replay's 'micro' unit becomes one
+    full contract and its 'full' unit ten contracts (pass cap_scale=0.1 so the contract limit stays right)."""
+    return [dict(t, risk=t["risk"] * 10, pnl=t["pnl"] * 10, pnl_micro=t["pnl"], mfe=t["mfe"] * 10, gross=t["gross"] * 10) for t in trades]
+
+
+def prop_frontier(trades: list[dict], days: list[str], seeds: int = 10, n_markets: int | None = None, cap_scale: float = 1.0) -> dict:
+    """n_markets: markets sharing the firm's contract limit (default all six); cap_scale 0.1 with full_contract_view()."""
     out = {}
     rng = np.random.default_rng(3)
     base = []
@@ -523,7 +530,7 @@ def prop_frontier(trades: list[dict], days: list[str], seeds: int = 10) -> dict:
                      for t, k in zip(trades, s)])
     for firm, plan in P.FIRMS:
         r = P.firm_rules(firm, plan)
-        cap = r.max_contracts / len(EV.MARKETS)
+        cap = r.max_contracts / (n_markets or len(EV.MARKETS)) * cap_scale
         rows = []
         for bp in (5, 7.5, 10, 12.5, 15, 20):
             ov = dict(base_pct=bp, daily_stop=None, cushion=None, conf=False)
