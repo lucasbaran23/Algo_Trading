@@ -177,6 +177,8 @@ def classify(title: str, summary: str = "", sectors: dict[str, str] | None = Non
     stars, star_why = importance(text)
     out = []
     for sym, terms in MARKET_TERMS.items():
+        if sym not in universe.BY_SYMBOL and sym not in (sectors or {}):
+            continue                                   # market not active (focus mode)
         hits = _find(terms, text)
         if not hits:
             continue

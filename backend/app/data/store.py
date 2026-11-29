@@ -189,7 +189,7 @@ class MarketData:
         return rows, globex
 
     def start_feed(self) -> None:
-        """Poll Yahoo off the event loop: focus markets (LIVE_FOCUS, default NG) every 30 s with full
+        """Poll Yahoo off the event loop: focus markets (LIVE_FOCUS, default the six MVP markets) every 30 s with full
         1-minute bars, the rest every 120 s (last price only) to stay inside Yahoo's rate limits."""
         import os
         import threading
@@ -198,7 +198,7 @@ class MarketData:
         if not self.settings.live or self._feed_lock is not None:
             return
         self._feed_lock = threading.Lock()
-        focus = {x.strip().upper() for x in os.getenv("LIVE_FOCUS", "NG").split(",") if x.strip()}
+        focus = {x.strip().upper() for x in os.getenv("LIVE_FOCUS", "ES,NQ,YM,GC,CL,NG").split(",") if x.strip()}
         live_syms = [k for k, v in self.sources.items() if v["prices"] == "LIVE"]
 
         def one(sym: str, with_bars: bool) -> None:

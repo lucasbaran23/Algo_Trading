@@ -452,7 +452,7 @@ const VIEWS = {
     setTitle("HELP · COMMANDS");
     tools("");
     const cmds = [
-      ["CL", "Load a security (any root: ES NQ YM CL NG RB HO GC SI HG PL ZC ZS ZW KC SB CC CT LE HE + micros MES MNQ MYM MCL MGC)"],
+      ["CL", "Load a security: ES NQ YM GC CL NG + micros MES MNQ MYM MGC MCL MNG (all 20 markets with MARKETS=all in .env)"],
       ["CL COT / CL SD / CL FCST / CL MON", "Load security into a function screen"],
       ["COT · SD · FCST · SIG · PROP · ALRT · MON · BT · NEWS", "Open a function screen (or F1–F10)"],
       ["BUY 2 MCL / SELL 1 CL", "Paper market order with the ticket's stop/target ticks, after prop rule checks"],

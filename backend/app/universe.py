@@ -1,7 +1,12 @@
 """Tradable commodity futures universe and contract specifications."""
 from __future__ import annotations
 
+import os
 from dataclasses import asdict, dataclass
+
+from . import config as _config
+
+_ENV = _config.ENV_INFO          # importing config loads .env first, so MARKETS below is honoured
 
 
 @dataclass(frozen=True)
@@ -39,7 +44,7 @@ class Contract:
         return d
 
 
-CONTRACTS: list[Contract] = [
+ALL_CONTRACTS: list[Contract] = [
     # Equity index futures (CME). COT comes from the CFTC Traders in Financial Futures report.
     Contract("ES", "E-mini S&P 500", "Indices", "CME", 0.25, 50, "ES=F", "13874A", 6800.0, 0.17, 12),
     Contract("NQ", "E-mini Nasdaq-100", "Indices", "CME", 0.25, 20, "NQ=F", "209742", 25000.0, 0.22, 12),
@@ -77,6 +82,21 @@ CONTRACTS: list[Contract] = [
     Contract("MYM", "Micro E-mini Dow", "Indices", "CBOT", 1.0, 0.5, "MYM=F", "124603", 47000.0, 0.16, 12, parent="YM"),
 ]
 
+# Focus mode. MARKETS=mvp (default): the launch markets and their micros. MARKETS=all: every market above.
+# A comma-separated list of roots also works, e.g. MARKETS=ES,NQ,NG.
+MVP_ROOTS = ("ES", "NQ", "YM", "GC", "CL", "NG")
+
+
+def select(market_set: str) -> list[Contract]:
+    m = (market_set or "mvp").strip().lower()
+    if m == "all":
+        return list(ALL_CONTRACTS)
+    roots = set(MVP_ROOTS) if m == "mvp" else {x.strip().upper() for x in m.split(",") if x.strip()}
+    return [c for c in ALL_CONTRACTS if c.data_symbol in roots]
+
+
+MARKET_SET = os.getenv("MARKETS", "mvp")
+CONTRACTS: list[Contract] = select(MARKET_SET) or list(ALL_CONTRACTS)
 BY_SYMBOL: dict[str, Contract] = {c.symbol: c for c in CONTRACTS}
 DATA_SYMBOLS: list[str] = [c.symbol for c in CONTRACTS if not c.parent]
 

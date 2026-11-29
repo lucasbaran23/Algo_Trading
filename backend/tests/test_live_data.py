@@ -88,3 +88,12 @@ def test_steo_parser_reads_codes_and_forecast_shading(tmp_path):
     df, fc, _ = nb.parse_steo(p)
     assert list(df["NGPRPUS"]) == [110.0, 111.0, 112.0]
     assert fc == pd.Timestamp("2026-03-01")
+
+
+def test_focus_mode_selects_mvp_markets():
+    from app import universe
+    mvp = {c.symbol for c in universe.select("mvp")}
+    assert {"ES", "NQ", "YM", "GC", "CL", "NG", "MES", "MNQ", "MYM", "MGC", "MCL", "MNG"} <= mvp
+    assert not ({"ZC", "RB", "HE", "SI"} & mvp)
+    assert {c.symbol for c in universe.select("ES,NG")} == {"ES", "MES", "NG", "QG", "MNG"}
+    assert len(universe.select("all")) == len(universe.ALL_CONTRACTS)
