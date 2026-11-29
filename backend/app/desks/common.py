@@ -86,7 +86,8 @@ def yahoo_quote(symbol: str) -> dict | None:
     prev = closes[-2] if len(closes) >= 2 else meta.get("chartPreviousClose")
     if not last:
         return None
-    return {"last": float(last), "prev": float(prev) if prev else None, "time": meta.get("regularMarketTime")}
+    return {"last": float(last), "prev": float(prev) if prev else None, "time": meta.get("regularMarketTime"),
+            "volume": meta.get("regularMarketVolume")}
 
 
 # ---------------------------------------------------------------------- futures strip
@@ -137,7 +138,7 @@ def _row(code, y, m, last_trade, today, q):
     ltd = last_trade(y, m)
     last, prev = (q or {}).get("last"), (q or {}).get("prev")
     return {"code": code, "year": y, "month": m, "label": f"{MONTH_ABBR[m - 1]} {str(y)[2:]}", "last_trade": ltd.isoformat(),
-            "days_to_ltd": (ltd - today).days, "last": last, "prev": prev,
+            "days_to_ltd": (ltd - today).days, "last": last, "prev": prev, "volume": (q or {}).get("volume"),
             "chg": round(last - prev, 3) if last and prev else None,
             "chg_pct": round(100 * (last / prev - 1), 2) if last and prev else None}
 

@@ -41,6 +41,15 @@ Brokers), or paid data (Databento OPRA, ORATS, Polygon/Massive options).
 | World and U.S. balance, EIA price forecast | EIA STEO tables 2, 3a, 4a | monthly |
 | Seasonality | CL=F 10 years, back-adjusted at each contract roll | |
 
+## Gold Desk (GC): connected, no key needed
+| Data | Source | Notes |
+|---|---|---|
+| 10-year real (TIPS) and nominal yields, 3-month bill, breakeven | U.S. Treasury daily par yield curve CSVs (`home.treasury.gov`) | 3 years, refreshed every 6 hours (FRED is an alternative but was unreliable from here) |
+| GC curve with volume, first notice, implied financing rate | Yahoo per-contract (`GCG27.CMX`, …) | active months; "Trade" = the most liquid contract before first notice |
+| Dollar index, silver, GLD price and volume | Yahoo `DX-Y.NYB`, `SI=F`, `GLD` | GLD flow is a **proxy** (signed dollar volume), not reported ETF holdings |
+| Positioning | CFTC COT (already loaded) | |
+| FOMC meeting dates | federalreserve.gov FOMC calendar page | parsed daily, cached; built-in 2026 list as fallback |
+
 ## Register for these (free), then add the key
 
 | # | Service | Register | `.env` setting | What it unlocks |

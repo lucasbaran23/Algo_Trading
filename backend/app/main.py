@@ -699,6 +699,14 @@ def crude_desk():
     return _clean(out)
 
 
+# ---------------------------------------------------------------------- gold desk (GC)
+@app.get("/api/gold/desk")
+def gold_desk():
+    """Real yields, dollar, GC curve and carry, COT, GLD flow proxy, ratios, seasonality, FOMC calendar."""
+    from .desks import gold
+    return _clean(gold.desk(hub.md))
+
+
 # ---------------------------------------------------------------------- prop copilot (premium)
 _COPILOT = None
 
