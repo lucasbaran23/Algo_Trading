@@ -1,0 +1,54 @@
+"""5-minute lab: order-flow proxy, causal indicators and valid orders from every package (offline, synthetic bars)."""
+import numpy as np
+import pandas as pd
+import pytest
+
+from app.lab import fivemin as F
+
+
+def _bars(days=30, seed=5):
+    rng = np.random.default_rng(seed)
+    idx = pd.DatetimeIndex([d + pd.Timedelta(minutes=5 * k) for d in pd.bdate_range("2026-09-01", periods=days) for k in range(288)])
+    px = 6000 * np.exp(np.cumsum(rng.normal(0, 0.0008, len(idx))))
+    o = np.r_[px[0], px[:-1]]
+    return pd.DataFrame({"o": o, "h": np.maximum(o, px) + 0.5, "l": np.minimum(o, px) - 0.5, "c": px,
+                         "v": rng.integers(50, 500, len(idx)).astype(float)}, index=idx)
+
+
+def test_norm_cdf_and_bvc_sign():
+    assert F.norm_cdf(np.array([0.0]))[0] == pytest.approx(0.5)
+    assert F.norm_cdf(np.array([1.96]))[0] == pytest.approx(0.975, abs=1e-3)
+    g = F.indicators(_bars(5))
+    up = g["c"].diff() > 0
+    assert (g.loc[up, "delta"].iloc[200:] >= 0).mean() > 0.95        # rising bars are classified mostly as buying
+
+
+def test_indicators_are_causal():
+    g = _bars(8)
+    a = F.indicators(g)
+    g2 = g.copy()
+    g2.iloc[-300:, :4] *= 1.5                                         # change only the future
+    b = F.indicators(g2)
+    k = len(g) - 301
+    for col in ("rsi14", "ema20", "ema50", "delta", "sig1"):
+        assert np.allclose(a[col].iloc[:k].fillna(0), b[col].iloc[:k].fillna(0)), col
+
+
+class _MD:
+    def __init__(self, bars):
+        self.bars = bars
+        d = bars["c"].resample("1D").last().dropna()
+        self.daily = {"ES": pd.DataFrame({"date": d.index, "close": d.to_numpy()})}
+
+
+def test_packages_place_valid_orders(monkeypatch):
+    bars = _bars(30)
+    monkeypatch.setattr(F, "load_5m", lambda md, sym: (bars, "SYNTH"))
+    g, days, _ = F.build(_MD(bars), "ES")
+    assert days and all(len(d.ctx["vwap"]) == len(d.pos) for d in days)
+    for fam, fn in F.FUNCS.items():
+        for p in F.GRIDS[fam][:4]:
+            for d, od in fn(g, days, 0.25, **p):
+                assert d.pos[0] <= od.start <= d.pos[-1] and od.end == d.pos[-1]
+                ref = od.level if od.kind != "market" else g["o"].iloc[od.start]
+                assert (ref - od.stop) * od.side > 0, fam
