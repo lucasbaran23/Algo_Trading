@@ -12,8 +12,11 @@ Method
        momentum family (CHAMELEON): per asset group, training t >= 2.5, PF >= 1.15, positive in >= 2 of 3 markets
        reversal family (WIZARD):    pooled over six markets, training t >= 2.0, PF >= 1.15, >= 4 of 6 markets positive,
                                     and >= 40% of the family's grid with training t > 1
-  5. Holdout evaluated once for the locked candidates; every other family's holdout is shown for transparency only.
-  6. Prop: risk per trade and daily stop chosen on training to maximise the evaluation pass rate; holdout reported.
+  5. Revalidation rule (2026-11-29): a gate must pass under BOTH the OHLC model and the strict worst case. A family that
+     passes only under the OHLC model has stops inside one hourly bar, so hourly data cannot decide it: it is marked
+     'needs 1-min' and is never locked on hourly data. Same-hour OCO double triggers are resolved, never skipped.
+  6. Holdout evaluated once for the locked candidates; every other family's holdout is shown for transparency only.
+  7. Prop: risk per trade and daily stop chosen on training to maximise the evaluation pass rate; holdout reported.
 """
 from __future__ import annotations
 
@@ -32,10 +35,13 @@ from . import evaluate as EV, strategies as ST
 ROOT = Path(__file__).resolve().parents[2]
 CUT = "2025-12-18"
 TRAIN_FROM = "2024-09-01"
-NAMES = {"rsi_div": "RSI divergence", "sigma_fade": "Std-dev spike fade", "sigma_pivot": "Std-dev pivot bands",
+NAMES = {"round_touch": "Round-number reversal (Osler: take-profit clusters)", "round_break": "Round-number break (Osler: stop cascades)",
+         "round_fakeout": "Round-number liquidity grab (false break)", "ma_pullback": "VWAP / 20 EMA pullback on trend days",
+         "rsi_div": "RSI divergence", "sigma_fade": "Std-dev spike fade", "sigma_pivot": "Std-dev pivot bands",
          "sweep": "Liquidity sweep (PDH/PDL, overnight)", "or_fakeout": "Opening-range false breakout", "va80": "Market-profile 80% rule",
          "fvg": "Fair value gap retrace (SMC)", "order_block": "Order block retest (SMC)", "fib": "Fibonacci 50/61.8 pullback",
          "orb": "Opening-range breakout, compressed days", "on_break": "Overnight high/low breakout"}
+PRODUCT_CONFIGS = {"orb": {"tp_r": 1.0, "nr": 0.7}, "on_break": {"tp_r": 1.0, "stop_frac": 0.25}}
 CALIBRATION = {"cases": 16450, "stop_first_correct": 0.50, "ohlc_rule_correct": 0.795, "measured": "2026-11-29"}
 
 
@@ -80,22 +86,28 @@ def _family_scan(data: dict) -> list[dict]:
                 tr = EV.trades(data, fam, p, mk)
                 a, b = EV.split([t for t in tr if t["date"] >= TRAIN_FROM], CUT)
                 pos = sum(1 for m in mk if (EV.rstats([t for t in a if t["market"] == m]).get("avg_r") or -1) > 0)
-                res.append({"params": p, "train": EV.rstats(a), "holdout": EV.rstats(b), "mkts_pos": pos, "n_mkts": len(mk)})
+                res.append({"params": p, "train": EV.rstats(a), "holdout": EV.rstats(b), "mkts_pos": pos, "n_mkts": len(mk), "mk": mk})
             ok = [x for x in res if x["train"].get("n", 0) >= (80 if gname == "All six" else 60)]
             if not ok:
                 continue
             best = max(ok, key=lambda x: x["train"]["t"])
             breadth = sum(1 for x in res if (x["train"].get("t") or -9) > 1) / len(res)
             tr_ = best["train"]
-            if FAMILY_TYPE(fam) == "MOM" and gname != "All six":
-                gate = tr_["t"] >= 2.5 and (tr_["pf"] or 0) >= 1.15 and best["mkts_pos"] >= 2
-            elif FAMILY_TYPE(fam) == "REV" and gname == "All six":
-                gate = tr_["t"] >= 2.0 and (tr_["pf"] or 0) >= 1.15 and best["mkts_pos"] >= 4 and breadth >= 0.4
-            else:
-                gate = None
+            wa, wb = EV.split([t for t in EV.trades(data, fam, best["params"], mk, "conservative") if t["date"] >= TRAIN_FROM], CUT)
+            tw = EV.rstats(wa)
+
+            def passes(x):
+                if FAMILY_TYPE(fam) == "MOM" and gname != "All six":
+                    return x.get("t", -9) >= 2.5 and (x.get("pf") or 0) >= 1.15 and best["mkts_pos"] >= 2
+                if FAMILY_TYPE(fam) == "REV" and gname == "All six":
+                    return x.get("t", -9) >= 2.0 and (x.get("pf") or 0) >= 1.15 and best["mkts_pos"] >= 4 and breadth >= 0.4
+                return None
+            g_o, g_w = passes(tr_), passes(tw)
+            gate = None if g_o is None else bool(g_o and g_w)
+            status = "—" if g_o is None else ("PASS" if gate else "needs 1-min" if g_o else "fail")
             rows.append({"family": fam, "name": NAMES[fam], "type": FAMILY_TYPE(fam), "scope": gname, "params": best["params"],
-                         "train": tr_, "holdout": best["holdout"], "mkts_pos": f"{best['mkts_pos']}/{best['n_mkts']}",
-                         "breadth": round(breadth, 2), "gate": gate})
+                         "train": tr_, "train_worst": tw, "holdout": best["holdout"], "holdout_worst": EV.rstats(wb),
+                         "mkts_pos": f"{best['mkts_pos']}/{best['n_mkts']}", "breadth": round(breadth, 2), "gate": gate, "status": status})
     return rows
 
 
@@ -157,15 +169,11 @@ def study(cache_dir: Path, do_calibrate: bool = False) -> dict:
             books["A. Overnight high/low breakout (per-group configs)"] = _book(data, onb, fd)
     for (fam, scope), p in locked["reversal"].items():
         books[f"A. Reversal candidate: {NAMES[fam]}"] = _book(data, {(fam, scope): p}, fd)
-    # final: one parameter set for all six markets (the 'All six' training-best rows); see the verdict for why
-    pooled = {r["family"]: r["params"] for r in rows if r["scope"] == "All six" and r["family"] in ("orb", "on_break")}
-    if "orb" in pooled:
-        books["FINAL CHAMELEON: opening-range breakout, one config"] = _book(data, {("orb", "All six"): pooled["orb"]}, fd)
-    if "on_break" in pooled:
-        books["FINAL WIZARD: overnight-liquidity breakout, one config"] = _book(data, {("on_break", "All six"): pooled["on_break"]}, fd)
-    if "orb" in pooled and "on_break" in pooled:
-        books["FINAL CHAMELEON + WIZARD"] = (books["FINAL CHAMELEON: opening-range breakout, one config"]
-                                              + books["FINAL WIZARD: overnight-liquidity breakout, one config"])
+    # revalidation: the two products keep the configs fixed before the 2026-11-29 correction (no re-selection)
+    pooled = PRODUCT_CONFIGS
+    books["REVALIDATION CHAMELEON: opening-range breakout, fixed config"] = _book(data, {("orb", "All six"): pooled["orb"]}, fd)
+    books["REVALIDATION WIZARD: overnight-liquidity breakout, fixed config (hourly OHLC; tight stop, see stress test)"] = _book(
+        data, {("on_break", "All six"): pooled["on_break"]}, fd)
     rep["final_params"] = pooled
     rep["books"] = {}
     days = sorted({d.date for m in EV.MARKETS for d in data[m][1]})
@@ -193,7 +201,7 @@ def study(cache_dir: Path, do_calibrate: bool = False) -> dict:
         rep["books"][name] = entry
     # stress test of the momentum candidates under the stop-first fill model
     rep["stress"] = {}
-    for (fam, scope), p in {**locked["momentum"], **locked["reversal"]}.items():
+    for (fam, scope), p in {**locked["momentum"], **locked["reversal"], **{(k, "All six"): v for k, v in pooled.items()}}.items():
         mk = EV.MARKETS if scope == "All six" else EV.GROUPS[scope]
         tr = [t for t in EV.trades(data, fam, p, mk, "conservative") if t["date"] not in fd and t["date"] >= TRAIN_FROM]
         a, b = EV.split(tr, CUT)
@@ -209,34 +217,42 @@ def markdown(rep: dict) -> str:
          f"Generated {rep['generated']}. Markets ES NQ YM GC CL NG, real 60-minute bars (Jul 2024 - Nov 2026). Training "
          f"{rep['train_from']} to {rep['cut']}, holdout after. Costs $4.50/round turn (+$1.50 micro) and 1 tick slippage per market/stop "
          "fill. FOMC days skipped. Re-run: `cd backend && python -m app.lab.study`.", "",
-         "## Verdict", "",
-         "- **Only breakout / momentum strategies hold up out-of-sample.** Final products: **CHAMELEON** = first-hour range breakout on "
-         "compressed days; **WIZARD** = break of the overnight high/low after the first hour (a 'run on liquidity'). Daily correlation between "
-         "them is low (~0.15), so they are two distinct strategies.",
-         "- **No reversal / SMC concept survived on hourly bars**: RSI divergence, std-dev spikes and pivot bands, liquidity sweeps, "
-         "opening-range fakeouts, fair value gaps, order blocks and Fibonacci pullbacks failed the training gate; the market-profile 80% rule "
-         "passed training (73% win rate) and then lost on the holdout. These are mostly 1-5 minute concepts and deserve a re-test on "
-         "1-minute data (Databento) before being written off.",
-         "- **Parameter-selection risk is real**: choosing a separate config per asset group (procedure A) depends on the exact training window "
-         "and generalised worse (the index breakout flipped to 'no target' and weakened; the overnight breakout's commodity config failed). One "
-         "config for all six markets (fewer parameters, more data) generalised best for both strategies. This rule was adopted after comparing "
-         "the procedures on the holdout, so the holdout is no longer perfectly clean for it: a forward paper test is the real confirmation.",
-         "- For evaluations, CHAMELEON alone has the best pass rates; running WIZARD alongside gives a smoother equity curve (useful on "
-         "funded accounts).", "",
+         "## Verdict (revalidation 2026-11-29)", "",
+         "- **Nothing passes on the corrected hourly engine.** Two simulator faults inflated every breakout result before this date: "
+         "(1) days on which both sides of an OCO breakout triggered inside the same hour were skipped. Those are whipsaw days, "
+         "mostly full losses, so skipping them used hindsight. They are now resolved by the bar-path rule (worst case: the worse side). "
+         "(2) a bar that opened beyond a resting target or stop never filled it. With both fixed, the hourly engine matches "
+         "5-minute truth for the opening-range breakout to within 0.003R/trade on the 2 months that have 5-minute bars.",
+         "- **CHAMELEON (opening-range breakout) has no edge** once whipsaw days count: about 0R/trade in training and holdout. "
+         "**WIZARD (overnight high/low breakout)** passes under the OHLC model only. Its stop sits inside one hourly bar, the strict "
+         "worst case loses heavily, and the 2-month 5-minute check shows about 0R/trade (OHLC bias +0.08R/trade). Both products are "
+         "**paused** (no live orders) and their pages show the corrected numbers.",
+         "- **Round-number breaks (Osler 2003)** looked very strong on hourly bars (t > 9) for the same reason: the stop is inside the bar. "
+         "On 5-minute bars the result is slightly negative. Round-number reversals and false breaks, the VWAP/EMA pullback, the "
+         "high-volatility filter (Nagel 2012) and volatility-managed sizing (Moreira and Muir 2017) did not help on hourly data either.",
+         "- Closest to the gates with wide stops (hourly data is reliable for these): Fibonacci 61.8% pullback on the indices "
+         "(training t about 1.9), std-dev pivot bands on the indices (t about 1.8), market-profile 80% rule pooled (t about 1.9, worst case 1.0). "
+         "None is adoptable. These are the first candidates for the 1-minute study.",
+         "- **Next step: 1-minute history (Databento backfill, about 2 years) and the 5-minute lab** (`python -m app.lab.study5`). "
+         "That is the only data that can decide the tight-stop ideas (overnight break, round numbers, false breakouts, spike fades "
+         "with order flow).", "",
          "## Fill model (calibrated)", "",
          f"On {c['cases']:,} cases where an hourly bar touched both a stop and a target, 5-minute data shows the stop really came first "
          f"{100 * c['stop_first_correct']:.0f}% of the time (so 'stop first' is a coin flip), while the OHLC path rule (up bar: low then high; "
-         f"down bar: high then low) was right {100 * c['ohlc_rule_correct']:.1f}% of the time. Primary model: OHLC rule; stress model: stop first. "
+         f"down bar: high then low) was right {100 * c['ohlc_rule_correct']:.1f}% of the time. Primary model: OHLC rule; stress model: strict worst case. "
+         "The 79.5% is about the order of two levels inside one bar. It does not make results with stops inside one hourly bar reliable: "
+         "measured on the same orders, those are overstated (overnight break +0.08R/trade, round-number break +0.35R/trade versus 5-minute bars). "
          "Limit orders fill only if price trades through by one tick.", "",
          "## Every strategy family (best config chosen on training; holdout shown for transparency)", "",
-         "| Family | Type | Scope | Best training config | Train avg R (t, n) | Markets + | Grid breadth | Gate | Holdout avg R (t, n) |",
-         "|---|---|---|---|---|---|---|---|---|"]
+         "| Family | Type | Scope | Best training config | Train avg R (t, n) | Train worst case (t) | Markets + | Grid breadth | Gate | Holdout avg R (t, n) |",
+         "|---|---|---|---|---|---|---|---|---|---|"]
     for r in rep["families"]:
-        t, h = r["train"], r["holdout"]
-        gate = "PASS" if r["gate"] else ("fail" if r["gate"] is False else "—")
-        L.append(f"| {r['name']} | {r['type']} | {r['scope']} | `{r['params']}` | {t.get('avg_r')} ({t.get('t')}, {t.get('n')}) | {r['mkts_pos']} | "
-                 f"{r['breadth']} | {gate} | {h.get('avg_r')} ({h.get('t')}, {h.get('n')}) |")
-    L += ["", "## Locked candidates and prop outcomes (risk per trade and daily stop chosen on training)", ""]
+        t, h, w = r["train"], r["holdout"], r.get("train_worst", {})
+        L.append(f"| {r['name']} | {r['type']} | {r['scope']} | `{r['params']}` | {t.get('avg_r')} ({t.get('t')}, {t.get('n')}) | "
+                 f"{w.get('avg_r')} ({w.get('t')}) | {r['mkts_pos']} | {r['breadth']} | {r.get('status', '—')} | {h.get('avg_r')} ({h.get('t')}, {h.get('n')}) |")
+    L += ["", "Gate: PASS needs the gate under both the OHLC model and the strict worst case; 'needs 1-min' = passes under OHLC only "
+          "(stop inside one hourly bar, undecidable on hourly data).", "",
+          "## Locked candidates, product revalidation and prop outcomes (risk per trade and daily stop chosen on training)", ""]
     for name, b in rep["books"].items():
         t, h = b["train"], b["holdout"]
         L += [f"### {name}", "", f"Training {t.get('avg_r')}R/trade (t {t.get('t')}, n {t.get('n')}); holdout {h.get('avg_r')}R/trade "
@@ -249,7 +265,7 @@ def markdown(rep: dict) -> str:
                      f"**{ho['pass_pct']:.0f} / {ho['fail_pct']:.0f} / {ho['open_pct']:.0f}** | {ho['median_days_to_pass'] or '—'} | ${m['net_pnl']:,.0f} | "
                      f"${m['max_drawdown']:,.0f} | ${m['worst_day']:,.0f} | ${m['worst_month']:,.0f} | {m['profit_factor']} |")
         L.append("")
-    L += ["## Stress test: stop-first fill model", "", "| Strategy | Train avg R (t) | Holdout avg R (t) |", "|---|---|---|"]
+    L += ["## Stress test: strict worst case (stop assumed whenever it lies inside the fill bar; worse side of a same-hour OCO)", "", "| Strategy | Train avg R (t) | Holdout avg R (t) |", "|---|---|---|"]
     for k, v in rep["stress"].items():
         L.append(f"| {k} | {v['train'].get('avg_r')} ({v['train'].get('t')}) | {v['holdout'].get('avg_r')} ({v['holdout'].get('t')}) |")
     for fam, s in rep["sensitivity"].items():

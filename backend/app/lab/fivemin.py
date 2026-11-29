@@ -48,6 +48,16 @@ def _minutes(s: str) -> int:
     return int(h) * 60 + int(m)
 
 
+def load_flow(md, sym: str) -> pd.DataFrame | None:
+    """Per-minute aggressor buy/sell volume from Databento trades (python -m app.tools.backfill ES --flow), if present."""
+    p = Path(md.settings.cache_dir) / "intraday" / f"{sym}_flow.csv.gz"
+    if not p.exists():
+        return None
+    f = pd.read_csv(p, index_col="ts", parse_dates=["ts"])
+    f.index = f.index - pd.Timedelta(minutes=1)                       # close stamps -> bar starts
+    return f.resample("5min", label="left", closed="left")[["buy", "sell"]].sum()
+
+
 def load_5m(md, sym: str) -> tuple[pd.DataFrame, str]:
     from ..data import intraday
     df, src = intraday.bars(md, sym, sessions=2000)
@@ -55,6 +65,13 @@ def load_5m(md, sym: str) -> tuple[pd.DataFrame, str]:
     df = df[["open", "high", "low", "close", "volume"]].rename(columns={"open": "o", "high": "h", "low": "l", "close": "c", "volume": "v"})
     df.index = df.index - pd.to_timedelta(res.to_numpy(), unit="min")     # store stamps bar CLOSE times: convert to bar starts
     g = df.resample("5min", label="left", closed="left").agg({"o": "first", "h": "max", "l": "min", "c": "last", "v": "sum"}).dropna()
+    try:
+        fl = load_flow(md, sym)
+    except Exception:  # noqa: BLE001
+        fl = None
+    if fl is not None and len(fl):
+        g = g.join(fl, how="left")
+        src += " + true order flow"
     return g, src
 
 
@@ -85,7 +102,10 @@ def indicators(g: pd.DataFrame) -> pd.DataFrame:
     dp = np.diff(c, prepend=c[0])
     sd_dp = pd.Series(dp).rolling(100, min_periods=30).std().shift(1).to_numpy()
     buy = norm_cdf(np.where(sd_dp > 0, dp / np.where(sd_dp > 0, sd_dp, 1), 0.0))
-    g["delta"] = g["v"].to_numpy(float) * (2 * buy - 1)
+    g["delta"] = g["v"].to_numpy(float) * (2 * buy - 1)                 # bulk volume classification estimate
+    if "buy" in g and "sell" in g:                                       # Cont, Kukanov & Stoikov: real aggressor imbalance
+        real = (g["buy"] - g["sell"]).to_numpy(float)
+        g["delta"] = np.where(np.isfinite(real), real, g["delta"].to_numpy(float))
     r = np.log(g["c"]).diff()
     for tf, n in (("5", 1), ("15", 3), ("60", 12)):
         rr = np.log(g["c"]).diff(n)
@@ -100,6 +120,8 @@ def build(md, sym: str, lookback: int = 20) -> tuple[pd.DataFrame, list[Day5], s
     dly = md.daily[sym]
     dclose = pd.Series(dly["close"].to_numpy(float), index=pd.to_datetime(dly["date"]).dt.normalize())
     dret = np.log(dclose).diff()
+    drng = pd.Series((dly["high"] - dly["low"]).to_numpy(float), index=dclose.index) if "high" in dly else dclose * 0.01
+    dvol = dret.rolling(20).std()
     g = indicators(g)
     a, b = (_minutes(x) for x in RTH[sym])
     mins = g.index.hour * 60 + g.index.minute
@@ -119,7 +141,10 @@ def build(md, sym: str, lookback: int = 20) -> tuple[pd.DataFrame, list[Day5], s
         if prev is not None and len(past) >= 10:
             on = g[(g.index >= prev["end"]) & (g.index < g.index[pos[0]])]
             rets = past.to_numpy()
+            vh = dvol[dvol.index < d].dropna().tail(250)
             ctx = {"pdh": prev["h"], "pdl": prev["l"], "pdc": prev["c"], "sd_d": float(np.std(rets) * prev["c"]),
+                   "atr_d": float(drng[drng.index < d].tail(20).mean()),
+                   "vol_pct": float((vh.iloc[:-1] < vh.iloc[-1]).mean()) if len(vh) > 20 else 0.5,
                    "onh": float(on["h"].max()) if len(on) else np.nan, "onl": float(on["l"].min()) if len(on) else np.nan}
             tp = (s["h"] + s["l"] + s["c"]) / 3
             v = s["v"].clip(lower=1)
@@ -187,11 +212,13 @@ def rsi_pivot(g, days, tick, pivot="daily", k=1.5, lb=24, tp="vwap", min_gap=3.0
 
 
 # ---------------------------------------------------------------------- P2 sigma spike + opposing flow -> moving average
-def spike_flow(g, days, tick, k=2.5, tfs=2, flow_n=3, tp="ema20", stop_atr=0.5):
+def spike_flow(g, days, tick, k=2.5, tfs=2, flow_n=3, tp="ema20", stop_atr=0.5, hv=None):
+    """hv: only trade when daily volatility is in its top part of the last year (Nagel 2012: liquidity-provision
+    reversals pay most when volatility is high)."""
     A = _arr(g)
     out = []
     for d in days:
-        if not _ok(d):
+        if not _ok(d) or (hv is not None and d.ctx.get("vol_pct", 0) < hv):
             continue
         o0 = A["o"][d.pos[0]]
         for i, j in enumerate(d.pos[3:-2], start=3):
@@ -261,6 +288,12 @@ def micro_fakeout(g, days, tick, level="hour", ob=75, max_poke=0.5, tp_r=1.5, en
         for j in d.pos[12:-2]:
             if level == "hour":
                 hi, lo = A["h"][j - 12:j].max(), A["l"][j - 12:j].min()
+            elif level == "round":                                    # Osler: stops cluster just beyond round numbers
+                from .data import round_step
+                st = round_step(d.ctx["atr_d"], 0.25)
+                if st <= 0:
+                    break
+                hi, lo = (np.floor(A["c"][j - 1] / st) + 1) * st, np.ceil(A["c"][j - 1] / st - 1) * st
             else:
                 hi = np.nanmax([d.ctx["pdh"], d.ctx["onh"]])
                 lo = np.nanmin([d.ctx["pdl"], d.ctx["onl"]])
@@ -284,12 +317,65 @@ def micro_fakeout(g, days, tick, level="hour", ob=75, max_poke=0.5, tp_r=1.5, en
     return out
 
 
-FUNCS = {"rsi_pivot": rsi_pivot, "spike_flow": spike_flow, "fib_ma": fib_ma, "micro_fakeout": micro_fakeout}
+# ---------------------------------------------------------------------- Gao, Han, Li & Zhou (2018): first / last 30 minutes
+def imom30(g, days, tick, thr=0.0, use12=False):
+    """Return from the prior close to the end of the first 30 minutes (and optionally the 12th half-hour, the 30
+    minutes before the last) predicts the last 30 minutes. Market order at the start of the last 30 minutes, flat at
+    the close; protective stop 1 daily sigma away (rarely hit)."""
+    A = _arr(g)
+    out = []
+    for d in days:
+        if not _ok(d) or len(d.pos) < 14:
+            continue
+        r1 = A["c"][d.pos[5]] / d.ctx["pdc"] - 1                  # 6 bars = first 30 minutes
+        if abs(r1) * d.ctx["pdc"] < thr * d.ctx["sd_d"] or r1 == 0:
+            continue
+        side = 1 if r1 > 0 else -1
+        if use12:
+            r12 = A["c"][d.pos[-7]] / A["c"][d.pos[-13]] - 1
+            if np.sign(r12) != side:
+                continue
+        j = d.pos[-6]                                             # first bar of the last 30 minutes
+        e = A["o"][j]
+        out.append((d, Order(side, "market", e, j, d.pos[-1], e - side * d.ctx["sd_d"], None, "imom30")))
+    return out
+
+
+# ---------------------------------------------------------------------- MA / VWAP pullback on 5-minute bars
+def ma_pullback5(g, days, tick, ma="vwap", ext=1.0, stop_atr=2.0, tp="high"):
+    """Trend day (price beyond VWAP, 20 EMA beyond 50 EMA) stretched `ext` x 12-bar ranges from VWAP: limit order at
+    the VWAP / 20 EMA (Brock, Lakonishok & LeBaron 1992 for moving averages; VWAP as the institutional benchmark)."""
+    A = _arr(g)
+    out = []
+    for d in days:
+        if not _ok(d):
+            continue
+        unit = d.ctx["atr5"] * 3
+        for i, j in enumerate(d.pos[6:-6], start=6):
+            vw = d.ctx["vwap"][i]
+            side = 1 if (A["c"][j] > vw and A["ema20"][j] > A["ema50"][j]) else -1 if (A["c"][j] < vw and A["ema20"][j] < A["ema50"][j]) else 0
+            if not side or (A["c"][j] - vw) * side < ext * unit:
+                continue
+            lvl = vw if ma == "vwap" else A["ema20"][j]
+            stop = lvl - side * stop_atr * d.ctx["atr5"]
+            ext_px = A["h"][d.pos[0]:j + 1].max() if side > 0 else A["l"][d.pos[0]:j + 1].min()
+            t = ext_px if tp == "high" else _tp(lvl, stop, side, tp)
+            if (A["c"][j] - lvl) * side <= 0 or (t - lvl) * side <= 0:
+                break
+            out.append((d, Order(side, "limit", lvl, j + 1, d.pos[-1], stop, t, "ma_pullback5")))
+            break
+    return out
+
+
+FUNCS = {"imom30": imom30, "ma_pullback5": ma_pullback5, "rsi_pivot": rsi_pivot, "spike_flow": spike_flow, "fib_ma": fib_ma, "micro_fakeout": micro_fakeout}
 GRIDS = {
     "rsi_pivot": [dict(pivot=p, k=k, tp=t) for p in ("daily", "vwap") for k in (1.0, 1.5) for t in ("vwap", 1.5, 2.0)],
-    "spike_flow": [dict(k=k, tfs=n, flow_n=f, tp=t) for k in (2.0, 2.5, 3.0) for n in (2, 3) for f in (3, 6) for t in ("ema20", "vwap")],
+    "spike_flow": [dict(k=k, tfs=n, flow_n=f, tp=t, hv=h) for k in (2.0, 2.5, 3.0) for n in (2, 3) for f in (3, 6) for t in ("ema20", "vwap") for h in (None, 0.6)],
     "fib_ma": [dict(imp=i, level=lv, ma=m, tp=t) for i in (0.5, 1.0) for lv in (0.5, 0.618) for m in ("ema50", "vwap", "ema20_15") for t in ("ext0", "ext1272")],
-    "micro_fakeout": [dict(level=lv, ob=o, tp_r=t, entry=e) for lv in ("hour", "daily") for o in (70, 80) for t in (1.0, 1.5, 2.5) for e in ("market", "limit")],
+    "micro_fakeout": [dict(level=lv, ob=o, tp_r=t, entry=e) for lv in ("hour", "daily", "round") for o in (70, 80) for t in (1.0, 1.5, 2.5) for e in ("market", "limit")],
+    "imom30": [dict(thr=t, use12=u) for t in (0.0, 0.25, 0.5) for u in (False, True)],
+    "ma_pullback5": [dict(ma=m, ext=e, stop_atr=s_, tp=t) for m in ("vwap", "ema20") for e in (0.5, 1.0) for s_ in (1.0, 2.0) for t in ("high", 2.0)],
 }
-NAMES = {"rsi_pivot": "RSI divergence at std-dev pivot / VWAP band", "spike_flow": "Multi-TF sigma spike + opposing volume -> MA",
+NAMES = {"imom30": "Intraday momentum, first -> last 30 minutes (Gao et al. 2018)", "ma_pullback5": "VWAP / 20 EMA pullback on trend days",
+         "rsi_pivot": "RSI divergence at std-dev pivot / VWAP band", "spike_flow": "Multi-TF sigma spike + opposing volume -> MA",
          "fib_ma": "Fibonacci pullback + moving-average confluence", "micro_fakeout": "Micro false breakout + RSI(7) extreme"}

@@ -14,6 +14,17 @@ Check what you have at any time: `cd backend && python -m app.tools.import_tv --
 - Daily: when the terminal runs in live mode with a key, it tops up every market at start-up and each evening ~18:30 ET
   (only the new bars; markets set by `DATABENTO_MARKETS`, default all six).
 
+### True order flow (Databento trades)
+The 5-minute lab estimates buying vs selling volume from bar shapes (bulk volume classification). With Databento you can
+replace the estimate with the real aggressor side of every trade (Cont, Kukanov and Stoikov 2014: order-flow imbalance
+explains short-term price moves far better than volume alone):
+
+- `python -m app.tools.backfill ES --flow --days 60 --dry-run` shows the cost first. Trades data is much larger than
+  1-minute bars: start with 30-60 days per market and raise `--max-usd` only after checking the cost.
+- The download is aggregated to per-minute buyer- and seller-initiated volume in `backend/.cache/intraday/<ROOT>_flow.csv.gz`
+  (only these sums are stored, not individual trades). When the file exists, the 5-minute lab uses it automatically wherever
+  it covers the bars (the source shows "+ true order flow"), and keeps the estimate elsewhere.
+
 ## 2. TradingView exports (your Pro subscription)
 TradingView's terms do not allow automated access to their site, so the export click stays manual (about a minute a day).
 Everything after the click is automatic.

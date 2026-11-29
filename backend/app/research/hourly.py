@@ -209,7 +209,11 @@ def orb(sp: Spec, S: list[Session], stop_frac: float, tp_mult: float | None, fil
         for j in range(1, len(s.c) if last_entry is None else min(len(s.c), last_entry + 1)):
             up, dn = s.h[j] > hi, s.l[j] < lo
             if up and dn:
-                break                                          # both sides in one hour: order unknown, skip the day
+                # Both sides in one hour. Skipping these days would drop whipsaws (mostly losers) with hindsight; the
+                # OCO pair fills on the side reached first: the gapped side, else by the bar path (up bar: low first).
+                o = s.o[j]
+                up = o > hi or (not o < lo and s.c[j] < o)
+                dn = not up
             if up or dn:
                 side = 1 if up else -1
                 if filt == "trend" and np.sign(f["trend"]) != side:

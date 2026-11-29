@@ -20,7 +20,7 @@ import numpy as np
 
 from .sim import Order
 
-FAMILY = {"rsi_div": "REV", "sigma_fade": "REV", "sigma_pivot": "REV", "sweep": "REV", "or_fakeout": "REV", "va80": "REV",
+FAMILY = {"round_touch": "REV", "round_break": "MOM", "round_fakeout": "REV", "ma_pullback": "MOM", "rsi_div": "REV", "sigma_fade": "REV", "sigma_pivot": "REV", "sweep": "REV", "or_fakeout": "REV", "va80": "REV",
           "fvg": "MOM", "order_block": "MOM", "fib": "MOM", "orb": "MOM", "on_break": "MOM"}
 
 
@@ -70,11 +70,15 @@ def rsi_div(g, days, tick, lb=12, tp_r=2.0, confirm=True, os_=40):
     return out
 
 
-def sigma_fade(g, days, tick, k=1.5, confirm=True, tp="open"):
+def _hv(d, hv):
+    return hv is None or d.ctx.get("vol_pct", 0) >= hv
+
+
+def sigma_fade(g, days, tick, k=1.5, confirm=True, tp="open", hv=None):
     O, H, L, C, _ = _arr(g)
     out = []
     for d in days:
-        if not _ok(d):
+        if not _ok(d) or not _hv(d, hv):
             continue
         o0, sd = O[d.pos[0]], d.ctx["sd_d"]
         for j in d.pos[:-1]:
@@ -111,11 +115,11 @@ def sigma_pivot(g, days, tick, k=1.5, stop_ext=0.75, tp="pivot"):
     return out
 
 
-def sweep(g, days, tick, pools="both", tp_r=2.0, entry="market"):
+def sweep(g, days, tick, pools="both", tp_r=2.0, entry="market", hv=None):
     O, H, L, C, _ = _arr(g)
     out = []
     for d in days:
-        if not _ok(d):
+        if not _ok(d) or not _hv(d, hv):
             continue
         hi_pools = [x for x, use in ((d.ctx["pdh"], pools in ("pd", "both")), (d.ctx["onh"], pools in ("on", "both"))) if use and np.isfinite(x)]
         lo_pools = [x for x, use in ((d.ctx["pdl"], pools in ("pd", "both")), (d.ctx["onl"], pools in ("on", "both"))) if use and np.isfinite(x)]
@@ -142,11 +146,11 @@ def sweep(g, days, tick, pools="both", tp_r=2.0, entry="market"):
     return out
 
 
-def or_fakeout(g, days, tick, tp="mid", wide_only=False):
+def or_fakeout(g, days, tick, tp="mid", wide_only=False, hv=None):
     O, H, L, C, _ = _arr(g)
     out = []
     for d in days:
-        if not _ok(d) or (wide_only and d.ctx["or_pct"] < 0.5):
+        if not _ok(d) or (wide_only and d.ctx["or_pct"] < 0.5) or not _hv(d, hv):
             continue
         j0 = d.pos[0]
         hi, lo = H[j0], L[j0]
@@ -315,12 +319,127 @@ def on_break(g, days, tick, tp_r=2.0, stop_frac=0.5):
     return out
 
 
+# ---------------------------------------------------------------------- Osler (2003, 2005): round numbers
+def _rounds(d, k):
+    from .data import round_step
+    return round_step(d.ctx["atr_d"], k)
+
+
+def round_touch(g, days, tick, k=0.5, stop_atr=0.5, tp_r=1.5, hv=None):
+    """Take-profit orders cluster AT round numbers: the first test of the nearest round level above/below the open
+    tends to reverse. Limit orders one tick in front of the level, stop beyond it."""
+    O, H, L, C, _ = _arr(g)
+    out = []
+    for d in days:
+        if not _ok(d) or not _hv(d, hv):
+            continue
+        st = _rounds(d, k)
+        if st <= 0:
+            continue
+        o0 = O[d.pos[0]]
+        up, dn = (np.floor(o0 / st) + 1) * st, np.ceil(o0 / st - 1) * st
+        atr = d.ctx["atr_h"]
+        for side, lvl in ((-1, up - tick), (1, dn + tick)):
+            stop = lvl - side * stop_atr * atr
+            out.append((d, Order(side, "limit", lvl, d.pos[0] + 1, d.pos[-1], stop, _tp(lvl, stop, side, tp_r), "round_touch")))
+    return out
+
+
+def round_break(g, days, tick, k=0.5, buf_ticks=2, tp="next", stop_atr=0.5):
+    """Stop-loss orders cluster just BEYOND round numbers: once crossed, the move tends to accelerate.
+    Stop entry a few ticks through the level; target the next round level (or 1.5R)."""
+    out = []
+    O = g["o"].to_numpy(float)
+    for d in days:
+        if not _ok(d):
+            continue
+        st = _rounds(d, k)
+        if st <= 0:
+            continue
+        o0 = O[d.pos[0]]
+        up, dn = (np.floor(o0 / st) + 1) * st, np.ceil(o0 / st - 1) * st
+        atr = d.ctx["atr_h"]
+        for side, lvl in ((1, up + buf_ticks * tick), (-1, dn - buf_ticks * tick)):
+            stop = lvl - side * stop_atr * atr
+            t = (up + st) if (tp == "next" and side > 0) else (dn - st) if tp == "next" else _tp(lvl, stop, side, 1.5)
+            out.append((d, Order(side, "stop", lvl, d.pos[0] + 1, d.pos[-1], stop, t, "round_break")))
+    return out
+
+
+def round_fakeout(g, days, tick, k=0.5, max_poke=0.5, tp_r=1.5, hv=None):
+    """Liquidity grab at a round number: an hour pokes through the level (stops triggered) but closes back on the
+    original side -> fade it, small stop beyond the poke."""
+    O, H, L, C, _ = _arr(g)
+    out = []
+    for d in days:
+        if not _ok(d) or not _hv(d, hv):
+            continue
+        st = _rounds(d, k)
+        if st <= 0:
+            continue
+        atr = d.ctx["atr_h"]
+        for j in d.pos[:-1]:
+            up = (np.floor(C[j - 1] / st) + 1) * st if j > 0 else None
+            dn = np.ceil(C[j - 1] / st - 1) * st if j > 0 else None
+            if up is None:
+                continue
+            side = -1 if (H[j] > up and C[j] < up and H[j] - up <= max_poke * atr) else \
+                1 if (L[j] < dn and C[j] > dn and dn - L[j] <= max_poke * atr) else 0
+            if not side:
+                continue
+            stop = (H[j] if side < 0 else L[j]) - side * 2 * tick
+            e = O[j + 1]
+            if (e - stop) * side <= 0:
+                break
+            out.append((d, Order(side, "market", e, j + 1, d.pos[-1], stop, _tp(e, stop, side, tp_r), "round_fakeout")))
+            break
+    return out
+
+
+# ---------------------------------------------------------------------- MA / VWAP pullback (Brock, Lakonishok & LeBaron 1992)
+def ma_pullback(g, days, tick, ma="vwap", ext=1.0, stop_atr=0.75, tp="high"):
+    """Trend day (price on one side of the session VWAP with the 20 EMA above/below the 50 EMA) that has stretched
+    `ext` hourly ranges away from the average: buy the pullback to the VWAP / 20 EMA with a limit order."""
+    O, H, L, C, _ = _arr(g)
+    V = g["v"].to_numpy(float)
+    E20, E50 = g["ema20h"].to_numpy(float), g["ema50h"].to_numpy(float)
+    out = []
+    for d in days:
+        if not _ok(d):
+            continue
+        atr = d.ctx["atr_h"]
+        tp_, vv = 0.0, 0.0
+        for j in d.pos[:-1]:
+            typ = (H[j] + L[j] + C[j]) / 3
+            w = V[j] if V[j] > 0 else 1.0
+            tp_, vv = tp_ + typ * w, vv + w
+            vwap = tp_ / vv
+            side = 1 if (C[j] > vwap and E20[j] > E50[j]) else -1 if (C[j] < vwap and E20[j] < E50[j]) else 0
+            if not side or (C[j] - vwap) * side < ext * atr:
+                continue
+            lvl = vwap if ma == "vwap" else E20[j]
+            if (C[j] - lvl) * side <= 0:
+                continue
+            stop = lvl - side * stop_atr * atr
+            ext_px = H[d.pos[0]:j + 1].max() if side > 0 else L[d.pos[0]:j + 1].min()
+            t = ext_px if tp == "high" else _tp(lvl, stop, side, tp)
+            if (t - lvl) * side <= 0:
+                break
+            out.append((d, Order(side, "limit", lvl, j + 1, d.pos[-1], stop, t, "ma_pullback")))
+            break
+    return out
+
+
 GRIDS = {
     "rsi_div": [dict(lb=lb, tp_r=t, confirm=c) for lb in (8, 16) for t in (1.0, 1.5, 2.0, 3.0) for c in (False, True)],
-    "sigma_fade": [dict(k=k, confirm=c, tp=t) for k in (1.0, 1.5, 2.0) for c in (False, True) for t in ("open", 1.0, 2.0)],
+    "sigma_fade": [dict(k=k, confirm=c, tp=t, hv=h) for k in (1.0, 1.5, 2.0) for c in (False, True) for t in ("open", 1.0, 2.0) for h in (None, 0.6)],
     "sigma_pivot": [dict(k=k, stop_ext=s, tp=t) for k in (1.0, 1.5, 2.0) for s in (0.5, 1.0) for t in ("pivot", "half")],
-    "sweep": [dict(pools=p, tp_r=t, entry=e) for p in ("pd", "on", "both") for t in (1.0, 2.0, "opposite") for e in ("market", "retest")],
-    "or_fakeout": [dict(tp=t, wide_only=w) for t in ("mid", "opposite", 1.0, 2.0) for w in (False, True)],
+    "sweep": [dict(pools=p, tp_r=t, entry=e, hv=h) for p in ("pd", "on", "both") for t in (1.0, 2.0, "opposite") for e in ("market", "retest") for h in (None, 0.6)],
+    "or_fakeout": [dict(tp=t, wide_only=w, hv=h) for t in ("mid", "opposite", 1.0, 2.0) for w in (False, True) for h in (None, 0.6)],
+    "round_touch": [dict(k=k, stop_atr=s_, tp_r=t, hv=h) for k in (0.25, 0.5) for s_ in (0.25, 0.5) for t in (1.0, 2.0) for h in (None, 0.6)],
+    "round_break": [dict(k=k, buf_ticks=b, tp=t, stop_atr=s_) for k in (0.25, 0.5) for b in (1, 4) for t in ("next", 1.5) for s_ in (0.25, 0.5)],
+    "round_fakeout": [dict(k=k, max_poke=m, tp_r=t, hv=h) for k in (0.25, 0.5) for m in (0.25, 0.5) for t in (1.0, 2.0) for h in (None, 0.6)],
+    "ma_pullback": [dict(ma=m, ext=e, stop_atr=s_, tp=t) for m in ("vwap", "ema20") for e in (0.5, 1.0) for s_ in (0.5, 1.0) for t in ("high", 2.0)],
     "va80": [dict(confirm=c, tp=t, stop_mode=s) for c in (1, 2) for t in ("opposite", "poc") for s in ("extreme", "edge")],
     "fvg": [dict(disp=dp, entry=e, tp_r=t, bos=b) for dp in (1.0, 1.5) for e in ("top", "mid") for t in (1.5, 2.0, 3.0) for b in (False, True)],
     "order_block": [dict(nbos=n, entry=e, tp_r=t) for n in (10, 20) for e in ("top", "mid") for t in (1.5, 2.0, 3.0)],
@@ -328,5 +447,6 @@ GRIDS = {
     "orb": [dict(tp_r=t, nr=n) for t in (1.0, 2.0, None) for n in (0.5, 0.7, 1.0)],
     "on_break": [dict(tp_r=t, stop_frac=s) for t in (1.0, 2.0, None) for s in (0.25, 0.5)],
 }
-FUNCS = {"rsi_div": rsi_div, "sigma_fade": sigma_fade, "sigma_pivot": sigma_pivot, "sweep": sweep, "or_fakeout": or_fakeout,
+FUNCS = {"round_touch": round_touch, "round_break": round_break, "round_fakeout": round_fakeout, "ma_pullback": ma_pullback,
+         "rsi_div": rsi_div, "sigma_fade": sigma_fade, "sigma_pivot": sigma_pivot, "sweep": sweep, "or_fakeout": or_fakeout,
          "va80": va80, "fvg": fvg, "order_block": order_block, "fib": fib, "orb": orb, "on_break": on_break}

@@ -29,14 +29,17 @@ function chmRender() {
   CHM.firm = firms.includes(CHM.firm) ? CHM.firm : firms[0];
   const F = d.firms[CHM.firm], r = F.rules, m = F.metrics, rec = F.frontier.find((x) => x.risk_pct === F.recommended_risk_pct) || F.frontier[0];
   const open = CHM.sig.filter((s) => s.setup === PR.key && (s.status === "PENDING" || s.status === "ACTIVE"));
+  const st = CHM.d.status || { live: true }, paused = !st.live;
   $("#view").innerHTML = `<div class="dt">
+    ${paused ? `<div class="box"><div class="notice" style="border-color:var(--down)"><b>${PR.name} SIGNALS PAUSED</b> · checked ${esc(st.checked || "")}<br>
+      ${esc(st.reason || "")}<br><span class="muted">No live orders are sent while paused. The figures below are the corrected hypothetical backtest, kept for transparency.</span></div></div>` : ""}
     <div class="box"><div class="sec">${PR.name} · PROPRIETARY INTRADAY SIGNAL <span class="muted">ES · NQ · YM · GC · CL · NG · flat every day</span></div>
       <div class="muted">${esc(PR.blurb)} You get the orders (entry, stop, target, expiry) and a suggested size;
         the method stays private. Figures are a hypothetical out-of-sample backtest from ${esc(d.holdout_from)} to ${esc(d.holdout_to)}, after ${esc(d.costs)}.</div>
       <div class="tiles" style="margin-top:6px">${tile("Trades", CHM.d.summary.n)}${tile("Win rate", fx(CHM.d.summary.win_pct, 1) + "%")}${tile("Profit factor", fx(CHM.d.summary.pf, 2))}
         ${tile("Avg trade", `${signed(CHM.d.summary.avg_r, 2)} R`, cls(CHM.d.summary.avg_r))}${tile("Signals / day", fx(CHM.d.summary.trades_per_day, 1))}</div></div>
-    <div class="box"><div class="sec">TODAY'S ${PR.name} SIGNALS <span class="muted">${open.length} open · also in TRADE SIGNALS</span></div>
-      ${open.length ? `<table class="tbl"><thead><tr><th>MARKET</th><th>SIDE</th><th>ORDER</th><th>ENTRY</th><th>STOP</th><th>TARGET</th><th>STATUS</th><th>EXPIRES</th></tr></thead><tbody>
+    <div class="box"><div class="sec">TODAY'S ${PR.name} SIGNALS <span class="muted">${paused ? "paused" : `${open.length} open · also in TRADE SIGNALS`}</span></div>
+      ${paused ? '<div class="muted">Paused: no orders until the system passes revalidation.</div>' : open.length ? `<table class="tbl"><thead><tr><th>MARKET</th><th>SIDE</th><th>ORDER</th><th>ENTRY</th><th>STOP</th><th>TARGET</th><th>STATUS</th><th>EXPIRES</th></tr></thead><tbody>
         ${open.map((s) => `<tr><td class="sym">${s.symbol}</td><td class="${s.side > 0 ? "up" : "down"}">${s.direction}</td><td>${s.entry_type.toUpperCase()}</td>
           <td>${px(s.symbol, s.entry)}</td><td>${px(s.symbol, s.stop)}</td><td>${px(s.symbol, s.tp1)}</td><td>${s.status}</td>
           <td>${new Date(s.expires * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</td></tr>`).join("")}</tbody></table>`
@@ -46,7 +49,7 @@ function chmRender() {
         <button class="tbtn ${combo ? "on" : ""}" data-chmcombo="1">WITH CHAMELEON (daily correlation ${fx(CHM.d.with_chameleon.daily_correlation, 2)})</button></div>` : ""}
       <div class="dt-tdrow">${firms.map((k) => `<button class="tbtn ${k === CHM.firm ? "on" : ""}" data-chmfirm="${esc(k)}">${esc(k)}</button>`).join("")}</div>
       <div class="muted" style="margin:4px 0">Target ${money(r.profit_target)} · max drawdown ${money(r.max_drawdown)} (${esc(r.drawdown)}) · daily loss limit ${r.daily_loss_limit ? money(r.daily_loss_limit) : "none"} · max ${r.max_contracts} contracts (firm rules as templates: confirm with your firm)</div>
-      <div class="tiles">${tile("Recommended risk / trade", `${F.recommended_risk_pct}% (${money(F.recommended_risk_usd)})`)}${tile("Pass rate", fx(rec.pass_pct, 0) + "%", "up")}
+      <div class="tiles">${tile(paused ? "Risk chosen on 2025 data" : "Recommended risk / trade", `${F.recommended_risk_pct}% (${money(F.recommended_risk_usd)})`)}${tile("Pass rate", fx(rec.pass_pct, 0) + "%", "up")}
         ${tile("Fail rate", fx(rec.fail_pct, 0) + "%", "down")}${tile("Median days to pass", rec.median_days_to_pass ?? "—")}${tile("Net P&L", money(m.net_pnl), cls(m.net_pnl))}
         ${tile("Max drawdown", money(m.max_drawdown), "down")}${tile("Worst day", money(m.worst_day), "down")}${tile("Worst month", money(m.worst_month), "down")}
         ${tile("Profit factor", fx(m.profit_factor, 2))}${tile("Green days", fx(m.green_days_pct, 0) + "%")}</div>

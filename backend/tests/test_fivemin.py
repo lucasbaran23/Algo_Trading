@@ -52,3 +52,45 @@ def test_packages_place_valid_orders(monkeypatch):
                 assert d.pos[0] <= od.start <= d.pos[-1] and od.end == d.pos[-1]
                 ref = od.level if od.kind != "market" else g["o"].iloc[od.start]
                 assert (ref - od.stop) * od.side > 0, fam
+
+
+def test_flow_from_trades_csv_aggregates_aggressor_volume():
+    from app.data import databento
+    text = ("ts_event,price,size,side\n"
+            "2026-10-01T13:30:05Z,6000,3,B\n2026-10-01T13:30:40Z,6000.25,2,A\n"
+            "2026-10-01T13:30:59Z,6000,5,N\n2026-10-01T13:31:10Z,6000.5,4,B\n")
+    f = databento.flow_from_trades_csv(text)
+    # 13:30 UTC = 09:30 New York; bars carry close stamps like the bar store
+    assert list(f.index) == [pd.Timestamp("2026-10-01 09:31"), pd.Timestamp("2026-10-01 09:32")]
+    assert f["buy"].tolist() == [3, 4] and f["sell"].tolist() == [2, 0]            # 'N' (unknown) is ignored
+
+
+def test_true_order_flow_replaces_bvc_estimate():
+    g = _bars(3)
+    g["buy"], g["sell"] = 100.0, 40.0
+    g.iloc[:10, g.columns.get_loc("buy")] = np.nan                                   # missing flow -> BVC estimate kept
+    a = F.indicators(g)
+    assert (a["delta"].iloc[10:] == 60.0).all()
+    assert not np.allclose(a["delta"].iloc[1:10], 60.0)
+
+
+def test_imom30_and_round_levels(monkeypatch):
+    bars = _bars(30)
+    monkeypatch.setattr(F, "load_5m", lambda md, sym: (bars, "SYNTH"))
+    g, days, _ = F.build(_MD(bars), "ES")
+    orders = F.imom30(g, days, 0.25)
+    assert orders
+    c = g["c"].to_numpy()
+    for d, od in orders:
+        r1 = c[d.pos[5]] / d.ctx["pdc"] - 1
+        assert od.kind == "market" and od.start == d.pos[-6] and od.side == (1 if r1 > 0 else -1)
+    for p in F.GRIDS["micro_fakeout"]:
+        if p["level"] != "round":
+            continue
+        for d, od in F.micro_fakeout(g, days, 0.25, **p):
+            ref = od.level if od.kind != "market" else g["o"].iloc[od.start]
+            assert (ref - od.stop) * od.side > 0
+    for p in F.GRIDS["spike_flow"]:
+        if p["hv"]:
+            for d, od in F.spike_flow(g, days, 0.25, **p):
+                assert d.ctx["vol_pct"] >= p["hv"]

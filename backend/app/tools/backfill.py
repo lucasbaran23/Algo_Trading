@@ -24,7 +24,13 @@ def main() -> None:
     ap.add_argument("--years", type=float, default=2.0)
     ap.add_argument("--max-usd", type=float, default=None)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--flow", action="store_true", help="trades schema -> per-minute aggressor buy/sell volume (true order flow)")
+    ap.add_argument("--days", type=int, default=60, help="with --flow: how many days of trades")
     a = ap.parse_args()
+    if a.flow:
+        res = databento.backfill_flow(_MD(Settings()), a.symbol.upper(), a.days, a.max_usd, a.dry_run)
+        print(json.dumps(res, indent=2))
+        return
     res = databento.backfill(_MD(Settings()), a.symbol.upper(), a.years, a.max_usd, a.dry_run)
     print(json.dumps(res, indent=2))
 

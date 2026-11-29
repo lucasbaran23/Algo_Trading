@@ -43,6 +43,13 @@ def run(g: pd.DataFrame, od: Order, tick: float, pv: float, mode: str = "ohlc") 
     side, filled, entry, e_bar = od.side, False, None, None
     mfe = 0.0
     for j in range(od.start, od.end + 1):
+        if filled and j > e_bar:
+            # The bar opens beyond a resting order: the stop fills at the open (a gap through it), the target limit at
+            # least at its price. Without this a bar entirely beyond the target (or stop) would never trigger it.
+            if (O[j] - od.stop) * side <= 0:
+                return _fill(od, entry, O[j], "stop", e_bar, j, tick, pv, mfe)
+            if od.tp is not None and (O[j] - od.tp) * side >= 0:
+                return _fill(od, entry, od.tp, "target", e_bar, j, tick, pv, mfe)
         pts = _path(O[j], Hh[j], L[j], C[j], mode, side)
         for a, b in zip(pts[:-1], pts[1:]):
             if not filled:
@@ -64,6 +71,18 @@ def run(g: pd.DataFrame, od: Order, tick: float, pv: float, mode: str = "ohlc") 
                 if not filled:
                     continue
                 a = x0
+                # Worst case for a fill inside the bar: the rest of the bar's path after the fill is unknown, so if the
+                # stop lies anywhere in this bar's range it is assumed hit. A target in the fill bar counts only for a
+                # stop entry (price must pass the entry on its way to that extreme, so the target trades after the
+                # fill); for a limit entry the extreme may have come first, so it is resolved from the next bar on.
+                if mode == "conservative" and not (od.kind == "market" and x0 == O[j]):
+                    if L[j] <= od.stop <= Hh[j]:
+                        return _fill(od, entry, od.stop, "stop", e_bar, j, tick, pv, 0.0)
+                    if od.kind == "stop" and od.tp is not None and L[j] <= od.tp <= Hh[j]:
+                        return _fill(od, entry, od.tp, "target", e_bar, j, tick, pv, abs(od.tp - entry))
+                    if j == od.end:
+                        return _fill(od, entry, C[j], "time", e_bar, j, tick, pv, 0.0)
+                    break                                              # no stop in this bar: resolve from the next bar on
             # position open: walk the rest of this segment
             lo, hi = min(a, b), max(a, b)
             mfe = max(mfe, (hi - entry) if side > 0 else (entry - lo))

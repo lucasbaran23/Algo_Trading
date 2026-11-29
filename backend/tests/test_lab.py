@@ -121,3 +121,62 @@ def test_stop_inside_orders_stay_pending_until_entry():
     assert m.signals["w1"]["status"] == "PENDING"
     m.on_prices({"ES": 6021.0})
     assert m.signals["w1"]["status"] == "ACTIVE"
+
+
+def test_conservative_mode_is_a_true_worst_case_on_the_fill_bar():
+    # stop entry at 101 fills mid-bar; the bar also reaches the stop (100) -> worst case is a loss, even though the
+    # OHLC path (up bar: low then high) would fill after the low and never see the stop again
+    g = _g([(100.5, 103, 99.5, 102.5), (102.5, 103.5, 102, 103)])
+    od = Order(1, "stop", 101.0, 0, 1, 100.0, 103.0)
+    assert sim.run(g, od, 0.25, 50, "ohlc")["why"] == "target"
+    assert sim.run(g, od, 0.25, 50, "conservative")["why"] == "stop"
+    # a stop entry passes its level on the way to the bar's high, so a target inside the fill bar is reached after it
+    od2 = Order(1, "stop", 101.0, 0, 1, 99.0, 102.0)
+    t = sim.run(g, od2, 0.25, 50, "conservative")
+    assert t["why"] == "target" and t["x_bar"] == 0
+    # a limit entry may have filled after the high: its fill-bar target never counts in the worst case
+    g3 = _g([(101, 102.5, 99.5, 100.5), (100.5, 100.75, 100.25, 100.5)])
+    t = sim.run(g3, Order(1, "limit", 100.0, 0, 1, 99.0, 102.0), 0.25, 50, "conservative")
+    assert t["why"] == "time"
+
+
+def test_resting_orders_fill_when_a_bar_opens_beyond_them():
+    # long filled in bar 0; bar 1 opens and stays above the target -> target, not a run to the close
+    g = _g([(100, 101.5, 99.75, 101.25), (102.5, 103, 102.25, 102.75)])
+    t = sim.run(g, Order(1, "market", 0, 0, 1, 99.0, 102.0), 0.25, 50, "conservative")
+    assert t["why"] == "target" and t["exit"] == 102.0 and t["x_bar"] == 1
+    # bar 1 gaps below the stop -> filled at the open (worse than the stop)
+    g = _g([(100, 100.5, 99.75, 100.25), (98.5, 98.75, 98.0, 98.25)])
+    t = sim.run(g, Order(1, "market", 0, 0, 1, 99.0, 102.0), 0.25, 50, "ohlc")
+    assert t["why"] == "stop" and t["exit"] == 98.5
+
+
+def test_round_step():
+    assert D.round_step(60, 0.25) == 25
+    assert D.round_step(4.0, 0.25) == 1
+    assert D.round_step(0.3, 0.25) == 0.1
+
+
+def test_product_gate_pauses_live_orders(monkeypatch):
+    from app.chameleon import core as CC, live as clive
+    from app.wizard import live as wlive, product as WP
+    ok = CC.product_status({"n": 800, "t": 2.4, "pf": 1.3})
+    bad = CC.product_status({"n": 800, "t": -0.5, "pf": 0.96})
+    assert ok["live"] and not bad["live"] and "paused" in bad["reason"]
+    assert not CC.product_status({"n": 800, "t": 3.0, "pf": 1.4}, "needs 1-minute validation")["live"]
+    assert CC.is_live({"summary": {}}) and not CC.is_live({"status": bad}) and not CC.is_live(None)
+    monkeypatch.setattr(CC, "load_public", lambda: {"status": bad})
+    monkeypatch.setattr(WP, "load_public", lambda: {"status": bad})
+    now = datetime(2026, 11, 24, 11, 0, tzinfo=ZoneInfo("America/New_York"))
+    assert clive.state(None, "ES", now) is None and wlive.state(None, "ES", now) is None
+
+
+def test_same_hour_double_breakout_is_never_skipped():
+    from app.lab import evaluate as EV
+    g = _g([(100, 101, 99, 100.5), (100.5, 102.0, 98.0, 99.0)])       # bar 1 breaks both sides; down bar -> high first
+    long_ = sim.run(g, Order(1, "stop", 101.0, 1, 1, 99.0, 103.0), 0.25, 50)
+    short = sim.run(g, Order(-1, "stop", 99.0, 1, 1, 101.0, 97.0), 0.25, 50)
+    tie = [(None, long_), (None, short)]
+    assert EV._first_of_tie(g, tie, "ohlc")[1]["side"] == 1             # the high is reached first on a down bar
+    worse = min((long_, short), key=lambda t: t["pnl"] / t["risk"])
+    assert EV._first_of_tie(g, tie, "conservative")[1] is worse

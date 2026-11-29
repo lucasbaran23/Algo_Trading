@@ -6,9 +6,12 @@ Generated 2026-11-29. Holdout 2025-12-18 to 2026-11-25.
 
 First-hour breakout on compressed days, one parameter set for all six markets (app.research.propsim.CONFIGS), no FOMC-day trades, per-asset decay guard (walk-forward shrunk record > 0). Sizing = risk % of max drawdown chosen on 2025.
 
-- 2025 (selection period): {'n': 807, 'avg_r': 0.17, 't': 4.91, 'pf': 1.48, 'win_pct': 56.9}
-- Holdout: {'n': 821, 'avg_r': 0.119, 't': 3.7, 'pf': 1.34, 'win_pct': 55.9}
-- Decay guard now: {'ES': {'active': True, 'asof': '2026-11-25'}, 'NQ': {'active': True, 'asof': '2026-11-25'}, 'YM': {'active': True, 'asof': '2026-11-25'}, 'GC': {'active': True, 'asof': '2026-11-25'}, 'CL': {'active': True, 'asof': '2026-11-25'}, 'NG': {'active': True, 'asof': '2026-11-25'}}
+- 2025 (selection period): {'n': 712, 'avg_r': -0.015, 't': -0.4, 'pf': 0.97, 'win_pct': 47.9}
+- Holdout: {'n': 518, 'avg_r': -0.066, 't': -1.7, 'pf': 0.85, 'win_pct': 47.3}
+- Decay guard now: {'ES': {'active': False, 'asof': '2026-11-25'}, 'NQ': {'active': True, 'asof': '2026-11-25'}, 'YM': {'active': False, 'asof': '2026-11-25'}, 'GC': {'active': False, 'asof': '2026-11-25'}, 'CL': {'active': False, 'asof': '2026-11-25'}, 'NG': {'active': True, 'asof': '2026-11-25'}}
+- **Product status: PAUSED** - signals paused: the out-of-sample backtest no longer shows an edge (t -1.7, profit factor 0.85; the gate is t >= 2.0 and profit factor >= 1.15). The page shows the corrected results.
+
+Revalidation 2026-11-29: the engine used to skip days on which both sides of the first-hour range broke inside the same hour. Those are whipsaw days (mostly full losses), so skipping them used hindsight. Counted with the bar-path rule, the edge disappears (unguarded holdout about -0.04R/trade). On the 2 months with 5-minute bars, the corrected hourly engine matches 5-minute truth within 0.003R/trade.
 
 ## Prop results (holdout)
 
@@ -16,40 +19,40 @@ First-hour breakout on compressed days, one parameter set for all six markets (a
 
 | Risk | Pass % | Fail % | Open % | Days to pass |
 |---|---|---|---|---|
-| 7.5% | 21.7 | 0.0 | 78.3 | 47.0 |
-| 10% | 48.9 | 0.0 | 51.1 | 47.0 |
-| 12.5% | 47.1 | 18.6 | 34.4 | 37.0 |
-| 15% | 71.5 | 16.7 | 11.8 | 31.0 |
-| 20% | 80.5 | 19.5 | 0.0 | 18.0 |
-| 25% | 57.5 | 42.5 | 0.0 | 14.0 |
+| 7.5% | 0.0 | 4.1 | 95.9 | — |
+| 10% | 0.0 | 20.8 | 79.2 | — |
+| 12.5% | 0.0 | 76.9 | 23.1 | — |
+| 15% | 0.0 | 89.1 | 10.9 | — |
+| 20% | 1.8 | 96.4 | 1.8 | 28.5 |
+| 25% | 6.8 | 92.3 | 0.9 | 22.0 |
 
-At the recommended risk: net $18,434, max DD $3,158, worst day $-1,231, worst month $-604, PF 1.29, Sharpe 3.01
+At the recommended risk: net $-9,236, max DD $10,851, worst day $-992, worst month $-2,458, PF 0.79, Sharpe -2.08
 
-### Apex Trader Funding 50K - recommended 10% ($250) per trade
+### Apex Trader Funding 50K - recommended 15% ($375) per trade
 
 | Risk | Pass % | Fail % | Open % | Days to pass |
 |---|---|---|---|---|
-| 7.5% | 53.8 | 0.0 | 46.2 | 43.0 |
-| 10% | 74.7 | 0.0 | 25.3 | 40.0 |
-| 12.5% | 77.8 | 11.8 | 10.4 | 29.5 |
-| 15% | 69.2 | 30.3 | 0.5 | 17.0 |
-| 20% | 60.2 | 39.8 | 0.0 | 10.0 |
-| 25% | 44.3 | 55.7 | 0.0 | 7.0 |
+| 7.5% | 0.0 | 0.0 | 100.0 | — |
+| 10% | 0.0 | 56.6 | 43.4 | — |
+| 12.5% | 0.0 | 79.6 | 20.4 | — |
+| 15% | 0.0 | 95.0 | 5.0 | — |
+| 20% | 7.2 | 91.9 | 0.9 | 21.5 |
+| 25% | 7.2 | 91.9 | 0.9 | 8.0 |
 
-At the recommended risk: net $14,195, max DD $2,839, worst day $-1,043, worst month $-793, PF 1.29, Sharpe 2.85
+At the recommended risk: net $-11,488, max DD $13,911, worst day $-1,290, worst month $-2,316, PF 0.82, Sharpe -1.77
 
 ### Take Profit Trader 50K - recommended 15% ($300) per trade
 
 | Risk | Pass % | Fail % | Open % | Days to pass |
 |---|---|---|---|---|
-| 7.5% | 21.7 | 0.0 | 78.3 | 47.0 |
-| 10% | 55.2 | 0.0 | 44.8 | 46.0 |
-| 12.5% | 53.8 | 19.0 | 27.1 | 37.0 |
-| 15% | 71.5 | 16.7 | 11.8 | 30.0 |
-| 20% | 77.4 | 22.6 | 0.0 | 18.0 |
-| 25% | 53.4 | 46.6 | 0.0 | 13.0 |
+| 7.5% | 0.0 | 4.1 | 95.9 | — |
+| 10% | 0.0 | 20.8 | 79.2 | — |
+| 12.5% | 0.0 | 76.9 | 23.1 | — |
+| 15% | 0.0 | 89.1 | 10.9 | — |
+| 20% | 1.8 | 96.4 | 1.8 | 28.5 |
+| 25% | 6.8 | 92.3 | 0.9 | 22.0 |
 
-At the recommended risk: net $18,746, max DD $3,245, worst day $-1,231, worst month $-635, PF 1.3, Sharpe 3.03
+At the recommended risk: net $-9,357, max DD $10,972, worst day $-992, worst month $-2,458, PF 0.79, Sharpe -2.1
 
 ## Tested and not adopted: adaptive meta-selection
 
@@ -57,15 +60,15 @@ Six components (2 breakout variants, wide-range fade, intraday momentum, gap fad
 
 | Meta-setting | 2025 avg R (t, n) | Holdout avg R (t, n) |
 |---|---|---|
-| `{'gran': 'comp', 'k': 30, 'theta': 0.1, 'hl': 120}` | 0.15 (4.52, 967) | 0.102 (2.8, 620) |
-| `{'gran': 'comp', 'k': 10, 'theta': 0.0, 'hl': None}` | 0.119 (4.26, 1275) | 0.076 (2.89, 1251) |
-| `{'gran': 'comp', 'k': 30, 'theta': 0.0, 'hl': None}` | 0.118 (4.25, 1275) | 0.076 (2.89, 1251) |
-| `{'gran': 'comp', 'k': 30, 'theta': 0.15, 'hl': None}` | 0.145 (4.21, 916) | 0.087 (1.98, 449) |
-| `{'gran': 'comp', 'k': 10, 'theta': 0.0, 'hl': 120}` | 0.115 (4.16, 1268) | 0.089 (3.43, 1234) |
-| `{'gran': 'comp', 'k': 10, 'theta': 0.1, 'hl': 120}` | 0.133 (4.15, 1030) | 0.119 (3.55, 711) |
-| `{'gran': 'comp', 'k': 30, 'theta': 0.0, 'hl': 120}` | 0.115 (4.14, 1268) | 0.089 (3.43, 1234) |
-| `{'gran': 'comp', 'k': 10, 'theta': 0.05, 'hl': None}` | 0.119 (4.12, 1216) | 0.075 (2.77, 1210) |
-| `{'gran': 'comp', 'k': 10, 'theta': 0.05, 'hl': 120}` | 0.119 (4.04, 1187) | 0.099 (3.36, 953) |
-| `{'gran': 'comp', 'k': 30, 'theta': 0.05, 'hl': None}` | 0.119 (4.02, 1160) | 0.074 (2.75, 1209) |
-| `{'gran': 'comp', 'k': 10, 'theta': 0.15, 'hl': None}` | 0.134 (4.01, 963) | 0.095 (2.33, 506) |
-| `{'gran': 'comp', 'k': 30, 'theta': 0.05, 'hl': 120}` | 0.119 (3.99, 1165) | 0.109 (3.61, 909) |
+| `{'gran': 'comp', 'k': 30, 'theta': 0.1, 'hl': None}` | 0.041 (0.7, 422) | -0.083 (-0.91, 61) |
+| `{'gran': 'comp+or+vol', 'k': 30, 'theta': 0.1, 'hl': None}` | 0.035 (0.57, 359) | -0.08 (-1.57, 373) |
+| `{'gran': 'comp', 'k': 10, 'theta': 0.05, 'hl': None}` | 0.019 (0.52, 874) | -0.026 (-0.65, 420) |
+| `{'gran': 'comp', 'k': 30, 'theta': 0.0, 'hl': 120}` | 0.016 (0.52, 1133) | -0.002 (-0.05, 698) |
+| `{'gran': 'comp', 'k': 10, 'theta': 0.05, 'hl': 120}` | 0.019 (0.51, 827) | -0.002 (-0.05, 297) |
+| `{'gran': 'comp', 'k': 30, 'theta': 0.05, 'hl': 120}` | 0.02 (0.51, 790) | 0.01 (0.18, 211) |
+| `{'gran': 'comp', 'k': 30, 'theta': 0.15, 'hl': None}` | 0.089 (0.51, 92) | None (None, 0) |
+| `{'gran': 'comp', 'k': 10, 'theta': 0.0, 'hl': 120}` | 0.015 (0.49, 1133) | -0.002 (-0.05, 698) |
+| `{'gran': 'comp', 'k': 10, 'theta': 0.1, 'hl': None}` | 0.027 (0.49, 491) | 0.032 (0.47, 128) |
+| `{'gran': 'comp', 'k': 30, 'theta': 0.05, 'hl': None}` | 0.015 (0.42, 848) | -0.012 (-0.3, 393) |
+| `{'gran': 'comp', 'k': 10, 'theta': 0.15, 'hl': None}` | 0.046 (0.36, 151) | -0.35 (-2.23, 9) |
+| `{'gran': 'comp+or+vol', 'k': 30, 'theta': 0.05, 'hl': None}` | 0.015 (0.36, 656) | -0.017 (-0.48, 725) |

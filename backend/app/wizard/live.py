@@ -14,6 +14,9 @@ def state(md, sym: str, now_et: datetime) -> dict | None:
     from ..data import intraday
     if sym not in SESSIONS or now_et.date().isoformat() in fomc_days():
         return None
+    from ..chameleon.core import is_live
+    if not is_live(product.load_public()):
+        return None                                           # paused until validated on 1-minute data
     guard = product.load_state().get(sym)
     if guard is not None and not guard.get("active", True):
         return None

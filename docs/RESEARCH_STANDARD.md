@@ -1,7 +1,8 @@
 # Research and product standard
 
-Every new strategy, and every trade signal shown in the terminal, follows this standard. It is the method that produced
-CHAMELEON and WIZARD (`docs/DAYTRADE_LAB.md`).
+Every new strategy, and every trade signal shown in the terminal, follows this standard (results: `docs/DAYTRADE_LAB.md`).
+Revised 2026-11-29 after a revalidation found that two simulator faults had inflated CHAMELEON and WIZARD. Both products
+are now paused (section 5); the rules marked **(2026-11-29)** exist to stop that from happening again.
 
 ## 1. Hypothesis first
 - State the idea, its source (paper or well-known practitioner rule) and the market behaviour it exploits.
@@ -11,8 +12,19 @@ CHAMELEON and WIZARD (`docs/DAYTRADE_LAB.md`).
 ## 2. Data and fills
 - Markets: ES NQ YM GC CL NG (micros for sizing). Regular session, flat every day unless the strategy is explicitly swing.
 - Bars: hourly (2+ years, Yahoo) or 1-5 minute (Databento backfill). Never validate on less than ~250 sessions.
-- Fill model: intrabar OHLC path rule (calibrated on 5-minute data: right 79.5%); stress test with stop-first.
-  Limit orders fill only if price trades through by one tick; targets are limits; stops and market orders pay 1 tick.
+- Fill model: intrabar OHLC path rule (calibrated on 5-minute data: right 79.5%); stress test with the strict worst case
+  (stop assumed whenever it lies inside the fill bar). Limit orders fill only if price trades through by one tick; targets
+  are limits; stops and market orders pay 1 tick. A bar that opens beyond a resting stop fills it at the open, and beyond a
+  resting target fills it at the target.
+- **(2026-11-29) Never skip a day because the bar data is ambiguous.** When both legs of an OCO pair trigger inside one bar,
+  resolve it: bar-path rule in the primary model, the worse leg in the worst case. Skipping these days removes whipsaws
+  (mostly full losses) with hindsight. That alone turned a ~0R opening-range breakout into +0.15R/trade.
+- **(2026-11-29) Bar size must fit the stop.** A gate has to pass under both the OHLC model and the strict worst case. If it
+  passes only under the OHLC model, the stop sits inside one bar and the bar data cannot decide it. Validate it on bars at
+  least ~5x finer (1-minute for stops inside an hourly bar), over 250+ sessions, before it is locked or published.
+- **(2026-11-29) Measure the bias before publishing hourly numbers.** Run the same orders on hourly and 5-minute bars (paired by
+  day) and report the paired difference. Publish only figures whose paired bias is not significant, or bias-corrected figures
+  labelled as such.
 - Costs: $4.50 per round turn per full contract, $1.50 per micro, plus slippage as above. FOMC days skipped for intraday.
 
 ## 3. Train / holdout discipline
@@ -36,6 +48,11 @@ CHAMELEON and WIZARD (`docs/DAYTRADE_LAB.md`).
 - Proprietary signals show orders and performance only: no method words in the signal text or the API payload, Premium
   gating on the API, websocket and signal stats. Internal research stays in `docs/` and `backend/data/`.
 - Strategies that fail the holdout are not shown as signals; they stay in the research reports.
+- **(2026-11-29) Product gate.** Each product's public study carries `status.live`. Live orders are sent only while the
+  corrected holdout has t >= 2.0, profit factor >= 1.15 and 100+ trades, and no open validation is pending
+  (`app.chameleon.core.product_status`). Otherwise the page stays up with a PAUSED banner and the corrected figures.
+  Re-run the product studies after any simulator change.
 
 ## 6. Re-running
-`cd backend && python -m app.lab.study` (hourly lab), `python -m app.chameleon.core`, `python -m app.wizard.product`.
+`cd backend && python -m app.lab.study` (hourly lab), `python -m app.lab.study5` (5-minute lab; needs 250+ sessions of 1-minute
+history), `python -m app.chameleon.core`, `python -m app.wizard.product`.

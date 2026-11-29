@@ -15,6 +15,7 @@ metadata.get_cost before any download.
 from __future__ import annotations
 
 import io
+from pathlib import Path
 import logging
 import os
 from datetime import date, datetime, timedelta, timezone
@@ -116,6 +117,51 @@ def auto_backfill(md, symbol: str = "NG") -> None:
 
 
 MVP = ("ES", "NQ", "YM", "GC", "CL", "NG")
+
+
+def flow_from_trades_csv(text: str) -> pd.DataFrame:
+    """Aggregate Databento `trades` rows to 1-minute aggressor volume. `side` is the side that initiated the trade:
+    'B' = buy aggressor (lifted the offer), 'A' = sell aggressor (hit the bid), 'N' = not specified (ignored)."""
+    raw = pd.read_csv(io.StringIO(text))
+    if raw.empty:
+        return pd.DataFrame(columns=["buy", "sell"])
+    ts = pd.to_datetime(raw["ts_event"], utc=True).dt.tz_convert("America/New_York").dt.tz_localize(None)
+    minute = ts.dt.floor("1min") + pd.Timedelta(minutes=1)               # bar-close stamps, like the bar store
+    size = pd.to_numeric(raw["size"], errors="coerce").fillna(0)
+    side = raw["side"].astype(str).str.upper()
+    df = pd.DataFrame({"ts": minute, "buy": size.where(side == "B", 0), "sell": size.where(side == "A", 0)})
+    out = df.groupby("ts")[["buy", "sell"]].sum()
+    out.index.name = "ts"
+    return out
+
+
+def backfill_flow(md, symbol: str, days: int = 60, max_usd: float | None = None, dry_run: bool = False) -> dict:
+    """Trades schema (every trade with its aggressor side) for the last `days`, aggregated to per-minute buy/sell
+    volume in <cache>/intraday/<SYM>_flow.csv.gz. Much larger than 1-minute bars: check the cost first."""
+    import httpx
+    from . import intraday
+    end = datetime.now(timezone.utc).replace(second=0, microsecond=0) - timedelta(minutes=30)
+    start = end - timedelta(days=days)
+    a, b = start.strftime("%Y-%m-%dT%H:%M"), end.strftime("%Y-%m-%dT%H:%M")
+    p = _params(symbol, a, b, "trades")
+    r = httpx.get(BASE + "metadata.get_cost", params=p, auth=(api_key(), ""), timeout=60)
+    r.raise_for_status()
+    c = float(r.json())
+    cap = float(os.getenv("DATABENTO_MAX_USD", "5")) if max_usd is None else max_usd
+    if dry_run or c > cap:
+        return {"ok": dry_run and c <= cap, "cost_usd": round(c, 4), "max_usd": cap, "days": days}
+    with httpx.Client(timeout=900) as client:
+        resp = client.get(BASE + "timeseries.get_range", params={**p, "encoding": "csv", "pretty_ts": "true", "map_symbols": "true"},
+                          auth=(api_key(), ""))
+        resp.raise_for_status()
+    new = flow_from_trades_csv(resp.text)
+    path = Path(md.settings.cache_dir) / "intraday" / f"{symbol}_flow.csv.gz"
+    old = pd.read_csv(path, index_col="ts", parse_dates=["ts"]) if path.exists() else None
+    merged = pd.concat([old, new]) if old is not None else new
+    merged = merged[~merged.index.duplicated(keep="last")].sort_index()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    merged.to_csv(path, compression="gzip")
+    return {"ok": True, "minutes": int(len(new)), "cost_usd": round(c, 4)}
 
 
 def append(md, symbol: str, max_usd: float | None = None) -> dict:

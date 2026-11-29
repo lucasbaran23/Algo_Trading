@@ -31,6 +31,26 @@ def rsi(c: np.ndarray, n: int = 14) -> np.ndarray:
     return 100 - 100 / (1 + au / np.where(ad == 0, 1e-12, ad))
 
 
+def _ema(x: np.ndarray, n: int) -> np.ndarray:
+    a, out = 2 / (n + 1), np.empty_like(x)
+    out[0] = x[0]
+    for i in range(1, len(x)):
+        out[i] = out[i - 1] + a * (x[i] - out[i - 1])
+    return out
+
+
+def round_step(atr_d: float, k: float) -> float:
+    """The smallest 'round' increment (1, 2.5, 5 x 10^n) at least k x the daily range: the levels traders watch."""
+    if atr_d <= 0:
+        return 0.0
+    target = k * atr_d
+    e = 10 ** np.floor(np.log10(target))
+    for m in (1, 2.5, 5, 10):
+        if m * e >= target:
+            return float(m * e)
+    return float(10 * e)
+
+
 def value_area(o, h, l, c, v, share: float = 0.70, bins: int = 40) -> tuple[float, float, float]:
     """Volume-at-price approximated from hourly bars (each bar's volume spread evenly over its range)."""
     lo, hi = float(l.min()), float(h.max())
@@ -62,6 +82,8 @@ def build(sym: str, cache_dir: Path, lookback: int = 20) -> tuple[pd.DataFrame, 
     g = H.load_bars(sym, cache_dir).copy()
     g = g[g.index.dayofweek < 6]
     g["rsi"] = rsi(g["c"].to_numpy(float))
+    cc = g["c"].to_numpy(float)
+    g["ema20h"], g["ema50h"] = _ema(cc, 20), _ema(cc, 50)
     rng = (g["h"] - g["l"]).to_numpy(float)
     g["atr_h"] = pd.Series(rng, index=g.index).rolling(120, min_periods=40).mean().shift(1).to_numpy()
     a, b = H.SESSIONS[sym]
@@ -72,6 +94,7 @@ def build(sym: str, cache_dir: Path, lookback: int = 20) -> tuple[pd.DataFrame, 
     closes: list[float] = []
     ranges: list[float] = []
     orw: list[float] = []
+    vols: list[float] = []                         # 20-session realised volatility, one value per completed session
     pos_all = np.arange(len(g))
     for d in sorted(set(dates[(hours >= a) & (hours <= b) & (g.index.dayofweek.to_numpy() < 5)])):
         m = (dates == d) & (hours >= a) & (hours <= b)
@@ -91,10 +114,16 @@ def build(sym: str, cache_dir: Path, lookback: int = 20) -> tuple[pd.DataFrame, 
                    "trend": float(np.sign(closes[-1] - closes[-lookback])),
                    "gap_z": float((s["o"].iloc[0] - prev["c"]) / (np.std(rets) * prev["c"] + 1e-12))}
             ctx["roll_like"] = abs(ctx["gap_z"]) > 6
+            v_now = float(np.std(rets))
+            hist = np.array(vols[-250:]) if vols else np.array([v_now])
+            ctx["vol_pct"] = float((hist < v_now).mean())                 # Nagel: where today's volatility sits in the last year
+            ctx["vol_ratio"] = float(np.median(hist) / v_now) if v_now > 0 else 1.0   # Moreira-Muir: >1 calm, <1 turbulent
             days.append(Day(sym, str(d.date()), pos, ctx))
         poc, vah, val = value_area(s["o"].to_numpy(), s["h"].to_numpy(), s["l"].to_numpy(), s["c"].to_numpy(), s["v"].to_numpy())
         prev = {"pos": pos, "h": float(s["h"].max()), "l": float(s["l"].min()), "c": float(s["c"].iloc[-1]), "poc": poc, "vah": vah, "val": val}
         closes.append(prev["c"])
         ranges.append(prev["h"] - prev["l"])
         orw.append(float((s["h"].iloc[0] - s["l"].iloc[0]) / s["o"].iloc[0]))
+        if len(closes) > lookback:
+            vols.append(float(np.std(np.diff(np.log(closes[-(lookback + 1):])))))
     return g, days
