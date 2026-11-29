@@ -12,7 +12,7 @@ Generated 2026-11-29. 13,440 variants (every one counts as a trial), hourly bars
 | G4 probability of backtest overfitting | < 0.5 | 0.044 | True |
 | G5 walk-forward periods positive | >= 60% | 67% | True |
 
-Note: G3 and G4 pass only when every variant is included. On the variants whose result does not depend on the order of prices inside an hourly bar, SPA gives p = 0.562: the passes come from the hourly fill bias, not from the market (see Diagnostics).
+Note: G3 and G4 pass only when every variant is included. On the variants whose result does not depend on the order of prices inside one bar, SPA gives p = 0.562: the passes come from the hourly fill bias, not from the market (see Diagnostics).
 
 ## Walk-forward (selection on past data only, then traded on the next period)
 
@@ -87,9 +87,9 @@ Deflated Sharpe ratio 0.8531 (annualised Sharpe 3.6; the best of 13,438 pure-noi
 | 15% | 0.0 | 0.0 | 100.0 | — | 0.3 | 7.8 |
 | 20% | 0.0 | 6.8 | 93.2 | — | 1.1 | 11.2 |
 
-## Diagnostics added after the first run (the gates are unchanged)
+## Diagnostics (the gates are unchanged)
 
-In the first run the SPA test passed. The top variants all had stops inside one hourly bar and lost heavily under the worst-case fill model, which suggests the 'significance' came from the hourly fill bias, not from the market. Checks:
+The SPA test passed on all variants, but the top variants had stops inside one bar and lost heavily under the worst-case fill model, which suggests the 'significance' came from the fill bias, not from the market. Checks:
 
 - SPA on worst-case fills, all variants: p = 0.597
 - SPA on the 9,358 decidable variants (OHLC minus worst case <= 0.02R/trade): p = 0.562; PBO 0.307

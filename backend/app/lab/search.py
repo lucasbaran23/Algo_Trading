@@ -634,9 +634,9 @@ def markdown(rep: dict) -> str:
          f"| G4 probability of backtest overfitting | < {GATES['pbo']} | {rep['pbo']['pbo']} | {rep['gates_result']['G4_pbo']} |",
          f"| G5 walk-forward periods positive | >= {int(100 * GATES['pos_periods'])}% | {int(100 * rep['walk_forward']['periods_positive'])}% | {rep['gates_result']['G5_periods']} |",
          *([f"", f"Note: G3 and G4 pass only when every variant is included. On the variants whose result does not depend on the order "
-            f"of prices inside an hourly bar, SPA gives p = {rep['diagnostics']['spa_decidable']['p_spa_c']}: the passes come from the hourly "
+            f"of prices inside one bar, SPA gives p = {rep['diagnostics']['spa_decidable']['p_spa_c']}: the passes come from the hourly "
             "fill bias, not from the market (see Diagnostics)."]
-           if rep.get("diagnostics", {}).get("spa_decidable", {}).get("p_spa_c", 0) > GATES["spa_p"] else []),
+           if rep["gates_result"]["G3_spa"] and (rep.get("diagnostics", {}).get("spa_decidable") or {}).get("p_spa_c", 0) > GATES["spa_p"] else []),
          "", "## Walk-forward (selection on past data only, then traded on the next period)", "",
          "| Out-of-sample period | Variant chosen on the past | Past: n, avg R, t, worst-case avg R | Out-of-sample avg R (t, n) | Worst case |", "|---|---|---|---|---|"]
     for s in rep["walk_forward"]["steps"]:
@@ -666,14 +666,16 @@ def markdown(rep: dict) -> str:
             L.append("")
     dg = rep.get("diagnostics", {})
     if dg:
-        L += ["## Diagnostics added after the first run (the gates are unchanged)", "",
-              "In the first run the SPA test passed. The top variants all had stops inside one hourly bar and lost heavily under the "
-              "worst-case fill model, which suggests the 'significance' came from the hourly fill bias, not from the market. Checks:", "",
+        L += ["## Diagnostics (the gates are unchanged)", "",
+              ("The SPA test passed on all variants, but the top variants had stops inside one bar and lost heavily under the "
+               "worst-case fill model, which suggests the 'significance' came from the fill bias, not from the market. Checks:"
+               if rep["gates_result"]["G3_spa"] else "Robustness checks of the snooping tests:"), "",
               f"- SPA on worst-case fills, all variants: p = {dg['spa_worst_case_fills']['p_spa_c']}",
               f"- SPA on the {dg['decidable_variants']:,} decidable variants (OHLC minus worst case <= 0.02R/trade): p = {dg['spa_decidable']['p_spa_c']}; "
-              f"PBO {dg['pbo_decidable']['pbo']}", "",
-              "Paired 5-minute check (same orders on hourly and on 5-minute bars, last ~2 months only):", "",
-              "| Variant | Pairs | Hourly avg R | 5-minute avg R (t) | Hourly bias R (t) |", "|---|---|---|---|---|"]
+              f"PBO {dg['pbo_decidable']['pbo']}", ""]
+        if dg.get("five_minute_audit"):
+            L += ["Paired 5-minute check (same orders on hourly and on 5-minute bars, last ~2 months only):", "",
+                  "| Variant | Pairs | Hourly avg R | 5-minute avg R (t) | Hourly bias R (t) |", "|---|---|---|---|---|"]
         for x in dg.get("five_minute_audit", []):
             if "hourly" in x:
                 L.append(f"| `{x['variant']}` | {x['n']} | {x['hourly']['avg_r']} | {x['five_min']['avg_r']} ({x['five_min']['t']}) | {x['bias_r']} ({x['bias_t']}) |")
