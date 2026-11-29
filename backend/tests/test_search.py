@@ -88,3 +88,25 @@ def test_five_minute_variants_match_resimulation_and_one_minute_path(monkeypatch
     g1 = one[["o", "h", "l", "c"]]
     t1 = S5.trades_for(vs[0], "2000", "2100", one_min={"ES": g1})
     assert all(np.isfinite(t["R"]) for t in t1)
+
+
+def test_event_study_rules_and_schedule():
+    from datetime import date
+    from app.lab import events as EVS
+    t = EVS.event_times(date(2025, 8, 25), date(2025, 9, 12))
+    # Labor Day (Mon 1 Sep 2025) moves the EIA petroleum report from Wednesday to Thursday 11:00
+    assert pd.Timestamp("2025-08-27 10:30") in t["eia_crude"] and pd.Timestamp("2025-09-04 11:00") in t["eia_crude"]
+    assert pd.Timestamp("2025-09-11 08:30") in t["cpi"] and pd.Timestamp("2025-09-05 08:30") in t["nfp"]
+    # synthetic CL minute bars: a release at 10:30 that jumps up and keeps going
+    idx = pd.date_range("2025-08-27 09:00", "2025-08-27 15:59", freq="1min")
+    px = np.full(len(idx), 70.0)
+    k0 = idx.get_loc(pd.Timestamp("2025-08-27 10:30"))
+    px[k0:] = 70.0 + np.minimum(np.arange(len(idx) - k0), 60) * 0.02
+    o = np.r_[px[0], px[:-1]]
+    g = pd.DataFrame({"o": o, "h": np.maximum(o, px) + 0.01, "l": np.minimum(o, px) - 0.01, "c": px, "v": 100.0}, index=idx)
+    T = pd.Timestamp("2025-08-27 10:30")
+    c = EVS.event_trades(g, "CL", T, 5, 60, "cont", "ohlc")
+    f = EVS.event_trades(g, "CL", T, 5, 60, "fade", "ohlc")
+    assert c["side"] == 1 and c["R"] > 0 and f["side"] == -1 and f["R"] < 0
+    # the extra event slippage is charged: micro R is below the plain simulator's micro R
+    assert c["R"] < (c["gross"] / 10 - 1.5) / (c["risk"] / 10)

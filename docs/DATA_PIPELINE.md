@@ -25,6 +25,15 @@ explains short-term price moves far better than volume alone):
   (only these sums are stored, not individual trades). When the file exists, the 5-minute lab uses it automatically wherever
   it covers the bars (the source shows "+ true order flow"), and keeps the estimate elsewhere.
 
+### What the purchased history looks like (checked 2026-11-29)
+- 2.4 years of 1-minute bars for ES NQ YM GC CL NG (Jul 2024 - Nov 2026, about 620 sessions each), kept in the private
+  repository under `backend/data/market/` and loaded automatically into the local store.
+- Symbol `<ROOT>.v.0` = Databento's continuous contract ranked by volume. It is not back-adjusted: rolls show as price
+  gaps, which the lab flags (`roll_like`).
+- On 3-5% of days per market the series is thin, mostly holidays (Thanksgiving, 3 July, Labor Day, Juneteenth) plus a few roll
+  days on which the expiring contract is still selected (CL around the 18th-19th). Keep this in mind for roll-day signals.
+- Without a live CME licence, Databento history ends a few hours before now; the downloader stops there automatically.
+
 ## 2. TradingView exports (your Pro subscription)
 TradingView's terms do not allow automated access to their site, so the export click stays manual (about a minute a day).
 Everything after the click is automatic.
