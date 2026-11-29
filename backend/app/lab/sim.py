@@ -30,6 +30,7 @@ class Order:
     stop: float
     tp: float | None
     tag: str = ""
+    expiry: int | None = None # last bar position at which an unfilled entry order is still live (None = until `end`)
 
 
 def _path(o, h, l, c, mode: str, side: int) -> list[float]:
@@ -40,9 +41,16 @@ def _path(o, h, l, c, mode: str, side: int) -> list[float]:
 
 def run(g: pd.DataFrame, od: Order, tick: float, pv: float, mode: str = "ohlc") -> dict | None:
     O, Hh, L, C = (g[k].to_numpy(float) for k in ("o", "h", "l", "c"))
+    return run_np(O, Hh, L, C, od, tick, pv, mode)
+
+
+def run_np(O, Hh, L, C, od: Order, tick: float, pv: float, mode: str = "ohlc") -> dict | None:
+    """run() on pre-extracted price arrays (for large searches)."""
     side, filled, entry, e_bar = od.side, False, None, None
     mfe = 0.0
     for j in range(od.start, od.end + 1):
+        if not filled and od.expiry is not None and j > od.expiry:
+            return None
         if filled and j > e_bar:
             # The bar opens beyond a resting order: the stop fills at the open (a gap through it), the target limit at
             # least at its price. Without this a bar entirely beyond the target (or stop) would never trigger it.

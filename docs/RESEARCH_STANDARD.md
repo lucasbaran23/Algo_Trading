@@ -34,6 +34,13 @@ are now paused (section 5); the rules marked **(2026-11-29)** exist to stop that
   - weaker families combined as an ensemble: pooled t >= 2.0, PF >= 1.15, >= 4 of 6 markets positive, >= 40% of the grid working.
 - Prefer one parameter set for all markets (fewer parameters, more data); per-market tuning needs a reason.
 - Holdout is evaluated once. Every result is reported, including failures. Anything chosen after seeing the holdout is said so.
+- **(2026-11-29) Optimising = searching many variants: test the procedure, not the winner.** Use `app/lab/search.py`:
+  pre-register the variant grid and the gates in the module docstring, count every variant as a trial, run a walk-forward
+  of the selection procedure (choose on past data only, trade the next period), and run Hansen's SPA test, the
+  probability of backtest overfitting (CSCV) and the deflated Sharpe ratio over all trials.
+- **(2026-11-29) Snooping tests only count on decidable variants.** Run SPA / PBO on worst-case fills or on variants whose
+  OHLC and worst-case results agree. A stable fill bias looks exactly like a persistent edge to these tests: in the first
+  search, SPA gave p = 0.018 on all variants, but p = 0.56 on the decidable ones.
 
 ## 4. Prop-firm evaluation
 - Size each trade as a % of the firm's maximum drawdown (micros when a full contract is too big), capped by the contract limit.
