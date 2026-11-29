@@ -254,6 +254,40 @@ Options levels also feed the Insider's level ladder and game plan.
 * ES/NQ in live mode: CBOE's free delayed SPX/NDX chains, scaled to the futures.
 * Otherwise a labelled simulated chain with the right skew sign: NG winter call skew, index put skew.
 
+## Index Desk (`IDX`): YM / ES / NQ
+![Index Desk](docs/screenshots/65-index-desk-top.png)
+
+**Dow 30 internals.** The Dow is price-weighted: every $1 move in any member is worth 1/divisor Dow points
+(about 6), whatever the company's size.
+* **Price weights and the divisor:** the divisor is derived each day from the real Dow. A member-list check shows
+  what % of today's Dow move the 30 members explain.
+* **Each member's sensitivity:** Dow points per 1% move, 20-day realized volatility, and the typical day in points.
+* **Who's moving the Dow today:** points per member.
+* **Share of the Dow's risk:** 60-day covariance.
+* **Correlation heatmap:** grouped by sector.
+
+**What-if calculator.**
+* Shock any members by a %: the Dow move directly (price-weighted) and with the typical co-movement of the other
+  members (conditional mean from 250-day covariance), in points and $ per YM / MYM contract.
+* Presets: UNH −5%, banks rally, tech rally, industrials sell-off.
+
+**YM vs NQ vs ES.**
+* Rolling correlations and betas (how much the Dow moves per 1% Nasdaq).
+* How often the Dow and Nasdaq close in opposite directions, and what one does on the other's ±1% days.
+* The Nasdaq−Dow rotation gauge (growth vs value, with a z-score).
+* Today's divergence.
+* Session-by-session 5-minute correlation of the futures.
+
+**Volatility.** VXD (Dow), VIX (S&P) and VXN (Nasdaq) with 1-year percentiles, realized volatility and implied
+daily moves in index points.
+
+**Company news.** For the heaviest members and today's biggest movers, with each stock's Dow-point sensitivity.
+
+**Data.**
+* Live: Yahoo, delayed. Members are listed in `backend/data/dow30.json` and checked against the index daily.
+* Per-stock implied volatility needs an options feed. CBOE's free page blocks automated access, so options are left
+  to a licensed source.
+
 ## Prop Copilot (`COP`, Premium)
 ![Prop Copilot](docs/screenshots/64-prop-copilot.png)
 

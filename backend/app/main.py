@@ -656,6 +656,39 @@ def natgas_eia():
     return _clean(out)
 
 
+# ---------------------------------------------------------------------- index desk (YM / ES / NQ)
+@app.get("/api/indices/desk")
+def index_desk():
+    """Dow 30 internals, YM-ES-NQ relationships, volatility indices and company news."""
+    from .indices import data as idd, dow, news as inews, relations as rel
+    daily, intra, src = idd.load(hub.md)
+    w = dow.weights(daily, intra)
+    out = {"source": src, "asof": str(daily.index[-1].date()), "divisor": dow.divisor_check(daily, intra), "weights": w,
+           "risk_share": dow.risk_share(daily), "correlation": dow.correlation(daily), "relations": rel.daily_stats(daily),
+           "today": rel.today(intra, daily), "vol": rel.vol(daily, intra),
+           "news": inews.headlines(src != "SIM", w),
+           "futures": {s: hub.md.quote(s) for s in ("YM", "ES", "NQ")}}
+    try:
+        out["intraday_corr"] = rel.futures_intraday(hub.md)
+    except Exception as exc:  # noqa: BLE001
+        out["intraday_corr"] = {"error": str(exc)[:160]}
+    return _clean(out)
+
+
+class ScenarioIn(BaseModel):
+    shocks: dict[str, float]
+
+
+@app.post("/api/indices/scenario")
+def index_scenario(body: ScenarioIn):
+    from .indices import data as idd, dow
+    daily, _, _ = idd.load(hub.md)
+    res = dow.scenario(daily, body.shocks)
+    if "error" in res:
+        raise HTTPException(400, res["error"])
+    return _clean(res)
+
+
 # ---------------------------------------------------------------------- prop copilot (premium)
 _COPILOT = None
 

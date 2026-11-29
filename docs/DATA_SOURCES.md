@@ -20,6 +20,18 @@ Keys go in the `.env` file next to `README.md`. Never paste them into chats or c
 Open-Meteo's free tier is 10,000 weighted calls/day and **non-commercial**. The terminal now downloads the
 10-year weather history once and only tops it up, so normal use costs well under 1,000/day.
 
+## Equity index desk (YM / ES / NQ): connected, no key needed
+| Data | Source | Notes |
+|---|---|---|
+| Dow 30 member prices (2 years daily + today's 5-minute) | Yahoo spark endpoint (20 symbols per call) | delayed; members in `backend/data/dow30.json` |
+| Dow, S&P 500, Nasdaq-100 cash indices | Yahoo `^DJI`, `^GSPC`, `^NDX` | used for the divisor and daily relationship stats |
+| VXD, VIX, VXN volatility indices | Yahoo `^VXD`, `^VIX`, `^VXN` | index-level implied vol |
+| Company news | Yahoo Finance RSS per ticker | |
+
+**Per-stock implied volatility** is not available free: CBOE's delayed-quote pages block automated access and
+Yahoo's options endpoint needs a session token. Options: a broker API with option greeks (e.g. Tradier, Interactive
+Brokers), or paid data (Databento OPRA, ORATS, Polygon/Massive options).
+
 ## Register for these (free), then add the key
 
 | # | Service | Register | `.env` setting | What it unlocks |
