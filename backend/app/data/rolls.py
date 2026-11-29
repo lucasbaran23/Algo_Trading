@@ -22,8 +22,13 @@ import pandas as pd
 
 def detect_rolls(df: pd.DataFrame, root: str = "NG") -> list[dict]:
     from ..natgas import contracts as ngc
-    if root != "NG" or df.empty:
+    if root not in ("NG", "CL") or df.empty:
         return []
+    if root == "CL":
+        from ..desks import crude
+        ltd_fn = crude.last_trade_date
+    else:
+        ltd_fn = ngc.last_trade_date
     d = df.reset_index(drop=True)
     dates = pd.to_datetime(d["date"]).dt.date
     gaps = np.log(d["open"] / d["close"].shift(1)).to_numpy()
@@ -31,12 +36,12 @@ def detect_rolls(df: pd.DataFrame, root: str = "NG") -> list[dict]:
     first, last = dates.iloc[0], dates.iloc[-1]
     y, m = first.year, first.month
     while date(y, m, 1) <= date(last.year + (last.month == 12), (last.month % 12) + 1, 1):
-        ltd = ngc.last_trade_date(y, m)
+        ltd = ltd_fn(y, m)
         lo, hi = ngc.add_business_days(ltd, -3), ngc.add_business_days(ltd, 2)
         idx = [i for i in range(1, len(d)) if lo <= dates.iloc[i] <= hi and np.isfinite(gaps[i])]
         if idx:
             i = max(idx, key=lambda k: abs(gaps[k]))
-            out.append({"date": str(dates.iloc[i]), "i": int(i), "gap": float(gaps[i]), "expiring": ngc.code(y, m),
+            out.append({"date": str(dates.iloc[i]), "i": int(i), "gap": float(gaps[i]), "expiring": ngc.code(y, m, root),
                         "last_trade": str(ltd)})
         m += 1
         if m > 12:

@@ -31,7 +31,7 @@ def test_roll_detected_and_removed():
 
 def test_no_rolls_for_other_roots():
     df, _ = _series_with_roll()
-    assert rolls.detect_rolls(df, "CL") == []
+    assert rolls.detect_rolls(df, "GC") == []
 
 
 def test_sessions_accept_five_minute_bars():
@@ -97,3 +97,14 @@ def test_focus_mode_selects_mvp_markets():
     assert not ({"ZC", "RB", "HE", "SI"} & mvp)
     assert {c.symbol for c in universe.select("ES,NG")} == {"ES", "MES", "NG", "QG", "MNG"}
     assert len(universe.select("all")) == len(universe.ALL_CONTRACTS)
+
+
+def test_cl_rolls_use_crude_calendar():
+    from app.desks import crude
+    idx = pd.bdate_range("2026-09-01", "2026-11-30")
+    df = pd.DataFrame({"date": idx, "open": 80.0, "high": 81.0, "low": 79.0, "close": 80.0})
+    i = list(idx).index(pd.Timestamp("2026-11-19"))           # CLZ26 last trade is Fri 20 Nov
+    df.loc[i:, ["open", "high", "low", "close"]] = df.loc[i:, ["open", "high", "low", "close"]] - 3
+    r = rolls.detect_rolls(df, "CL")
+    hit = [x for x in r if x["expiring"] == "CLZ26"]
+    assert hit and hit[0]["date"] == "2026-11-19" and hit[0]["last_trade"] == str(crude.last_trade_date(2026, 12))

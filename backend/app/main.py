@@ -689,6 +689,16 @@ def index_scenario(body: ScenarioIn):
     return _clean(res)
 
 
+# ---------------------------------------------------------------------- crude oil desk (CL)
+@app.get("/api/crude/desk")
+def crude_desk():
+    """EIA weekly petroleum (stocks vs 5-year, flows), CL curve, crack spreads, Brent-WTI, STEO balance, seasonality, calendar."""
+    from .desks import crude
+    out = crude.desk(hub.md)
+    out["rolls"] = hub.md.rolls.get("CL", [])[-4:]
+    return _clean(out)
+
+
 # ---------------------------------------------------------------------- prop copilot (premium)
 _COPILOT = None
 

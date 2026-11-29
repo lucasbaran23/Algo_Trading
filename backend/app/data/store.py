@@ -97,9 +97,9 @@ class MarketData:
                 try:
                     prices = live.fetch_yahoo_daily(c, cache)
                     src["prices"] = "LIVE"
-                    if sym == "NG":                       # remove contract-roll gaps from the continuous series
+                    if sym in ("NG", "CL"):               # remove contract-roll gaps from the continuous series
                         from . import rolls
-                        self.rolls[sym] = rolls.detect_rolls(prices, "NG")
+                        self.rolls[sym] = rolls.detect_rolls(prices, sym)
                         prices = rolls.back_adjust(prices, self.rolls[sym])
                         src["adjusted"] = f"back-adjusted for {len(self.rolls[sym])} rolls"
                 except Exception as exc:  # noqa: BLE001 - any source failure falls back to sim

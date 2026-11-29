@@ -32,6 +32,15 @@ Open-Meteo's free tier is 10,000 weighted calls/day and **non-commercial**. The 
 Yahoo's options endpoint needs a session token. Options: a broker API with option greeks (e.g. Tradier, Interactive
 Brokers), or paid data (Databento OPRA, ORATS, Polygon/Massive options).
 
+## Crude Oil Desk (CL): connected, no key needed
+| Data | Source | Notes |
+|---|---|---|
+| Weekly petroleum: commercial crude, Cushing, gasoline, distillate, SPR, refinery utilization, production, imports, exports, products supplied | EIA history files `www.eia.gov/dnav/pet/hist_xls/<series>w.xls` | out Wednesdays 10:30 ET; refreshed every 6 hours; compared with the same week of the last 5 years |
+| CL futures curve (24 months) | Yahoo per-contract (`CLF27.NYM`, …) | stray prints on thin deferred months are ignored (flagged `suspect`) |
+| Crack spreads (3-2-1, gasoline, distillate), Brent-WTI | Yahoo `CL=F`, `RB=F`, `HO=F`, `BZ=F` | 2 years daily |
+| World and U.S. balance, EIA price forecast | EIA STEO tables 2, 3a, 4a | monthly |
+| Seasonality | CL=F 10 years, back-adjusted at each contract roll | |
+
 ## Register for these (free), then add the key
 
 | # | Service | Register | `.env` setting | What it unlocks |
