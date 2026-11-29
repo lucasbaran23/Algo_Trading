@@ -1,6 +1,8 @@
 """Offline tests for the keyed / external connectors (responses are mocked)."""
 import json
 
+from datetime import datetime, timedelta, timezone
+
 import pandas as pd
 import pytest
 
@@ -39,6 +41,7 @@ def test_databento_needs_key(monkeypatch):
 
 def test_databento_spend_guard(monkeypatch):
     monkeypatch.setenv("DATABENTO_API_KEY", "db-test")
+    monkeypatch.setattr(databento, "available_end", lambda schema="ohlcv-1m": datetime.now(timezone.utc) - timedelta(hours=8))
     monkeypatch.setattr(databento, "cost", lambda *a: 4.0)
     called = []
     monkeypatch.setattr(databento, "fetch", lambda *a: called.append(a))
@@ -75,3 +78,34 @@ def test_weather_model_runs_parse(monkeypatch, tmp_path):
     g, e = out["models"]["gfs"], out["models"]["ecmwf"]
     assert g["next14_hdd"] == pytest.approx(14 * 35, abs=1) and g["chg_vs_prev_run"] > 60     # 5 °F colder for 14 days
     assert e["chg_vs_prev_run"] == pytest.approx(0, abs=0.5)
+
+
+def test_databento_backfill_saves_each_chunk_and_never_pays_twice(monkeypatch, tmp_path):
+    import dataclasses
+    from app.data import intraday
+    monkeypatch.setenv("DATABENTO_API_KEY", "db-test")
+    avail = datetime(2026, 11, 29, 11, 45, tzinfo=timezone.utc)
+    monkeypatch.setattr(databento, "available_end", lambda schema="ohlcv-1m": avail)
+    monkeypatch.setattr(databento, "cost", lambda *a: 1.0)
+    calls = []
+
+    def fake_fetch(root, a, b, fail_last=[True]):
+        calls.append((a, b))
+        if b > "2026-11" and fail_last[0]:
+            fail_last[0] = False
+            raise RuntimeError("422")
+        idx = pd.date_range(pd.Timestamp(a) + pd.Timedelta(hours=1), pd.Timestamp(b) - pd.Timedelta(hours=1), freq="6h") - pd.Timedelta(hours=5)
+        df = pd.DataFrame({"open": 1.0, "high": 1.0, "low": 1.0, "close": 1.0, "volume": 1.0, "res": 1, "src": "DB"}, index=pd.DatetimeIndex(idx, name="ts"))
+        return df
+    monkeypatch.setattr(databento, "fetch", fake_fetch)
+
+    class _MD:
+        settings = dataclasses.replace(Settings(), cache_dir=tmp_path)
+    with pytest.raises(RuntimeError):
+        databento.backfill(_MD(), "ES", 2.4)
+    assert all(b <= "2026-11-29T11:44" for _, b in calls)                 # never past what the account may download
+    saved = pd.read_csv(intraday._store_path(_MD(), "ES"), index_col="ts", parse_dates=["ts"])
+    assert len(saved) and saved.index.max() < pd.Timestamp("2026-07-10")    # the two chunks before the failure were kept
+    calls.clear()
+    out = databento.backfill(_MD(), "ES", 2.4)
+    assert out["ok"] and len(calls) == 1 and calls[0][1] > "2026-11"       # the retry fetches only the missing chunk

@@ -32,6 +32,33 @@ def api_key() -> str:
     return os.getenv("DATABENTO_API_KEY", "").strip()
 
 
+_AVAIL: dict = {}
+
+
+def available_end(schema: str = "ohlcv-1m") -> datetime:
+    """Latest time the account may download for this schema. Without a live CME licence historical data stops a few
+    hours before now, and asking past it fails with 422 (dataset_unavailable_range)."""
+    import httpx
+    hit = _AVAIL.get(schema)
+    if hit and (datetime.now(timezone.utc) - hit[1]) < timedelta(minutes=30):
+        return hit[0]
+    try:
+        r = httpx.get(BASE + "metadata.get_dataset_range", params={"dataset": DATASET}, auth=(api_key(), ""), timeout=30)
+        r.raise_for_status()
+        js = r.json()
+        raw = (js.get("schema", {}).get(schema) or {}).get("end") or js["end"]
+        end = pd.Timestamp(raw).tz_convert("UTC").to_pydatetime()
+    except Exception:  # noqa: BLE001
+        end = datetime.now(timezone.utc) - timedelta(days=1)
+    _AVAIL[schema] = (end, datetime.now(timezone.utc))
+    return end
+
+
+def safe_end(schema: str = "ohlcv-1m") -> datetime:
+    now = datetime.now(timezone.utc).replace(second=0, microsecond=0) - timedelta(minutes=30)
+    return min(now, (available_end(schema) - timedelta(minutes=1)).replace(second=0, microsecond=0))
+
+
 def _params(root: str, start: str, end: str, schema: str = "ohlcv-1m") -> dict:
     return {"dataset": DATASET, "symbols": f"{root}.v.0", "stype_in": "continuous", "schema": schema, "start": start, "end": end}
 
@@ -66,36 +93,57 @@ def parse_csv(text: str) -> pd.DataFrame:
 
 
 def backfill(md, symbol: str = "NG", years: float = 2.0, max_usd: float | None = None, dry_run: bool = False) -> dict:
-    """Download `years` of 1-minute bars (in yearly chunks) and merge them into the intraday store."""
+    """Download `years` of 1-minute bars in yearly chunks and merge them into the intraday store.
+
+    Safe to re-run: every chunk is saved as soon as it arrives, and chunks already covered by Databento bars in the
+    store are skipped (never paid twice). The end is clamped to what the account may download."""
     from . import intraday
     if not api_key():
         return {"ok": False, "reason": "DATABENTO_API_KEY not set", "signup": SIGNUP}
     max_usd = float(os.getenv("DATABENTO_MAX_USD", "5")) if max_usd is None else max_usd
-    end = datetime.now(timezone.utc).replace(second=0, microsecond=0) - timedelta(minutes=30)   # stay clear of the live edge
+    end = safe_end()
     start = end - timedelta(days=int(365 * years))
+    path = intraday._store_path(md, symbol) if md is not None else None
+    have = None
+    if path is not None and path.exists():
+        old = pd.read_csv(path, index_col="ts", parse_dates=["ts"])
+        db = old[old["src"] == "DB"] if "src" in old else old.iloc[0:0]
+        if len(db):
+            have = tuple(pd.Timestamp(x).tz_localize("America/New_York").tz_convert("UTC").to_pydatetime() for x in (db.index.min(), db.index.max()))
     chunks, t = [], start
     while t < end:
         t2 = min(end, t + timedelta(days=365))
-        chunks.append((t.strftime("%Y-%m-%dT%H:%M"), t2.strftime("%Y-%m-%dT%H:%M")))
+        # start after the Databento bars the store already has, so nothing is bought twice; a remainder of a few days
+        # inside an already-covered chunk is only a weekend or holiday (the daily top-up handles fresh days)
+        a_ = t
+        if have and have[0] <= t + timedelta(days=4):
+            a_ = max(t, have[1] - timedelta(minutes=1))
+        if a_ == t or t2 - a_ > timedelta(days=4):
+            chunks.append((a_.strftime("%Y-%m-%dT%H:%M"), t2.strftime("%Y-%m-%dT%H:%M")))
         t = t2
+    if not chunks:
+        return {"ok": True, "cost_usd": 0.0, "chunks": 0, "reason": "already downloaded"}
     total = sum(cost(symbol, a, b) for a, b in chunks)
     if dry_run or total > max_usd:
         return {"ok": dry_run and total <= max_usd, "cost_usd": round(total, 4), "max_usd": max_usd, "chunks": len(chunks),
-                "reason": None if dry_run else f"cost ${total:.2f} is above DATABENTO_MAX_USD=${max_usd:.2f}"}
-    frames = [fetch(symbol, a, b) for a, b in chunks]
-    new = pd.concat(frames).sort_index()
-    new = new[~new.index.duplicated(keep="last")]
-    path = intraday._store_path(md, symbol)
-    old = pd.read_csv(path, index_col="ts", parse_dates=["ts"]) if path.exists() else None
-    merged = intraday.merge_bars(old, new)                               # Databento wins where sources overlap
-    path.parent.mkdir(parents=True, exist_ok=True)
-    merged.to_csv(path, compression="gzip")
-    intraday._CACHE.pop(symbol, None)
+                "to": chunks[-1][1], "reason": None if dry_run else f"cost ${total:.2f} is above DATABENTO_MAX_USD=${max_usd:.2f}"}
+    n_bars, first, last = 0, None, None
+    for a, b in chunks:
+        new = fetch(symbol, a, b)
+        new = new[~new.index.duplicated(keep="last")]
+        old = pd.read_csv(path, index_col="ts", parse_dates=["ts"]) if path.exists() else None
+        merged = intraday.merge_bars(old, new)                           # Databento wins where sources overlap
+        path.parent.mkdir(parents=True, exist_ok=True)
+        merged.to_csv(path, compression="gzip")                          # saved per chunk: a later failure loses nothing
+        intraday._CACHE.pop(symbol, None)
+        n_bars += len(new)
+        if len(new):
+            first = first or str(new.index[0])
+            last = str(new.index[-1])
+        log.warning("Databento %s chunk %s -> %s: %d bars saved", symbol, a, b, len(new))
     sess = (merged.index + pd.Timedelta(hours=6)).normalize().nunique()
-    log.warning("Databento backfill %s: %d bars, %s -> %s, cost ~$%.2f; store now %d sessions",
-                symbol, len(new), new.index[0], new.index[-1], total, sess)
-    return {"ok": True, "bars": int(len(new)), "from": str(new.index[0]), "to": str(new.index[-1]),
-            "cost_usd": round(total, 4), "sessions_in_store": int(sess)}
+    return {"ok": True, "bars": int(n_bars), "from": first, "to": last, "cost_usd": round(total, 4), "chunks": len(chunks),
+            "sessions_in_store": int(sess)}
 
 
 def auto_backfill(md, symbol: str = "NG") -> None:
@@ -140,7 +188,7 @@ def backfill_flow(md, symbol: str, days: int = 60, max_usd: float | None = None,
     volume in <cache>/intraday/<SYM>_flow.csv.gz. Much larger than 1-minute bars: check the cost first."""
     import httpx
     from . import intraday
-    end = datetime.now(timezone.utc).replace(second=0, microsecond=0) - timedelta(minutes=30)
+    end = safe_end("trades")
     start = end - timedelta(days=days)
     a, b = start.strftime("%Y-%m-%dT%H:%M"), end.strftime("%Y-%m-%dT%H:%M")
     p = _params(symbol, a, b, "trades")
@@ -173,7 +221,7 @@ def append(md, symbol: str, max_usd: float | None = None) -> dict:
     if db is None or db.empty:
         return backfill(md, symbol, float(os.getenv("DATABENTO_YEARS", "2")), max_usd)
     start = (db.index.max() - pd.Timedelta(minutes=1)).tz_localize("America/New_York").tz_convert("UTC")
-    end = datetime.now(timezone.utc).replace(second=0, microsecond=0) - timedelta(minutes=30)
+    end = safe_end()
     if end - start.to_pydatetime() < timedelta(hours=1):
         return {"ok": True, "bars": 0, "reason": "up to date"}
     a, b = start.strftime("%Y-%m-%dT%H:%M"), end.strftime("%Y-%m-%dT%H:%M")
