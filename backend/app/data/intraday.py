@@ -292,7 +292,8 @@ MAX_SESSIONS = int(os.getenv("INTRADAY_SESSIONS", "250"))   # the validation har
 
 
 def bars(md, symbol: str, sessions: int | None = None) -> tuple[pd.DataFrame, str]:
-    """Intraday bars for a market and their source: 'CSV' (your file), 'YAHOO (delayed)' (live mode) or 'SIM'.
+    """Intraday bars for a market and their source: 'CSV' (your file), 'YAHOO (delayed)' or 'DATABENTO (...)' (live
+    mode, by which source supplies most bars) or 'SIM'.
 
     Bars are 1-minute where available; older live days may be 5-minute (column `res`)."""
     import time as _t
@@ -314,6 +315,8 @@ def bars(md, symbol: str, sessions: int | None = None) -> tuple[pd.DataFrame, st
         try:
             df = live_history(md, sym)
             src = LIVE_SRC
+            if "src" in df and (df["src"] == "DB").mean() > 0.5:
+                src = "DATABENTO (+ Yahoo for the latest days)"
         except Exception:  # noqa: BLE001
             df = None
     if df is not None:
