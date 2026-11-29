@@ -1,10 +1,8 @@
 """Scheduled market-moving releases, per market, for a given trading day.
 
-Most recurring reports follow fixed weekly rules and are generated exactly (EIA petroleum
-on Wednesday, EIA gas storage and USDA export sales on Thursday, Baker Hughes and COT on
-Friday...). Monthly releases whose exact day moves (CPI, WASDE, Cattle on Feed) are
-*estimated* and flagged so the UI can say "confirm on the official calendar". Holiday
-shifts are not modelled - a production build should pull an official calendar feed.
+Macro and energy releases come from app.econ.calendar: FOMC from federalreserve.gov, CPI and payrolls from the
+BLS schedule, GDP/PCE from bea.gov, and weekly reports (API, EIA, storage, claims, COT) by rule with holiday
+shifts. Agricultural releases are still rule-based and some are *estimated* (flagged in the UI).
 All times are US Eastern.
 """
 from __future__ import annotations
@@ -17,7 +15,7 @@ PETROLEUM = ["CL", "RB", "HO"]
 GRAINS = ["ZC", "ZS", "ZW"]
 METALS = ["GC", "SI", "HG", "PL"]
 
-# 2026 FOMC decision days (second day of each meeting, 2:00 pm ET). Verify against federalreserve.gov.
+# 2026 FOMC decision days (kept for historical research; live dates come from app.econ.fomc).
 FOMC_2026 = {date(2026, 1, 28), date(2026, 3, 18), date(2026, 4, 29), date(2026, 6, 17),
              date(2026, 7, 29), date(2026, 9, 16), date(2026, 10, 28), date(2026, 12, 9)}
 
@@ -78,7 +76,7 @@ def early_close(d: date) -> str | None:
 
 
 def _ev(time, name, markets, stars, note="", estimated=False):
-    return {"time": time, "name": name, "markets": markets, "stars": stars, "note": note, "estimated": estimated}
+    return {"time": time, "name": name, "markets": markets, "stars": stars, "note": note, "estimated": estimated, "source": "rule"}
 
 
 def events_for(d: date) -> list[dict]:
@@ -88,36 +86,23 @@ def events_for(d: date) -> list[dict]:
         return ev
     if early_close(d):
         ev.append(_ev("", early_close(d), ALL, 2, "Spreads widen and moves can be erratic: trade smaller or skip."))
-    # ---- weekly
+    # ---- macro and energy reports with real dates (FOMC, CPI, payrolls, GDP/PCE, ISM, EIA, API, storage, COT)
+    try:
+        from ..econ import calendar as econ
+        for e in econ.events(d):
+            ev.append({**e, "markets": ALL if e["markets"] == "ALL" else e["markets"]})
+    except Exception as exc:  # noqa: BLE001 - never let a calendar source break the briefing
+        import logging
+        logging.getLogger(__name__).warning("econ calendar failed for %s: %s", d, exc)
+    # ---- agriculture (not in the MVP set; rule-based)
     if wd == 0 and 4 <= d.month <= 11:
         ev.append(_ev("16:00", "USDA Crop Progress", GRAINS + ["CT"], 2, "After the close: moves the overnight session"))
     if wd == 0:
         ev.append(_ev("11:00", "USDA Export Inspections", GRAINS, 1))
-    if wd == 1:
-        ev.append(_ev("16:30", "API weekly crude inventories (private)", PETROLEUM, 2, "After the close: sets the tone for Wednesday"))
     if wd == 2:
-        ev.append(_ev("10:30", "EIA Weekly Petroleum Status Report", PETROLEUM, 3,
-                      "Crude/gasoline/distillate stocks. Spikes of 1+ ATR in minutes are common: be flat or tighten up before."))
         ev.append(_ev("10:30", "EIA ethanol production", ["ZC"], 1))
     if wd == 3:
         ev.append(_ev("08:30", "USDA Weekly Export Sales", GRAINS + ["CT", "LE", "HE"], 2))
-        ev.append(_ev("08:30", "U.S. initial jobless claims", INDICES + ["GC"], 1))
-        ev.append(_ev("10:30", "EIA Natural Gas Storage Report", ["NG"], 3,
-                      "The NG event of the week: compare the build/draw with the consensus and the 5-year average."))
-    if wd == 4:
-        ev.append(_ev("13:00", "Baker Hughes rig count", ["CL", "NG"], 1))
-        ev.append(_ev("15:30", "CFTC Commitments of Traders", ALL, 1, "Positioning as of Tuesday: see the COT screen"))
-    # ---- monthly / scheduled macro
-    if d == _nth_weekday(d.year, d.month, 4, 1):
-        ev.append(_ev("08:30", "U.S. Employment Situation (payrolls)", INDICES + ["GC", "SI", "CL"], 3,
-                      "Usually the first Friday. Expect a fast, two-sided move at 8:30; liquidity is thin in the first minute.",
-                      estimated=True))
-    if d in FOMC_2026:
-        ev.append(_ev("14:00", "FOMC rate decision", INDICES + ["GC", "SI", "CL"], 3,
-                      "Press conference at 14:30. Volatility often reverses the first move."))
-        ev.append(_ev("14:30", "Fed Chair press conference", INDICES + ["GC"], 3))
-    if 10 <= d.day <= 15 and wd in (1, 2, 3) and d == _first_weekday_in(d, 10, (1, 2, 3)):
-        ev.append(_ev("08:30", "U.S. CPI", INDICES + ["GC", "SI"], 3, "Date estimated: confirm on bls.gov", estimated=True))
     if 8 <= d.day <= 12 and d == _first_weekday_in(d, 9, (1, 2, 3, 4)):
         ev.append(_ev("12:00", "USDA WASDE", GRAINS + ["CT", "SB", "LE", "HE"], 3,
                       "Monthly supply/demand balance. Date estimated: confirm on usda.gov", estimated=True))
@@ -127,8 +112,6 @@ def events_for(d: date) -> list[dict]:
         if d.month in (3, 6, 9, 12):
             ev.append(_ev("09:30", "Quarterly index futures & options expiration", INDICES, 2,
                           "Settlement flows at the open; volume rolls to the next contract the week before."))
-    if wd == 0 and d.day <= 7 and d.month in (1, 4, 7, 10):
-        ev.append(_ev("10:00", "ISM Manufacturing PMI", INDICES + ["HG", "CL"], 2, "Date estimated", estimated=True))
     return sorted(ev, key=lambda e: e["time"] or "00")  # all-day notices first
 
 

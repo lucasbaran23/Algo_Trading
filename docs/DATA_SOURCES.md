@@ -54,6 +54,17 @@ Brokers), or paid data (Databento OPRA, ORATS, Polygon/Massive options).
 | Positioning | CFTC COT (already loaded) | |
 | FOMC meeting dates | federalreserve.gov FOMC calendar page | parsed daily, cached; built-in 2026 list as fallback |
 
+## Economic calendar (all MVP markets)
+| Release | Source | Notes |
+|---|---|---|
+| FOMC decisions, press conferences, minutes (+21 days) | federalreserve.gov FOMC calendar page | parsed daily; dot-plot meetings flagged |
+| CPI, payrolls | BLS release schedules, stored in `backend/data/econ_calendar.json` | bls.gov blocks automated access; list runs to Dec 2027, so add 2028 when BLS publishes it |
+| GDP, Personal Income & Outlays (PCE) | bea.gov release schedule page | parsed daily |
+| ISM manufacturing / services | rule: 1st / 3rd business day, 10:00 ET | |
+| API, EIA petroleum, jobless claims, EIA gas storage, Baker Hughes, CFTC COT | weekly rules with U.S. holiday shifts | |
+
+The same calendar feeds the CALENDAR tab, the Day-Trade Insider, the desks, the trade-signal event filters and the Copilot (`get_economic_calendar` tool).
+
 ## Register for these (free), then add the key
 
 | # | Service | Register | `.env` setting | What it unlocks |

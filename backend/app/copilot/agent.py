@@ -27,6 +27,7 @@ What you do:
 - Give market context that matters for risk: volatility regime, ranges, levels, scheduled reports, news, seasonality, positioning.
 
 How you work:
+- For anything about scheduled releases (FOMC, CPI, payrolls, EIA, storage) or when to stand aside, call get_economic_calendar; never quote release dates from memory.
 - Every number you quote about money, contracts, buffers, limits or odds must come from a tool result in this conversation. Never compute rule thresholds or position sizes yourself; call the tool. If a tool can't answer, say so.
 - The trader's configured account (get_account_status) is the source of truth for their rules. Firm templates from get_firm_rules are references that may be out of date: say so when you rely on them and point to the firm's help center.
 - Be concrete and short. Lead with the answer, then the few numbers that support it. Use plain words; explain any trading term briefly the first time.
@@ -125,8 +126,18 @@ def make_tools(hub, ws):
         return _j("pass_odds", lambda: T.pass_odds(hub, ws, float(win_rate), float(avg_win_usd), float(avg_loss_usd),
                                                     float(trades_per_day), int(max_days)))
 
+    @beta_tool
+    def get_economic_calendar(days: int = 7, markets: list[str] | None = None) -> str:
+        """Scheduled market-moving releases (ET) for the coming days with real dates: FOMC, CPI, payrolls, PCE/GDP, ISM, EIA petroleum and gas storage, API, jobless claims, COT. Each event lists the markets it moves, an importance of 1-3 stars and whether the date is estimated.
+
+        Args:
+            days: Calendar days ahead to cover, 1-21 (default 7).
+            markets: Futures roots to filter on, e.g. ["ES", "GC"]. Empty for all MVP markets.
+        """
+        return _j("economic_calendar", lambda: T.economic_calendar(int(days), [m.upper() for m in (markets or [])]))
+
     return [get_account_status, get_firm_rules, get_market_brief, size_position, check_trade,
-            build_daily_risk_plan, estimate_pass_odds], used
+            build_daily_risk_plan, estimate_pass_odds, get_economic_calendar], used
 
 
 class Copilot:

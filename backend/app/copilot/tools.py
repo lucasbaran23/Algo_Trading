@@ -195,3 +195,14 @@ def pass_odds(hub, ws, win_rate: float, avg_win: float, avg_loss: float, trades_
             "median_days_to_pass": int(np.median(days_to_pass)) if days_to_pass else None,
             "expectancy_per_trade_usd": round(ev, 2), "inputs": {"win_rate": win_rate, "avg_win": avg_win, "avg_loss": avg_loss,
                                                                  "trades_per_day": trades_per_day}}
+
+
+def economic_calendar(days: int = 7, markets: list[str] | None = None) -> dict:
+    """Upcoming scheduled releases (ET) for the MVP markets, with real dates where available."""
+    from datetime import date
+    from ..econ import calendar as econ
+    mk = set(markets or ["ES", "NQ", "YM", "GC", "CL", "NG"])
+    ev = econ.upcoming(date.today(), max(1, min(21, days)), mk)
+    return {"days": days, "markets": sorted(mk), "sources": econ.status(),
+            "events": [{k: e[k] for k in ("date", "weekday", "time", "name", "stars", "estimated")} |
+                       {"markets": sorted(mk & set(e["markets"])) if e["markets"] != "ALL" else sorted(mk)} for e in ev]}

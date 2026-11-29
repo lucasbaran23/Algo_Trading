@@ -459,6 +459,7 @@ const VIEWS = {
       ["ALRT CL > 70 / ALRT NG SWING < -50", "Create a custom alert (field defaults to LAST)"],
       ["FLAT", "Flatten all paper positions"],
       ["DT / INSIDER, CL DT", "Day-Trade Insider: today's game plan, levels, volume profile, regime, catalysts, ranked playbook, risk plan"],
+      ["CAL / CALENDAR", "Economic calendar: FOMC (federalreserve.gov), CPI and payrolls (BLS schedule), PCE/GDP (bea.gov), ISM, EIA, API, storage, claims, COT with holiday shifts"],
       ["GOLD / GCD", "Gold Desk: Treasury real yields and breakevens, dollar, GC curve and implied carry, COT, GLD flow proxy, gold/silver, seasonality, FOMC dates from the Fed"],
       ["CRUDE / CLD", "Crude Oil Desk: EIA weekly petroleum vs the 5-year range, CL curve, crack spreads, Brent-WTI, EIA world balance, seasonality, API/EIA calendar"],
       ["GAS / NGD", "Nat Gas Desk (MVP market): contracts & roll, next-session expected range, weather (HDD), storage, seasonality by year/month/weekday/expiry"],
@@ -576,7 +577,7 @@ function renderAlerts() {
 async function runCommand(raw) {
   const parts = raw.trim().toUpperCase().split(/\s+/).filter(Boolean);
   if (!parts.length) return;
-  const views = { MON: "MON", COT: "COT", SD: "SD", "S&D": "SD", FCST: "FCST", SIG: "SIG", PROP: "PROP", ALRT: "ALRT", HELP: "HELP", BT: "BT", BACKTEST: "BT", NEWS: "NEWS", N: "NEWS", DT: "DT", INSIDER: "DT", IR: "IR", RESEARCH: "IR", TS: "TS", TRADES: "TS", SIGNALS: "TS", NGD: "NGD", GAS: "NGD", NATGAS: "NGD", OPT: "OPT", OPTIONS: "OPT", GEX: "OPT", GS: "GS", SCALP: "GS", GAMMA: "GS", LX: "LX", LEVELS: "LX", SIGMA: "LX", FADE: "LX", PLANS: "PLANS", ACCOUNT: "PLANS", BILLING: "PLANS", COP: "COP", COPILOT: "COP", AI: "COP", IDX: "IDX", INDEX: "IDX", DOW: "IDX", INDICES: "IDX", CLD: "CLD", CRUDE: "CLD", OIL: "CLD", WTI: "CLD", GCD: "GCD", GOLD: "GCD" };
+  const views = { MON: "MON", COT: "COT", SD: "SD", "S&D": "SD", FCST: "FCST", SIG: "SIG", PROP: "PROP", ALRT: "ALRT", HELP: "HELP", BT: "BT", BACKTEST: "BT", NEWS: "NEWS", N: "NEWS", DT: "DT", INSIDER: "DT", IR: "IR", RESEARCH: "IR", TS: "TS", TRADES: "TS", SIGNALS: "TS", NGD: "NGD", GAS: "NGD", NATGAS: "NGD", OPT: "OPT", OPTIONS: "OPT", GEX: "OPT", GS: "GS", SCALP: "GS", GAMMA: "GS", LX: "LX", LEVELS: "LX", SIGMA: "LX", FADE: "LX", PLANS: "PLANS", ACCOUNT: "PLANS", BILLING: "PLANS", COP: "COP", COPILOT: "COP", AI: "COP", IDX: "IDX", INDEX: "IDX", DOW: "IDX", INDICES: "IDX", CLD: "CLD", CRUDE: "CLD", OIL: "CLD", WTI: "CLD", GCD: "GCD", GOLD: "GCD", CAL: "CAL", CALENDAR: "CAL", ECO: "CAL" };
   const [a, b, c, d, e] = parts;
   if (a === "BUY" || a === "SELL") {
     const qty = parseInt(b, 10);

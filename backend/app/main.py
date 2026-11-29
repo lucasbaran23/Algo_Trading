@@ -714,6 +714,19 @@ def gold_desk():
     return _clean(gold.desk(hub.md))
 
 
+# ---------------------------------------------------------------------- economic calendar
+@app.get("/api/econ/calendar")
+def econ_calendar(days: int = 21, markets: str = "ES,NQ,YM,GC,CL,NG"):
+    """Scheduled releases with real dates (FOMC, CPI, payrolls, PCE/GDP, ISM, EIA, API, storage, claims, COT)."""
+    from datetime import date
+    from .econ import calendar as econ
+    mk = {m.strip().upper() for m in markets.split(",") if m.strip()}
+    ev = econ.upcoming(date.today(), max(1, min(60, days)), mk)
+    for e in ev:
+        e["markets"] = sorted(mk & set(e["markets"])) if e["markets"] != "ALL" else sorted(mk)
+    return {"events": ev, "sources": econ.status(), "markets": sorted(mk)}
+
+
 # ---------------------------------------------------------------------- prop copilot (premium)
 _COPILOT = None
 
