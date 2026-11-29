@@ -60,6 +60,7 @@ def parse_csv(text: str) -> pd.DataFrame:
     out = pd.DataFrame({k: pd.to_numeric(raw[k], errors="coerce").to_numpy() for k in ("open", "high", "low", "close", "volume")},
                        index=pd.DatetimeIndex(ts, name="ts"))
     out["res"] = 1
+    out["src"] = "DB"
     return out.dropna(subset=["close"]).sort_index()
 
 
@@ -85,8 +86,7 @@ def backfill(md, symbol: str = "NG", years: float = 2.0, max_usd: float | None =
     new = new[~new.index.duplicated(keep="last")]
     path = intraday._store_path(md, symbol)
     old = pd.read_csv(path, index_col="ts", parse_dates=["ts"]) if path.exists() else None
-    merged = pd.concat([new, old]) if old is not None else new          # Databento wins where both exist
-    merged = merged[~merged.index.duplicated(keep="first")].sort_index()
+    merged = intraday.merge_bars(old, new)                               # Databento wins where sources overlap
     path.parent.mkdir(parents=True, exist_ok=True)
     merged.to_csv(path, compression="gzip")
     intraday._CACHE.pop(symbol, None)
@@ -113,6 +113,54 @@ def auto_backfill(md, symbol: str = "NG") -> None:
             log.warning("Databento auto-backfill skipped: %s", res.get("reason"))
     except Exception as exc:  # noqa: BLE001
         log.warning("Databento auto-backfill failed: %s", exc)
+
+
+MVP = ("ES", "NQ", "YM", "GC", "CL", "NG")
+
+
+def append(md, symbol: str, max_usd: float | None = None) -> dict:
+    """Daily top-up: download only the 1-minute bars after the last Databento bar in the store."""
+    from . import intraday
+    path = intraday._store_path(md, symbol)
+    old = pd.read_csv(path, index_col="ts", parse_dates=["ts"]) if path.exists() else None
+    db = old[old.get("src") == "DB"] if old is not None and "src" in old else None
+    if db is None or db.empty:
+        return backfill(md, symbol, float(os.getenv("DATABENTO_YEARS", "2")), max_usd)
+    start = (db.index.max() - pd.Timedelta(minutes=1)).tz_localize("America/New_York").tz_convert("UTC")
+    end = datetime.now(timezone.utc).replace(second=0, microsecond=0) - timedelta(minutes=30)
+    if end - start.to_pydatetime() < timedelta(hours=1):
+        return {"ok": True, "bars": 0, "reason": "up to date"}
+    a, b = start.strftime("%Y-%m-%dT%H:%M"), end.strftime("%Y-%m-%dT%H:%M")
+    c = cost(symbol, a, b)
+    cap = float(os.getenv("DATABENTO_MAX_USD", "5")) if max_usd is None else max_usd
+    if c > cap:
+        return {"ok": False, "cost_usd": round(c, 4), "reason": f"cost ${c:.2f} above DATABENTO_MAX_USD"}
+    new = fetch(symbol, a, b)
+    merged = intraday.merge_bars(old, new)
+    merged.to_csv(path, compression="gzip")
+    intraday._CACHE.pop(symbol, None)
+    return {"ok": True, "bars": int(len(new)), "cost_usd": round(c, 4), "to": str(new.index[-1]) if len(new) else None}
+
+
+def daily_loop(md) -> None:
+    """Background job: on start-up and every evening (~18:30 ET) top up every market in DATABENTO_MARKETS."""
+    import time as _t
+    from zoneinfo import ZoneInfo
+    if not api_key() or not md.settings.live:
+        return
+    markets = [m.strip().upper() for m in os.getenv("DATABENTO_MARKETS", ",".join(MVP)).split(",") if m.strip()]
+    while True:
+        for m in markets:
+            try:
+                res = append(md, m)
+                log.warning("Databento update %s: %s", m, res)
+            except Exception as exc:  # noqa: BLE001
+                log.warning("Databento update %s failed: %s", m, exc)
+        now = datetime.now(ZoneInfo("America/New_York"))
+        nxt = now.replace(hour=18, minute=30, second=0, microsecond=0)
+        if nxt <= now:
+            nxt += timedelta(days=1)
+        _t.sleep(max(60, (nxt - now).total_seconds()))
 
 
 def status() -> dict:

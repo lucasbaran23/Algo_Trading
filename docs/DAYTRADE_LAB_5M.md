@@ -6,7 +6,7 @@ Gate (fixed in advance): training t >= 2.0, PF >= 1.15, >= 4 of 6 markets positi
 
 | Package | Configs | Grid breadth | Best training config | Train avg R (t, n) | Holdout avg R (t, n) | Markets + | Gate |
 |---|---|---|---|---|---|---|---|
-| RSI divergence at std-dev pivot / VWAP band | 12 | 0.0 | `{'pivot': 'daily', 'k': 1.0, 'tp': 'vwap'}` | -0.177 (-0.9, 58) | -0.527 (-3.69, 44) | 1/6 | fail |
+| RSI divergence at std-dev pivot / VWAP band | 12 | 0.0 | `{'pivot': 'vwap', 'k': 1.0, 'tp': 2.0}` | -0.084 (-0.57, 90) | -0.231 (-1.51, 72) | 2/6 | fail |
 | Multi-TF sigma spike + opposing volume -> MA | 24 | 0.17 | `None` | None (None, None) | None (None, None) | None/6 | fail |
 | Fibonacci pullback + moving-average confluence | 24 | 0.0 | `None` | None (None, None) | None (None, None) | None/6 | fail |
-| Micro false breakout + RSI(7) extreme | 24 | 0.12 | `{'level': 'hour', 'ob': 80, 'tp_r': 1.5, 'entry': 'market'}` | 0.005 (0.02, 41) | 0.019 (0.06, 21) | 3/6 | fail |
+| Micro false breakout + RSI(7) extreme | 24 | 0.12 | `{'level': 'hour', 'ob': 70, 'tp_r': 1.5, 'entry': 'market'}` | -0.018 (-0.13, 97) | 0.02 (0.13, 76) | 2/6 | fail |

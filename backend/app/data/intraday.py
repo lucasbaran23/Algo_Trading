@@ -163,6 +163,32 @@ def yahoo_chart(ticker: str, interval: str, p1: int | None = None, p2: int | Non
     return df[~df.index.duplicated(keep="last")]
 
 
+SOURCE_PRIORITY = {"DB": 3, "TV": 2, "YH": 1}      # Databento > TradingView export > Yahoo
+
+
+def merge_bars(old: pd.DataFrame | None, new: pd.DataFrame | None) -> pd.DataFrame:
+    """Merge two bar sets indexed by bar-close time: per timestamp keep the higher-priority source (column `src`),
+    and between equal sources the newer data. Rows without `src` count as Yahoo."""
+    frames = []
+    for order, f in ((0, old), (1, new)):
+        if f is None or not len(f):
+            continue
+        f = f.copy()
+        if "src" not in f.columns:
+            f["src"] = "YH"
+        f["src"] = f["src"].fillna("YH")
+        f["_ord"] = order
+        frames.append(f)
+    if not frames:
+        return pd.DataFrame(columns=["open", "high", "low", "close", "volume", "res", "src"])
+    allb = pd.concat(frames)
+    allb["_p"] = allb["src"].map(SOURCE_PRIORITY).fillna(1)
+    allb = allb.sort_values(["_p", "_ord"], ascending=[False, False], kind="stable")
+    out = allb[~allb.index.duplicated(keep="first")].drop(columns=["_p", "_ord"]).sort_index()
+    out.index.name = "ts"
+    return out
+
+
 def _store_path(md, sym: str) -> Path:
     return Path(md.settings.cache_dir) / "intraday" / f"{sym}_bars.csv.gz"
 
@@ -197,10 +223,11 @@ def live_history(md, sym: str, max_age_s: int = 600) -> pd.DataFrame:
         five = yahoo_chart(c.yahoo, "5m", now - 59 * 86400, now)
     except Exception:  # noqa: BLE001
         pass
-    frames = [f for f in (old, one) if f is not None and len(f)]
-    fine = pd.concat(frames) if frames else pd.DataFrame(columns=["open", "high", "low", "close", "volume", "res"])
-    fine = fine[~fine.index.duplicated(keep="last")]
+    if len(one):
+        one = one.assign(src="YH")
+    fine = merge_bars(old, one)                                  # stored Databento / TradingView bars are never overwritten
     if len(five):
+        five = five.assign(src="YH")
         fine_days = set((fine.index + pd.Timedelta(hours=6)).normalize()) if len(fine) else set()
         five_days = (five.index + pd.Timedelta(hours=6)).normalize()
         five = five[~five_days.isin(list(fine_days))]

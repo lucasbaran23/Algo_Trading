@@ -51,8 +51,9 @@ def _minutes(s: str) -> int:
 def load_5m(md, sym: str) -> tuple[pd.DataFrame, str]:
     from ..data import intraday
     df, src = intraday.bars(md, sym, sessions=2000)
+    res = pd.to_numeric(df.get("res", 1), errors="coerce").fillna(1)
     df = df[["open", "high", "low", "close", "volume"]].rename(columns={"open": "o", "high": "h", "low": "l", "close": "c", "volume": "v"})
-    # the store stamps bars at their close for Databento and at the start for Yahoo; normalise to 5-minute START stamps
+    df.index = df.index - pd.to_timedelta(res.to_numpy(), unit="min")     # store stamps bar CLOSE times: convert to bar starts
     g = df.resample("5min", label="left", closed="left").agg({"o": "first", "h": "max", "l": "min", "c": "last", "v": "sum"}).dropna()
     return g, src
 

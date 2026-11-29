@@ -269,7 +269,11 @@ async def lifespan(_app: FastAPI):
     if settings.live:
         import threading
         from .data import databento
-        threading.Thread(target=databento.auto_backfill, args=(hub.md, "NG"), name="databento-backfill", daemon=True).start()
+        threading.Thread(target=databento.daily_loop, args=(hub.md,), name="databento-daily", daemon=True).start()
+    if os.getenv("TV_IMPORT_DIR"):
+        import threading
+        from .data import tvimport
+        threading.Thread(target=tvimport.watch_loop, args=(hub.md,), name="tradingview-import", daemon=True).start()
     yield
     for t in hub.tasks:
         t.cancel()
@@ -765,6 +769,14 @@ def wizard_public():
     if pub is None:
         raise HTTPException(404, "WIZARD results are not published yet.")
     return pub
+
+
+@app.get("/api/data/coverage")
+def data_coverage():
+    """The market database per instrument: sessions, span, 1-minute share, sources (Databento / TradingView / Yahoo), gaps."""
+    from .data import tvimport
+    return {"markets": tvimport.coverage(hub.md), "tv_import_dir": os.getenv("TV_IMPORT_DIR") or None,
+            "databento": bool(os.getenv("DATABENTO_API_KEY"))}
 
 
 # ---------------------------------------------------------------------- strategy validation
