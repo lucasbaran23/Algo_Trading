@@ -26,13 +26,27 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 
 // ------------------------------------------------------------------ utils
 async function api(path, opts = {}) {
-  const r = await fetch(path, {
-    headers: { "Content-Type": "application/json" }, ...opts,
-    body: opts.body ? JSON.stringify(opts.body) : undefined,
-  });
+  // Slow upstream sources (first load of a desk can fetch hundreds of quotes) get 60 s before we give up.
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), opts.timeout || 60000);
+  let r;
+  try {
+    r = await fetch(path, {
+      headers: { "Content-Type": "application/json" }, ...opts, signal: ctl.signal,
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+    });
+  } catch (e) {
+    throw Object.assign(new Error(e.name === "AbortError" ? "The data source is taking too long to answer. Try again in a minute."
+      : "Can't reach the terminal server. Check that it is still running."), { kind: e.name === "AbortError" ? "timeout" : "network" });
+  } finally { clearTimeout(timer); }
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(data.detail?.message || data.detail || r.statusText), { data });
+  if (!r.ok) throw Object.assign(new Error(data.detail?.message || data.detail || r.statusText), { data, status: r.status });
   return data;
+}
+
+function errorState(e, what = "this screen") {
+  const locked = e.status === 401 || e.status === 402 || e.status === 403;
+  return `<div class="pad"><div class="notice ${locked ? "" : "danger"}" role="alert"><b>${locked ? "Not included in your plan" : `Couldn't load ${esc(what)}`}</b><br>${esc(e.message || String(e))}</div>
+    ${locked ? "" : '<button class="tbtn" data-retry="1" style="margin-top:8px">↻ RETRY</button>'}</div>`;
 }
 function decimals(sym) {
   const t = S.universe[sym]?.tick_size ?? 0.01;
@@ -484,16 +498,17 @@ const VIEWS = {
 async function renderView() {
   destroyCharts();
   document.querySelectorAll("#fkeys button").forEach((b) => b.classList.toggle("active", b.dataset.view === S.view));
-  document.body.classList.toggle("wide", ["BT", "DT", "IR", "TS", "NGD", "OPT", "GS", "LX", "PLANS", "COP", "IDX", "CLD", "GCD"].includes(S.view)); // these use the detail column too
-  const v = $("#view");
+  document.body.classList.toggle("wide", ["BT", "DT", "IR", "TS", "NGD", "OPT", "GS", "LX", "PLANS", "COP", "IDX", "CLD", "GCD", "CAL"].includes(S.view)); // these use the detail column too
+  const v = $("#view"), view = S.view;
   v.innerHTML = "";
   try {
-    await VIEWS[S.view](v);
+    await VIEWS[view](v);
   } catch (e) {
     console.error(e);
-    v.innerHTML = `<div class="pad notice danger">${esc(e.message)}</div>`;
+    if (S.view === view) v.innerHTML = errorState(e, $("#centerTitle")?.textContent?.split("·")[0]?.trim().toLowerCase() || "this screen");
   }
 }
+document.addEventListener("click", (ev) => { if (ev.target.closest("[data-retry]")) renderView(); });
 
 // ------------------------------------------------------------------ prop
 function meter(label, value, max, valText, invert = false) {

@@ -131,6 +131,7 @@ function cldCalendar() {
 }
 
 function cldRender() {
+  if (S.view !== "CLD") return;                 // the user moved on while this was loading
   const d = CLD.d, q = d.quote || {}, r = Object.fromEntries(d.report.rows.map((x) => [x.key, x]));
   const v = $("#view");
   v.innerHTML = `<div class="dt">

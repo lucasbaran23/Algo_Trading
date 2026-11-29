@@ -70,6 +70,7 @@ function gcdCalendar() {
 }
 
 function gcdRender() {
+  if (S.view !== "GCD") return;                 // the user moved on while this was loading
   const d = GCD.d, q = d.quote || {}, r = d.rates;
   $("#view").innerHTML = `<div class="dt">
     <div class="tiles">${tile("GC", `${fx(q.last, 1)} <small class="${cls(q.chg_pct)}">${signed(q.chg_pct, 2)}%</small>`)}

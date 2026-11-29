@@ -396,7 +396,14 @@ label.opt { display: flex; gap: 4px; align-items: center; color: var(--ink-2); c
   .ng-r1, .dt-r2b { grid-template-columns: 1fr; }
   .dt-head { grid-template-columns: 1fr; } .dt-badges { justify-content: flex-start; }
 }
+/* Cards never grow past their column: wide tables scroll inside the card instead of pushing the layout */
+.dt-row > *, .dt > *, .box { min-width: 0; }
+.box { overflow-x: auto; }
+.box > svg, .opt-svg { max-width: 100%; height: auto; }
 @media (max-width: 600px) {
+  .sec { flex-wrap: wrap; }
+  .tiles { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+  .tbl th, .tbl td { padding-left: 4px; padding-right: 4px; }
   .topbar { flex-wrap: wrap; padding: 8px 16px; }
   .cmd { order: 3; flex-basis: 100%; }
   .grid { padding: 6px 16px; }

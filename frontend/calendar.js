@@ -6,6 +6,7 @@ const CAL = { d: null, mk: new Set(["ES", "NQ", "YM", "GC", "CL", "NG"]), min: 1
 const CAL_MARKETS = ["ES", "NQ", "YM", "GC", "CL", "NG"];
 
 function calRender() {
+  if (S.view !== "CAL") return;                 // the user moved on while this was loading
   const d = CAL.d, s = d.sources;
   const ev = d.events.filter((e) => e.stars >= CAL.min && e.markets.some((m) => CAL.mk.has(m)));
   const days = {};
