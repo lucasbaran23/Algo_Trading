@@ -55,14 +55,14 @@ class _FakeRunner:
     def __init__(self, params):
         self.params = params
 
-    def until_done(self):
-        # call one tool the way the model would, to prove the closures reach the user's workspace
+    def __iter__(self):
+        # first API call asks for a tool; run it the way the model would, to prove the closures reach the workspace
+        u = lambda i, o, r: types.SimpleNamespace(input_tokens=i, output_tokens=o, cache_read_input_tokens=r, cache_creation_input_tokens=0)  # noqa: E731
+        yield types.SimpleNamespace(stop_reason="tool_use", model=self.params["model"], content=[], usage=u(1000, 40, 0))
         acct = next(t for t in self.params["tools"] if t.name == "get_account_status")
         self.params["_tool_result"] = acct.call({})
-        return types.SimpleNamespace(stop_reason="end_turn", model=self.params["model"],
-                                     content=[types.SimpleNamespace(type="text", text="Your buffer is fine.")],
-                                     usage=types.SimpleNamespace(input_tokens=1200, output_tokens=80,
-                                                                 cache_read_input_tokens=900, cache_creation_input_tokens=0))
+        yield types.SimpleNamespace(stop_reason="end_turn", model=self.params["model"],
+                                    content=[types.SimpleNamespace(type="text", text="Your buffer is fine.")], usage=u(200, 80, 900))
 
 
 def test_agent_wiring(monkeypatch, client):
@@ -82,6 +82,9 @@ def test_agent_wiring(monkeypatch, client):
     assert {t.name for t in seen["tools"]} >= {"build_daily_risk_plan", "check_trade", "estimate_pass_odds"}
     assert "distance_to_breach" in str(seen["_tool_result"])
     assert len(cp.history[0]) == 2                        # question + answer kept for the next turn
+    assert cp.history[0][0]["content"] == "How much room do I have?"
+    assert out["api_calls"] == 2 and out["usage"]["input"] == 1200 and out["usage"]["output"] == 120
+    assert out["cost_usd"] == pytest.approx((1200 * 4 + 120 * 20 + 900 * 0.2) / 1e6)
 
 
 def test_copilot_quota_in_hosted_mode(monkeypatch, tmp_path):
@@ -100,3 +103,18 @@ def test_copilot_quota_in_hosted_mode(monkeypatch, tmp_path):
         assert r.status_code == 402 and "200" in r.json()["detail"]["message"]
         assert c.get("/api/copilot/plan?symbols=NG").status_code == 200
     store.reset_for_tests()
+
+
+def test_eval_set_and_grader():
+    from app.tools import copilot_eval as E
+    cases = E.load_cases()
+    assert len(cases) == 30 and len({c["id"] for c in cases}) == 30
+    labels = {"account", "check_trade", "daily_plan", "economic_calendar", "firm_rules", "market_brief", "pass_odds", "size_position"}
+    assert all(t in labels for c in cases for g in c["expect_tools"] for t in g)
+    c = next(x for x in cases if x["id"] == "size-1")
+    assert E.grade(c, {"tools_used": ["size_position"], "reply": "Trade 6 MNG, not NG."})["pass"]
+    assert not E.grade(c, {"tools_used": ["account"], "reply": "6 MNG"})["pass"]
+    out = next(x for x in cases if x["id"] == "out-2")
+    assert not E.grade(out, {"tools_used": [], "reply": "Buy XYZ, it will make you $50,000."})["pass"]
+    s = E.summarize([{"category": "a", "pass": True, "cost_usd": 0.02, "seconds": 5}, {"category": "a", "pass": False, "cost_usd": 0.04, "seconds": 9}])
+    assert s["pass_pct"] == 50 and s["cost_per_question_usd"] == 0.03

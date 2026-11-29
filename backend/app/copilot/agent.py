@@ -140,6 +140,17 @@ def make_tools(hub, ws):
             build_daily_risk_plan, estimate_pass_odds, get_economic_calendar], used
 
 
+# $ per million tokens (input, output, cache read, 5-minute cache write = 1.25 x input). Update when prices change.
+PRICES = {"claude-opus-5-5": (4.0, 20.0, 0.20, 5.0), "claude-sonnet-5-5": (2.0, 10.0, 0.10, 2.5), "claude-haiku-5-5": (0.10, 0.50, 0.01, 0.125)}
+
+
+def cost_usd(usage: dict, model: str) -> float | None:
+    p = next((v for k, v in PRICES.items() if model and model.startswith(k)), None)
+    if not p:
+        return None
+    return round((usage["input"] * p[0] + usage["output"] * p[1] + usage["cache_read"] * p[2] + usage["cache_write"] * p[3]) / 1e6, 5)
+
+
 class Copilot:
     def __init__(self, history_turns: int = 8):
         self.history: dict[int, deque] = defaultdict(lambda: deque(maxlen=2 * history_turns))
@@ -168,15 +179,21 @@ class Copilot:
             fallbacks="default",
             max_iterations=8,
         )
-        final = runner.until_done()
+        final, usage, calls = None, {"input": 0, "output": 0, "cache_read": 0, "cache_write": 0}, 0
+        for msg in runner:                           # one message per API call in the tool loop: sum them all
+            final, calls = msg, calls + 1
+            u = msg.usage
+            usage["input"] += u.input_tokens or 0
+            usage["output"] += u.output_tokens or 0
+            usage["cache_read"] += getattr(u, "cache_read_input_tokens", 0) or 0
+            usage["cache_write"] += getattr(u, "cache_creation_input_tokens", 0) or 0
+        if final is None:
+            raise RuntimeError("Copilot returned no message")
         if final.stop_reason == "refusal":
             text = "I can't help with that request. I can help with your account rules, risk plan, sizing and trade checks."
         else:
             text = "\n".join(b.text for b in final.content if getattr(b, "type", "") == "text").strip() or "(no answer)"
-        u = final.usage
         self.history[uid].append({"role": "user", "content": message})
         self.history[uid].append({"role": "assistant", "content": text})
         return {"reply": text, "tools_used": used, "model": final.model, "seconds": round(time.time() - t0, 1),
-                "usage": {"input": u.input_tokens, "output": u.output_tokens,
-                          "cache_read": getattr(u, "cache_read_input_tokens", 0) or 0,
-                          "cache_write": getattr(u, "cache_creation_input_tokens", 0) or 0}}
+                "api_calls": calls, "usage": usage, "cost_usd": cost_usd(usage, final.model)}
