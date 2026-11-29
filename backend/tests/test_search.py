@@ -110,3 +110,35 @@ def test_event_study_rules_and_schedule():
     assert c["side"] == 1 and c["R"] > 0 and f["side"] == -1 and f["R"] < 0
     # the extra event slippage is charged: micro R is below the plain simulator's micro R
     assert c["R"] < (c["gross"] / 10 - 1.5) / (c["risk"] / 10)
+
+
+def test_timeframe_search_arrays_match_resimulation(monkeypatch):
+    from app.lab import fivemin as F, search_tf as T
+    rng = np.random.default_rng(12)
+    idx = pd.DatetimeIndex([d + pd.Timedelta(minutes=k) for d in pd.bdate_range("2026-03-02", periods=60) for k in range(0, 1440)])
+    px = 6000 * np.exp(np.cumsum(rng.normal(0, 0.0004, len(idx))))
+    o = np.r_[px[0], px[:-1]]
+    one = pd.DataFrame({"o": o, "h": np.maximum(o, px) + 0.25, "l": np.minimum(o, px) - 0.25, "c": px, "v": 50.0}, index=idx)
+
+    def load(md, sym, tf=5):
+        return one.resample(f"{tf}min", label="left", closed="left").agg({"o": "first", "h": "max", "l": "min", "c": "last", "v": "sum"}).dropna(), "SYNTH"
+
+    class _MD:
+        def __init__(self):
+            dd = one["c"].resample("1D").agg(["max", "min", "last"]).dropna()
+            dd = pd.concat([pd.DataFrame({"date": pd.bdate_range("2025-09-01", periods=130), "close": 6000.0, "high": 6040.0, "low": 5960.0}),
+                            pd.DataFrame({"date": dd.index, "close": dd["last"].to_numpy(), "high": dd["max"].to_numpy(), "low": dd["min"].to_numpy()})])
+            self.daily = {m: dd.reset_index(drop=True) for m in ("ES", "NQ")}
+    monkeypatch.setattr(F, "load_5m", load)
+    monkeypatch.setattr(T.CE, "fomc_days", lambda: set())
+    monkeypatch.setattr(T.EV, "MARKETS", ["ES"])
+    T._MD, T._BUILT = _MD(), {}
+    r = T.worker(("ES", 2))
+    bk = T.TFBook([r])
+    checked = 0
+    for k, v in enumerate(r["vars"]):
+        ro = bk.combine(v, 0)[0]
+        tr = T.trades_for(v, "2000", "2100")
+        assert np.allclose(np.sort(ro[np.isfinite(ro)]), np.sort([t["R"] for t in tr]), atol=1e-4), bk.name(v)
+        checked += len(tr)
+    assert checked > 0

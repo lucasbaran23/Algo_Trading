@@ -48,25 +48,26 @@ def _minutes(s: str) -> int:
     return int(h) * 60 + int(m)
 
 
-def load_flow(md, sym: str) -> pd.DataFrame | None:
+def load_flow(md, sym: str, tf: int = 5) -> pd.DataFrame | None:
     """Per-minute aggressor buy/sell volume from Databento trades (python -m app.tools.backfill ES --flow), if present."""
     p = Path(md.settings.cache_dir) / "intraday" / f"{sym}_flow.csv.gz"
     if not p.exists():
         return None
     f = pd.read_csv(p, index_col="ts", parse_dates=["ts"])
     f.index = f.index - pd.Timedelta(minutes=1)                       # close stamps -> bar starts
-    return f.resample("5min", label="left", closed="left")[["buy", "sell"]].sum()
+    return f.resample(f"{tf}min", label="left", closed="left")[["buy", "sell"]].sum()
 
 
-def load_5m(md, sym: str) -> tuple[pd.DataFrame, str]:
+def load_5m(md, sym: str, tf: int = 5) -> tuple[pd.DataFrame, str]:
+    """Bars of `tf` minutes (default 5) built from the 1-minute store, stamped at the bar start."""
     from ..data import intraday
     df, src = intraday.bars(md, sym, sessions=2000)
     res = pd.to_numeric(df.get("res", 1), errors="coerce").fillna(1)
     df = df[["open", "high", "low", "close", "volume"]].rename(columns={"open": "o", "high": "h", "low": "l", "close": "c", "volume": "v"})
     df.index = df.index - pd.to_timedelta(res.to_numpy(), unit="min")     # store stamps bar CLOSE times: convert to bar starts
-    g = df.resample("5min", label="left", closed="left").agg({"o": "first", "h": "max", "l": "min", "c": "last", "v": "sum"}).dropna()
+    g = df.resample(f"{tf}min", label="left", closed="left").agg({"o": "first", "h": "max", "l": "min", "c": "last", "v": "sum"}).dropna()
     try:
-        fl = load_flow(md, sym)
+        fl = load_flow(md, sym, tf)
     except Exception:  # noqa: BLE001
         fl = None
     if fl is not None and len(fl):
@@ -114,9 +115,10 @@ def indicators(g: pd.DataFrame) -> pd.DataFrame:
     return g
 
 
-def build(md, sym: str, lookback: int = 20) -> tuple[pd.DataFrame, list[Day5], str]:
-    """Daily sigma comes from the long daily history (md.daily), so no 5-minute sessions are spent on warm-up."""
-    g, src = load_5m(md, sym)
+def build(md, sym: str, lookback: int = 20, tf: int = 5) -> tuple[pd.DataFrame, list[Day5], str]:
+    """Daily sigma comes from the long daily history (md.daily), so no intraday sessions are spent on warm-up.
+    tf = bar size in minutes (the packages are chart-style: indicator periods and lookbacks are counted in bars)."""
+    g, src = load_5m(md, sym, tf) if tf != 5 else load_5m(md, sym)
     dly = md.daily[sym]
     dclose = pd.Series(dly["close"].to_numpy(float), index=pd.to_datetime(dly["date"]).dt.normalize())
     dret = np.log(dclose).diff()
@@ -133,7 +135,7 @@ def build(md, sym: str, lookback: int = 20) -> tuple[pd.DataFrame, list[Day5], s
     for d in sorted(set(dates[(mins >= a) & (mins < b) & (g.index.dayofweek < 5)])):
         m = (dates == d) & (mins >= a) & (mins < b)
         pos = pos_all[m]
-        if len(pos) < 0.9 * (b - a) / 5:
+        if len(pos) < 0.9 * (b - a) / tf:
             prev = None
             continue
         s = g.iloc[pos]
