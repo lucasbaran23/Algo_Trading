@@ -62,21 +62,19 @@ def _per_market(tr: list[dict]) -> dict:
     return out
 
 
-def study(cache_dir: Path) -> tuple[dict, dict, dict]:
-    data = E.load_all(cache_dir)
-    trades, state, cuts = production_trades(cache_dir, data)
-    cut = max(cuts.values())
-    days = sorted({d for v in data.values() for d in v["days"]})
+def build_public(name: str, trades: list[dict], days: list[str], cut: str, markets: list[str] = E.MARKETS) -> tuple[dict, dict]:
+    """Performance-only payload for a proprietary signal: holdout summary, per-market results and, per prop firm, the
+    pass/fail frontier with the risk level chosen on the 2025 selection period (objective: pass rate)."""
     is_days, ho_days = [d for d in days if BURN <= d < cut], [d for d in days if d >= cut]
     ho = [t for t in trades if t["date"] >= cut]
-    public = {"name": "CHAMELEON", "generated": date.today().isoformat(), "holdout_from": cut, "holdout_to": days[-1],
-              "markets": E.MARKETS, "summary": {**E.r_stats(ho), "trades_per_day": round(len(ho) / max(1, len(ho_days)), 2)},
+    public = {"name": name, "generated": date.today().isoformat(), "holdout_from": cut, "holdout_to": days[-1],
+              "markets": markets, "summary": {**E.r_stats(ho), "trades_per_day": round(len(ho) / max(1, len(ho_days)), 2)},
               "per_market": _per_market(ho), "firms": {}, "disclaimer": DISCLAIMER,
               "costs": "$4.50 per round turn per contract ($1.50 micro) plus 1 tick slippage per entry, stop and time exit"}
-    internal = {"cuts": cuts, "state": state, "is": E.r_stats([t for t in trades if t["date"] < cut]), "holdout": E.r_stats(ho), "firms": {}}
+    internal = {"is": E.r_stats([t for t in trades if BURN <= t["date"] < cut]), "holdout": E.r_stats(ho), "firms": {}}
     for firm, plan in P.FIRMS:
         r = P.firm_rules(firm, plan)
-        cap = r.max_contracts / len(E.MARKETS)
+        cap = r.max_contracts / len(markets)
         plain = lambda b: dict(base_pct=b, daily_stop=None, cushion=None, conf=False)  # noqa: E731
         is_rows = {b: CP.outcomes(trades, r, is_days, plain(b), cap) for b in RISK_LEVELS}
         # chosen on 2025 only. Objective = pass rate (ties: fewer fails): a failed evaluation costs a reset fee, about the
@@ -92,6 +90,16 @@ def study(cache_dir: Path) -> tuple[dict, dict, dict]:
                                    "recommended_risk_pct": rec, "recommended_risk_usd": round(rec / 100 * r.max_dd),
                                    "frontier": frontier, "metrics": met}
         internal["firms"][r.name] = {"is_frontier": {str(b): is_rows[b] for b in RISK_LEVELS}, "recommended": rec}
+    return public, internal
+
+
+def study(cache_dir: Path) -> tuple[dict, dict, dict]:
+    data = E.load_all(cache_dir)
+    trades, state, cuts = production_trades(cache_dir, data)
+    cut = max(cuts.values())
+    days = sorted({d for v in data.values() for d in v["days"]})
+    public, internal = build_public("CHAMELEON", trades, days, cut)
+    internal.update({"cuts": cuts, "state": state})
     # research record: the adaptive meta-selection that was tested and not adopted
     meta = []
     for hp in E.HP_GRID:
@@ -104,7 +112,7 @@ def study(cache_dir: Path) -> tuple[dict, dict, dict]:
 def internal_markdown(pub: dict, inn: dict) -> str:
     L = ["# CHAMELEON - internal research record (do not publish)", "",
          f"Generated {pub['generated']}. Holdout {pub['holdout_from']} to {pub['holdout_to']}.", "",
-         "## Production engine", "", "Per-asset first-hour breakout on compressed days (app.research.propsim.CONFIGS), no FOMC-day trades, "
+         "## Production engine", "", "First-hour breakout on compressed days, one parameter set for all six markets (app.research.propsim.CONFIGS), no FOMC-day trades, "
          "per-asset decay guard (walk-forward shrunk record > 0). Sizing = risk % of max drawdown chosen on 2025.", "",
          f"- 2025 (selection period): {inn['is']}", f"- Holdout: {inn['holdout']}", f"- Decay guard now: {inn['state']}", "",
          "## Prop results (holdout)", ""]

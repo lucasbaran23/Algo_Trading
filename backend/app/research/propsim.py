@@ -29,10 +29,8 @@ import pandas as pd
 from . import hourly as H
 
 ROOT = Path(__file__).resolve().parents[2]
-CONFIGS = {   # locked on in-sample data (see docs/PROP_BACKTEST.md, "How the configs were chosen")
-    "ES": dict(stop_frac=1.0, tp_mult=1.0, filt="narrow", nr=0.5), "NQ": dict(stop_frac=1.0, tp_mult=1.0, filt="narrow", nr=0.5),
-    "YM": dict(stop_frac=1.0, tp_mult=1.0, filt="narrow", nr=0.5), "GC": dict(stop_frac=1.0, tp_mult=2.0, filt="narrow", nr=0.7),
-    "CL": dict(stop_frac=1.0, tp_mult=2.0, filt="narrow", nr=0.7), "NG": dict(stop_frac=1.0, tp_mult=2.0, filt="narrow", nr=0.7),
+CONFIGS = {   # one parameter set for all six markets: chosen on training data, generalised best (docs/DAYTRADE_LAB.md)
+    m: dict(stop_frac=1.0, tp_mult=1.0, filt="narrow", nr=0.7) for m in ("ES", "NQ", "YM", "GC", "CL", "NG")
 }
 FIRMS = [("topstep", "50K"), ("apex", "50K"), ("takeprofittrader", "50K")]
 RISK_PCTS = (5, 10, 15, 20, 25)

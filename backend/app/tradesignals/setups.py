@@ -25,7 +25,9 @@ def _hm(s: str) -> int:
 
 
 def _plan(ctx, setup, name, style, timeframe, horizon, grade, side, entry_type, entry, stop, tp1=None, tp2=None,
-          expires_in=4 * 3600, reasons=(), group=None, r_mult=(1.0, 2.0)):
+          expires_in=4 * 3600, reasons=(), group=None, r_mult=(1.0, 2.0), stop_inside=False):
+    """stop_inside: a stop-entry whose protective stop sits between the current price and the entry (tight stop behind a
+    breakout level). Such an order stays live until it fills, its OCO sibling fills or it expires."""
     rnd = ctx["rnd"]
     entry, stop = rnd(entry), rnd(stop)
     risk = abs(entry - stop)
@@ -33,7 +35,7 @@ def _plan(ctx, setup, name, style, timeframe, horizon, grade, side, entry_type, 
         return None
     last = ctx["last"]
     # The plan must be live when issued: price between the stop and the entry, on the correct side.
-    if entry_type == "stop" and not ((entry - last) * side > 0 and (last - stop) * side > 0):
+    if entry_type == "stop" and not ((entry - last) * side > 0 and (stop_inside or (last - stop) * side > 0)):
         return None
     if entry_type == "limit" and not ((last - entry) * side > 0):
         return None
@@ -43,7 +45,7 @@ def _plan(ctx, setup, name, style, timeframe, horizon, grade, side, entry_type, 
         return None
     return {"setup": setup, "name": name, "style": style, "timeframe": timeframe, "horizon": horizon, "grade": grade,
             "side": side, "entry_type": entry_type, "entry": entry, "stop": stop, "tp1": tp1, "tp2": tp2,
-            "expires_in": expires_in, "reasons": list(reasons), "group": group}
+            "expires_in": expires_in, "reasons": list(reasons), "group": group, "invalidate_on_stop": not stop_inside}
 
 
 def detect(ctx: dict) -> list[dict]:
@@ -256,6 +258,25 @@ def detect(ctx: dict) -> list[dict]:
                                (f"Hypothetical out-of-sample backtest on {ctx['symbol']}: {hz['trades']} trades, win {hz['win_pct']}%, "
                                 f"profit factor {hz['pf']}" if hz.get("trades") else "Hypothetical out-of-sample backtest: see the CHAMELEON tab"),
                                f"Suggested risk per trade (% of your max drawdown): {sizing}" if sizing else "Size: see the CHAMELEON tab"])
+            if p:
+                out.append(p)
+
+    # 7b. WIZARD (proprietary): order levels and hypothetical backtest only
+    w = ctx.get("wizard")
+    if w and w["lo"] < last < w["hi"]:
+        hz = w.get("holdout") or {}
+        sizing = ", ".join(f"{f.split(' ')[0]} {v:g}%" for f, v in (w.get("sizing") or {}).items())
+        for side in (1, -1):
+            entry = w["hi"] if side > 0 else w["lo"]
+            stop = entry - side * w["stop_frac"] * w["range"]
+            tgt = entry + side * w["tp_r"] * abs(entry - stop)
+            p = _plan(ctx, "wizard", "WIZARD", "Proprietary", "Intraday", "Intraday", "P", side, "stop",
+                      entry, stop, tgt, tgt, expires_in=w["expires_in"], group=f"wizard-{ctx['symbol']}", stop_inside=True,
+                      reasons=[f"Proprietary WIZARD signal for {ctx['symbol']}: place both orders, one cancels the other",
+                               "Exit at the target, the stop, or the end of the session",
+                               (f"Hypothetical out-of-sample backtest on {ctx['symbol']}: {hz['trades']} trades, win {hz['win_pct']}%, "
+                                f"profit factor {hz['pf']}" if hz.get("trades") else "Hypothetical out-of-sample backtest: see the WIZARD tab"),
+                               f"Suggested risk per trade (% of your max drawdown): {sizing}" if sizing else "Size: see the WIZARD tab"])
             if p:
                 out.append(p)
 

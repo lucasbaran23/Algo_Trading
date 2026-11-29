@@ -1,7 +1,7 @@
 """THE WIZARD study: does a Markov regime model improve the intraday playbook?
 
     cd backend
-    python -m app.wizard.study        # writes data/wizard/report.json and docs/WIZARD.md (about 2 minutes)
+    python -m app.wizard.study        # writes data/wizard/report.json and docs/MARKOV_REGIME_RESEARCH.md (about 2 minutes)
 
 Same data, costs, fill model and holdout as CHAMELEON (hourly bars, holdout from the configs' split date).
 Variants compared on the holdout: CHAMELEON (flat), a-priori regime switching (fast and slow regimes), learned
@@ -90,14 +90,14 @@ def study(cache_dir: Path) -> dict:
 
 
 def markdown(rep: dict) -> str:
-    L = ["# THE WIZARD: Markov regime-switching research", "",
+    L = ["# Markov regime-switching research (tested, not adopted)", "",
          f"Generated {rep['generated']}. Same hourly data, costs, fill model and holdout (from {rep['holdout_from']}) as CHAMELEON. "
          "Re-run: `cd backend && python -m app.wizard.study`.", "",
          "## Verdict", "",
          "The hidden Markov model finds real, persistent regimes (slow model: ~0.97 probability of staying in a regime day to day), "
          "but **knowing the regime does not improve the intraday playbook out-of-sample**: which strategy works in which regime flips "
          "between 2025 and the holdout, momentum does not do better in trend regimes, and fading loses in every regime on hourly bars. "
-         "THE WIZARD is therefore not used for live signals. Revisit with 1-minute data (the fade playbook is the most penalised by "
+         "The Markov regime layer is therefore not used for live signals (the WIZARD product is the overnight-liquidity breakout from docs/DAYTRADE_LAB.md). Revisit with 1-minute data (the fade playbook is the most penalised by "
          "hourly fills).", "",
          "## Model", "",
          "- Observations per session: efficiency ratio (directional vs choppy), autocorrelation of hourly returns (continuation vs "
@@ -133,7 +133,7 @@ def main() -> None:
     out = ROOT / "data" / "wizard"
     out.mkdir(parents=True, exist_ok=True)
     (out / "report.json").write_text(H.dumps(rep))
-    (ROOT.parent / "docs" / "WIZARD.md").write_text(markdown(rep))
+    (ROOT.parent / "docs" / "MARKOV_REGIME_RESEARCH.md").write_text(markdown(rep))
     print(markdown(rep))
 
 

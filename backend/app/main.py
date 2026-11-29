@@ -288,7 +288,7 @@ async def auth_and_tiers(request: Request, call_next):
     return await call_next(request)
 
 
-PREMIUM_SETUPS = {"chameleon"}
+PREMIUM_SETUPS = {"chameleon", "wizard"}
 
 
 def _tier_of_uid(uid: int) -> str:
@@ -754,6 +754,16 @@ def chameleon_public():
     pub = core.load_public()
     if pub is None:
         raise HTTPException(404, "CHAMELEON results are not published yet.")
+    return pub
+
+
+@app.get("/api/wizard")
+def wizard_public():
+    """Performance-only view of the proprietary WIZARD signal, alone and combined with CHAMELEON."""
+    from .wizard import product
+    pub = product.load_public()
+    if pub is None:
+        raise HTTPException(404, "WIZARD results are not published yet.")
     return pub
 
 

@@ -107,10 +107,15 @@ class SignalManager:
                 ctx["chameleon"] = clive.state(hub.md, sym, now_et)
             except Exception:  # noqa: BLE001
                 ctx["chameleon"] = None
+            try:
+                from ..wizard import live as wlive
+                ctx["wizard"] = wlive.state(hub.md, sym, now_et)
+            except Exception:  # noqa: BLE001
+                ctx["wizard"] = None
             for plan in setups.detect(ctx):
-                key = (sym, plan["setup"], plan["side"] if plan["setup"] in ("orb", "chameleon") else 0)
+                key = (sym, plan["setup"], plan["side"] if plan["setup"] in ("orb", "chameleon", "wizard") else 0)
                 if any(s["symbol"] == sym and s["setup"] == plan["setup"] and s["status"] in OPEN and
-                       (plan["setup"] not in ("orb", "chameleon") or s["side"] == plan["side"]) for s in self.signals.values()):
+                       (plan["setup"] not in ("orb", "chameleon", "wizard") or s["side"] == plan["side"]) for s in self.signals.values()):
                     continue
                 if now - self._cooldown.get(key, 0) < 1800:
                     continue
@@ -243,7 +248,7 @@ class SignalManager:
         sig = {
             "id": uuid.uuid4().hex[:10], "symbol": sym, "name_full": c.name, **{k: plan[k] for k in (
                 "setup", "name", "style", "timeframe", "horizon", "grade", "side", "entry_type", "entry", "stop", "tp1",
-                "tp2", "reasons", "group")},
+                "tp2", "reasons", "group")}, "invalidate_on_stop": plan.get("invalidate_on_stop", True),
             "direction": "LONG" if side > 0 else "SHORT", "status": status, "outcome": None,
             "created": now, "expires": now + plan["expires_in"], "filled": now if status == "ACTIVE" else None,
             "fill": plan["entry"] if status == "ACTIVE" else None, "closed": None, "exit": None,
@@ -271,7 +276,7 @@ class SignalManager:
                 beyond_stop = (px - s["stop"]) * side <= 0
                 if s["entry_type"] == "stop":
                     trig = (px - s["entry"]) * side >= 0
-                    if beyond_stop:                          # moved away through the stop: setup failed, never filled
+                    if beyond_stop and s.get("invalidate_on_stop", True):   # moved away through the stop: setup failed
                         events.append(self._close(s, "CANCELLED", "INVALIDATED", None, now))
                         continue
                 else:
@@ -309,7 +314,7 @@ class SignalManager:
             r_exit = (exit_px - s["fill"]) * s["side"] / risk
             r_tp1 = (s["tp1"] - s["fill"]) * s["side"] / risk
             s["r"] = round(0.5 * r_tp1 + 0.5 * r_exit if s["tp1_hit"] else r_exit, 2)
-        self._cooldown[(s["symbol"], s["setup"], s["side"] if s["setup"] in ("orb", "chameleon") else 0)] = now
+        self._cooldown[(s["symbol"], s["setup"], s["side"] if s["setup"] in ("orb", "chameleon", "wizard") else 0)] = now
         return self._event("closed", s)
 
     def dismiss(self, sid: str) -> dict | None:

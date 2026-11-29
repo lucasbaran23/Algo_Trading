@@ -1,8 +1,14 @@
-/* CHAMELEON: proprietary intraday signal. This screen shows only what customers get: today's signals and the
-   hypothetical prop-firm backtest. The method is not disclosed. */
+/* CHAMELEON and WIZARD: proprietary intraday signals. These screens show only what customers get: today's signals and
+   the hypothetical prop-firm backtest. The methods are not disclosed. */
 "use strict";
 
-const CHM = { d: null, firm: null, sig: [] };
+const PRODUCTS = {
+  CHM: { key: "chameleon", name: "CHAMELEON", api: "/api/chameleon",
+         blurb: "The primary system, built to pass prop-firm evaluations." },
+  WIZ: { key: "wizard", name: "WIZARD", api: "/api/wizard",
+         blurb: "A second, independent system (low correlation with CHAMELEON). Strongest when run together with CHAMELEON; see the combined results below." },
+};
+const CHM = { d: null, firm: null, sig: [], view: "CHM", combo: false };
 
 function chmMonthly(m) {
   const e = Object.entries(m || {});
@@ -17,24 +23,27 @@ function chmMonthly(m) {
 }
 
 function chmRender() {
-  if (S.view !== "CHM") return;
-  const d = CHM.d, firms = Object.keys(d.firms);
+  if (S.view !== CHM.view) return;
+  const PR = PRODUCTS[CHM.view], combo = CHM.combo && CHM.d.with_chameleon;
+  const d = combo ? { ...CHM.d, ...CHM.d.with_chameleon } : CHM.d, firms = Object.keys(d.firms);
   CHM.firm = firms.includes(CHM.firm) ? CHM.firm : firms[0];
   const F = d.firms[CHM.firm], r = F.rules, m = F.metrics, rec = F.frontier.find((x) => x.risk_pct === F.recommended_risk_pct) || F.frontier[0];
-  const open = CHM.sig.filter((s) => s.setup === "chameleon" && (s.status === "PENDING" || s.status === "ACTIVE"));
+  const open = CHM.sig.filter((s) => s.setup === PR.key && (s.status === "PENDING" || s.status === "ACTIVE"));
   $("#view").innerHTML = `<div class="dt">
-    <div class="box"><div class="sec">CHAMELEON · PROPRIETARY INTRADAY SIGNAL <span class="muted">ES · NQ · YM · GC · CL · NG · flat every day</span></div>
-      <div class="muted">An adaptive, per-asset intraday system built for prop-firm evaluations. You get the orders (entry, stop, target, expiry) and a suggested size;
+    <div class="box"><div class="sec">${PR.name} · PROPRIETARY INTRADAY SIGNAL <span class="muted">ES · NQ · YM · GC · CL · NG · flat every day</span></div>
+      <div class="muted">${esc(PR.blurb)} You get the orders (entry, stop, target, expiry) and a suggested size;
         the method stays private. Figures are a hypothetical out-of-sample backtest from ${esc(d.holdout_from)} to ${esc(d.holdout_to)}, after ${esc(d.costs)}.</div>
-      <div class="tiles" style="margin-top:6px">${tile("Trades", d.summary.n)}${tile("Win rate", fx(d.summary.win_pct, 1) + "%")}${tile("Profit factor", fx(d.summary.pf, 2))}
-        ${tile("Avg trade", `${signed(d.summary.avg_r, 2)} R`, cls(d.summary.avg_r))}${tile("Signals / day", fx(d.summary.trades_per_day, 1))}</div></div>
-    <div class="box"><div class="sec">TODAY'S CHAMELEON SIGNALS <span class="muted">${open.length} open · also in TRADE SIGNALS</span></div>
+      <div class="tiles" style="margin-top:6px">${tile("Trades", CHM.d.summary.n)}${tile("Win rate", fx(CHM.d.summary.win_pct, 1) + "%")}${tile("Profit factor", fx(CHM.d.summary.pf, 2))}
+        ${tile("Avg trade", `${signed(CHM.d.summary.avg_r, 2)} R`, cls(CHM.d.summary.avg_r))}${tile("Signals / day", fx(CHM.d.summary.trades_per_day, 1))}</div></div>
+    <div class="box"><div class="sec">TODAY'S ${PR.name} SIGNALS <span class="muted">${open.length} open · also in TRADE SIGNALS</span></div>
       ${open.length ? `<table class="tbl"><thead><tr><th>MARKET</th><th>SIDE</th><th>ORDER</th><th>ENTRY</th><th>STOP</th><th>TARGET</th><th>STATUS</th><th>EXPIRES</th></tr></thead><tbody>
         ${open.map((s) => `<tr><td class="sym">${s.symbol}</td><td class="${s.side > 0 ? "up" : "down"}">${s.direction}</td><td>${s.entry_type.toUpperCase()}</td>
           <td>${px(s.symbol, s.entry)}</td><td>${px(s.symbol, s.stop)}</td><td>${px(s.symbol, s.tp1)}</td><td>${s.status}</td>
           <td>${new Date(s.expires * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</td></tr>`).join("")}</tbody></table>`
-        : '<div class="muted">No CHAMELEON orders right now. Signals appear during the regular session on qualifying days; many days have none, by design.</div>'}</div>
-    <div class="box"><div class="sec">PROP-FIRM BACKTEST <span class="muted">a new evaluation started on every holdout day, 60 trading days each</span></div>
+        : '<div class="muted">No orders right now. Signals appear during the regular session on qualifying days; many days have none, by design.</div>'}</div>
+    <div class="box"><div class="sec">PROP-FIRM BACKTEST${combo ? " · RUN WITH CHAMELEON" : ""} <span class="muted">a new evaluation started on every holdout day, 60 trading days each</span></div>
+      ${CHM.d.with_chameleon ? `<div class="dt-tdrow" style="margin-bottom:4px"><button class="tbtn ${combo ? "" : "on"}" data-chmcombo="0">${PR.name} ALONE</button>
+        <button class="tbtn ${combo ? "on" : ""}" data-chmcombo="1">WITH CHAMELEON (daily correlation ${fx(CHM.d.with_chameleon.daily_correlation, 2)})</button></div>` : ""}
       <div class="dt-tdrow">${firms.map((k) => `<button class="tbtn ${k === CHM.firm ? "on" : ""}" data-chmfirm="${esc(k)}">${esc(k)}</button>`).join("")}</div>
       <div class="muted" style="margin:4px 0">Target ${money(r.profit_target)} · max drawdown ${money(r.max_drawdown)} (${esc(r.drawdown)}) · daily loss limit ${r.daily_loss_limit ? money(r.daily_loss_limit) : "none"} · max ${r.max_contracts} contracts (firm rules as templates: confirm with your firm)</div>
       <div class="tiles">${tile("Recommended risk / trade", `${F.recommended_risk_pct}% (${money(F.recommended_risk_usd)})`)}${tile("Pass rate", fx(rec.pass_pct, 0) + "%", "up")}
@@ -55,18 +64,21 @@ function chmRender() {
   </div>`;
 }
 
-VIEWS.CHM = async function (v) {
-  setTitle("CHAMELEON · PROPRIETARY SIGNAL · PROP-FIRM BACKTEST");
+async function prodView(v, view) {
+  const PR = PRODUCTS[view];
+  setTitle(`${PR.name} · PROPRIETARY SIGNAL · PROP-FIRM BACKTEST`);
   tools("");
-  v.innerHTML = '<div class="pad muted">Loading CHAMELEON…</div>';
-  const [d, sig] = await Promise.all([api("/api/chameleon"), api("/api/tsignals?status=open").catch(() => [])]);
-  CHM.d = d;
-  CHM.sig = sig;
+  v.innerHTML = `<div class="pad muted">Loading ${PR.name}…</div>`;
+  const [d, sig] = await Promise.all([api(PR.api), api("/api/tsignals?status=open").catch(() => [])]);
+  Object.assign(CHM, { d, sig, view, combo: false });
   chmRender();
-};
+}
+VIEWS.CHM = (v) => prodView(v, "CHM");
+VIEWS.WIZ = (v) => prodView(v, "WIZ");
 
 document.addEventListener("click", (ev) => {
-  if (S.view !== "CHM") return;
-  const f = ev.target.closest("[data-chmfirm]");
+  if (S.view !== CHM.view) return;
+  const f = ev.target.closest("[data-chmfirm]"), c = ev.target.closest("[data-chmcombo]");
   if (f) { CHM.firm = f.dataset.chmfirm; chmRender(); }
+  if (c) { CHM.combo = c.dataset.chmcombo === "1"; chmRender(); }
 });
