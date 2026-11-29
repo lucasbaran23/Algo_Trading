@@ -714,6 +714,34 @@ def gold_desk():
     return _clean(gold.desk(hub.md))
 
 
+# ---------------------------------------------------------------------- researched strategy: prop-firm backtest
+@app.get("/api/research/prop")
+def research_prop():
+    """Saved prop-firm backtest of the researched ORB narrow-range strategy (python -m app.research.propsim)."""
+    import json
+    from .research import propsim
+    p = propsim.ROOT / "data" / "validation" / "prop_backtest.json"
+    if not p.exists():
+        raise HTTPException(404, "No prop backtest yet: run `cd backend && python -m app.research.propsim` or press RE-RUN.")
+    return json.loads(p.read_text())
+
+
+@app.post("/api/research/prop/run")
+def research_prop_run():
+    """Re-run the study on the latest hourly bars (about 10 seconds; needs internet for Yahoo)."""
+    import json
+    from .research import hourly, live, propsim
+    try:
+        st = propsim.study(hub.md.settings.cache_dir)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(503, f"Could not fetch hourly bars: {type(exc).__name__}: {str(exc)[:160]}") from exc
+    p = propsim.ROOT / "data" / "validation" / "prop_backtest.json"
+    p.write_text(hourly.dumps(st))
+    (propsim.ROOT.parent / "docs" / "PROP_BACKTEST.md").write_text(propsim.to_markdown(st))
+    live._STATS.clear()
+    return json.loads(p.read_text())
+
+
 # ---------------------------------------------------------------------- strategy validation
 @app.get("/api/validation")
 def validation_report():

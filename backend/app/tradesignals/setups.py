@@ -240,7 +240,26 @@ def detect(ctx: dict) -> list[dict]:
                 if p:
                     out.append(p)
 
-    # 7. News catalyst: a fresh ★★★ headline whose direction agrees with the intraday tape
+    # 7. Researched: first-hour opening-range breakout on narrow-range days (validated out-of-sample, docs/PROP_BACKTEST.md)
+    o = ctx.get("orb_nr")
+    if o and o["qualifies"] and not o["already_broken"] and o["lo"] < last < o["hi"]:
+        st = (o.get("stats") or {}).get("oos") or {}
+        perf = (f"Backtest out-of-sample on {ctx['symbol']}: {st['n']} trades, win {st['win_pct']}%, profit factor {st['pf']}, "
+                f"avg ${st['avg']:,.0f}/contract after costs") if st.get("n") else "Validated out-of-sample across six futures markets"
+        for side in (1, -1):
+            entry = o["hi"] if side > 0 else o["lo"]
+            stop = entry - side * o["stop_frac"] * o["range"]
+            tgt = entry + side * o["tp_mult"] * o["range"]
+            p = _plan(ctx, "orb_nr", "ORB narrow-range (researched)", "Breakout", "1h", "Intraday", "B", side, "stop",
+                      entry, stop, tgt, tgt, expires_in=o["expires_in"], group=f"orb_nr-{ctx['symbol']}",
+                      reasons=[f"First session hour range {ctx['rnd'](o['lo'])}-{ctx['rnd'](o['hi'])} is narrower than {int(100 * (1 - o['pct']))}% of the last 20 days",
+                               f"Buy a break of the high / sell a break of the low (one-cancels-other); stop at the other side; "
+                               f"target {o['tp_mult']:g}x the range; otherwise flat at the session's last hour",
+                               perf, "Crabel (1990); Zarattini & Aziz (2023). Size: 10-15% of your drawdown allowance per trade"])
+            if p:
+                out.append(p)
+
+    # 8. News catalyst: a fresh ★★★ headline whose direction agrees with the intraday tape
     for it in ctx["news_items"]:
         side = {"LONG": 1, "SHORT": -1}.get(it["direction"], 0)
         if side and side * day >= 0:

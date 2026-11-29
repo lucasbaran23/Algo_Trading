@@ -15,7 +15,7 @@ PLANS = {
     "pro": {"name": "Pro", "price_month": 34, "tagline": "The day-trading workflow",
             "features": ["Everything in Free", "Index Desk: Dow 30 weights, scenarios, YM/ES/NQ divergence", "Day-Trade Insider for every market", "Trade signals with entry, stop, targets",
                          "Notifications (Discord, Telegram, webhook)", "25 custom price/indicator alerts", "Backtest lab: run, optimise, walk-forward, Monte Carlo",
-                         "Prop desk: rules monitor, risk sizing, paper trading", "Signal matrix and forecasts"]},
+                         "Prop desk: rules monitor, risk sizing, paper trading", "Prop backtest: researched ORB strategy vs Topstep / Apex / TPT rules", "Signal matrix and forecasts"]},
     "premium": {"name": "Premium", "price_month": 89, "tagline": "Edge research and the AI copilot",
                 "features": ["Everything in Pro", "Prop Copilot AI (200 questions / month)", "Options & gamma (GEX, walls, skew)",
                              "Gamma scalp lab", "Levels & σ-fade, vol-divergence strategies", "Intraday research and top-down analysis"]},
@@ -36,7 +36,7 @@ LIMITS = {
 FEATURE_PATHS: list[tuple[str, str]] = [
     ("/api/insider", "pro"), ("/api/tsignals", "pro"), ("/api/matrix", "pro"), ("/api/forecast", "pro"),
     ("/api/backtest", "pro"), ("/api/prop", "pro"), ("/api/orders", "pro"), ("/api/intraday/", "pro"),
-    ("/api/alerts/rules", "pro"), ("/api/indices", "pro"),
+    ("/api/alerts/rules", "pro"), ("/api/indices", "pro"), ("/api/research", "pro"),
     ("/api/options", "premium"), ("/api/backtest/gammascalp", "premium"), ("/api/backtest/gamma-regime", "premium"),
     ("/api/strategy", "premium"), ("/api/intraday/research", "premium"), ("/api/intraday/topdown", "premium"),
     ("/api/copilot", "premium"),
@@ -44,7 +44,7 @@ FEATURE_PATHS: list[tuple[str, str]] = [
 ]
 
 # Frontend views -> minimum tier (locks shown on the tabs)
-VIEW_TIERS = {"IDX": "pro", "DT": "pro", "TS": "pro", "SIG": "pro", "FCST": "pro", "PROP": "pro", "BT": "pro",
+VIEW_TIERS = {"IDX": "pro", "PB": "pro", "DT": "pro", "TS": "pro", "SIG": "pro", "FCST": "pro", "PROP": "pro", "BT": "pro",
               "OPT": "premium", "GS": "premium", "LX": "premium", "IR": "premium", "COP": "premium"}
 
 
