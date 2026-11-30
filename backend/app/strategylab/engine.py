@@ -32,7 +32,8 @@ _LOCK = threading.Lock()
 
 
 # ---------------------------------------------------------------------- fills
-def sim2(A, od: dict, i0: int, i_exp: int, i_end: int, tick: float, pv: float, fee: float, split: float, be: bool) -> dict | None:
+def sim2(A, od: dict, i0: int, i_exp: int, i_end: int, tick: float, pv: float, fee: float, split: float, be: bool,
+         slip_mult: float = 1.0) -> dict | None:
     O, H, L, C = A
     side, kind, px = od["side"], od["kind"], od["price"]
     stop0, tp1, tp2 = od["stop"], od["tp1"], od["tp2"]
@@ -65,7 +66,7 @@ def sim2(A, od: dict, i0: int, i_exp: int, i_end: int, tick: float, pv: float, f
 
     def close(price, why, j, share):
         nonlocal rem
-        slip = (0 if kind == "limit" else 1) + (1 if why in ("stop", "time") else 0)
+        slip = ((0 if kind == "limit" else 1) + (1 if why in ("stop", "time") else 0)) * slip_mult
         r = ((price - e) * side * pv - fee - slip * tick * pv) / (risk * pv)
         parts.append((share, r, why, j))
         rem -= share
@@ -188,11 +189,23 @@ def generate(mk: D.Market, name: str, tf: int, p: dict, f: dict, days: list[str]
     return out
 
 
-def simulate(mk: D.Market, orders, p: dict, upto=None) -> list[dict]:
+COSTS = {"micro": None, "mini": "mini", "slippage_only": "slip", "none": "none"}
+
+
+def simulate(mk: D.Market, orders, p: dict, upto=None, costs: str = "micro") -> list[dict]:
+    """costs: 'micro' (the contracts traded; NG full size), 'mini' (full-size contract fees per unit of exposure),
+    'slippage_only' (no commissions), 'none' (no commissions, no slippage: the market's raw result)."""
     m1 = mk.m1
     A = (m1["o"].to_numpy(float), m1["h"].to_numpy(float), m1["l"].to_numpy(float), m1["c"].to_numpy(float))
     ct = playbook.contract(mk.sym)
     tick, pv, fee = ct["tick"], ct["point_value"], ct["fee_rt"]
+    slip_mult = 1.0
+    if costs == "mini" and mk.sym not in playbook.FULL:
+        fee = 4.50 / 10                                           # a full contract's fee per micro-sized unit of exposure
+    elif costs == "slippage_only":
+        fee = 0.0
+    elif costs == "none":
+        fee, slip_mult = 0.0, 0.0
     by_day: dict = {}
     for day, od in orders:
         by_day.setdefault(day, []).append(od)
@@ -210,7 +223,7 @@ def simulate(mk: D.Market, orders, p: dict, upto=None) -> list[dict]:
                 i_end = min(i_end, int(idx.searchsorted(upto, side="right") - 1))
             if i0 > i_end:
                 continue
-            t = sim2(A, od, i0, i_exp, i_end, tick, pv, fee, p.get("split", 50), p.get("be_after_tp1", True))
+            t = sim2(A, od, i0, i_exp, i_end, tick, pv, fee, p.get("split", 50), p.get("be_after_tp1", True), slip_mult)
             if t:
                 res.append((od, t))
         if not res:
@@ -499,6 +512,8 @@ def run(md, sym: str, name: str, tf: int | None = None, params: dict | None = No
     mk = mk or D.market(md, sym)
     orders = generate(mk, name, tf, p, f)
     tr = simulate(mk, orders, p)
+    gross = simulate(mk, orders, p, costs="none")
+    slip_only = simulate(mk, orders, p, costs="slippage_only")
     days = list(mk.days.index[mk.days.index >= (mk.days.index[60] if len(mk.days) > 60 else mk.days.index[0])])
     cut = days[int(len(days) * (1 - HOLDOUT_SHARE))] if days else None
     a, b = [t for t in tr if t["date"] < cut], [t for t in tr if t["date"] >= cut]
@@ -518,6 +533,7 @@ def run(md, sym: str, name: str, tf: int | None = None, params: dict | None = No
             "contract": playbook.contract(sym), "data": {"source": mk.src, "from": days[0] if days else None, "to": days[-1] if days else None,
                                                          "sessions": len(days), "holdout_from": cut},
             "summary": full, "train": stats(a), "holdout": ho, "badge": badge(full, ho),
+            "costs": _cost_view(tr, gross, slip_only, playbook.contract(sym)),
             "by_year": breakdown(tr, lambda t: t["date"][:4]),
             "by_regime": breakdown(tr, lambda t: regime(mk.days.loc[t["date"]])),
             "by_trend": breakdown(tr, lambda t: {1: "with trend", -1: "against trend", 0: "no trend"}[int(t["feat"]["trend_align"])]),
@@ -528,6 +544,20 @@ def run(md, sym: str, name: str, tf: int | None = None, params: dict | None = No
             "notes": ["Hypothetical results from historical data; trading futures involves substantial risk of loss.",
                       "Every setting you try is another test: with many tries, some will look good by luck. Prefer settings "
                       "that also hold in the held-out (later) part and across regimes."]}
+
+
+def _cost_view(net: list[dict], gross: list[dict], slip: list[dict], ct: dict) -> dict:
+    """The same trades before costs, with slippage only, and with full costs (what the account really gets)."""
+    g, s_, n = stats(gross), stats(slip), stats(net)
+    risk_usd = float(np.mean([t["risk_pts"] * ct["point_value"] for t in net])) if net else None
+    per_r = round((g.get("avg_r") or 0) - (n.get("avg_r") or 0), 3) if n.get("n") else None
+    usd = lambda trs: float(np.mean([t["R"] * t["risk_pts"] * ct["point_value"] for t in trs])) if trs else 0.0
+    per_usd = usd(gross) - usd(net) if net and gross else None   # each trade's own dollars, per contract
+    return {"gross": {k: g.get(k) for k in ("avg_r", "t", "pf", "p_profit")}, "slippage_only": {k: s_.get(k) for k in ("avg_r", "pf")},
+            "net": {k: n.get(k) for k in ("avg_r", "t", "pf", "p_profit")}, "cost_per_trade_r": per_r,
+            "avg_risk_usd": round(risk_usd, 2) if risk_usd else None,
+            "cost_per_trade_usd": round(per_usd, 2) if per_usd is not None else None,
+            "assumed": f"{ct['name']}: ${ct['fee_rt']:.2f} fees per round turn + 1 tick slippage on market/stop entries and on stop/time exits"}
 
 
 def _ml_keep(tr: list[dict], min_prob: float) -> list[bool]:

@@ -96,3 +96,13 @@ def test_lab_api_requires_real_data_and_validates():
         r = c.post("/api/lab/backtest", json={"market": "ES", "strategy": "orb"})
         assert r.status_code in (409, 200)                         # simulated data mode: the lab refuses fake history
         assert c.post("/api/lab/backtest", json={"market": "ES", "strategy": "nope"}).status_code == 400
+
+
+def test_cost_modes_order_and_breakdown():
+    mk = _market()
+    p, f = TP.clean_params("orb", {}), TP.clean_filters({})
+    orders = E.generate(mk, "orb", 5, p, f)
+    r = {c: E.stats(E.simulate(mk, orders, p, costs=c))["avg_r"] for c in ("none", "slippage_only", "mini", "micro")}
+    assert r["none"] > r["slippage_only"] > r["mini"] > r["micro"]           # each cost layer lowers the average trade
+    out = E.run(None, "ES", "orb", 5, {}, {}, mk=mk, with_today=False)["costs"]
+    assert out["cost_per_trade_r"] > 0 and out["gross"]["avg_r"] > out["net"]["avg_r"] and "MES" in out["assumed"]

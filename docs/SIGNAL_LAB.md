@@ -25,6 +25,9 @@ weekdays, and an ML probability threshold.
 - **Fills** on 1-minute bars: limit orders fill only through the price by a tick; a stop or target beyond a bar's open
   fills at the open / target; inside the entry bar the stop is assumed hit if it lies in that bar (worst case).
 - **Costs**: $1.50 per micro round turn ($4.50 NG full size) plus 1 tick on market/stop entries and stop/time exits.
+  Every backtest also shows the same trades **before costs**, with slippage only, and after all costs, plus the
+  average cost per trade in R and in dollars per contract (each trade's own dollars). Costs are a fixed dollar amount,
+  so they weigh most when the stop is small: about 0.15-0.2R on a $20-35 micro stop, under 0.02R on a $175 MNQ stop.
 - **Probabilities**: P(TP1 before the stop), P(TP2), P(profit), each with a 95% Wilson range, for the whole history and
   for **days like today** (same volatility regime, daily trend and release status).
 - **Verdict**: "none" if the average trade loses after costs in the full sample or in the later 30% (held out), "weak"
@@ -48,3 +51,8 @@ weekdays, and an ML probability threshold.
 47 of the 48 template/market pairs lose after micro costs in the full sample or the held-out part; the NQ 15-minute
 opening-range breakout is "weak" (+0.038R per trade, t 1.6, positive later too). This matches the earlier research
 (docs/MARKET_STRATEGIES.md, docs/ML_STUDY.md). The lab is for exploring and sizing honestly, not a promise of profit.
+
+Before costs, 16 of the 48 pairs are positive (average -0.03R per trade vs -0.13R after micro costs). The best:
+GC false breakout +0.080R (t 1.9) that turns into -0.070R after costs, NQ 15-minute ORB +0.056R (t 2.3; +0.038R after
+costs), YM / NQ / ES false breakout +0.04-0.05R. None reaches t >= 3 even before costs, and costs cannot be avoided in
+real trading, so the before-costs view is for finding ideas that could survive with wider stops or limit entries.

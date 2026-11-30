@@ -66,6 +66,11 @@ function labResults() {
       <div class="tiles" style="margin-top:4px">${tile("Trades", s.n ?? 0)}${tile("P(TP1 first)", `${fx(s.p_tp1, 0)}% ${ci(s.p_tp1_ci)}`)}${tile("P(TP2)", s.p_tp2 == null ? "—" : `${fx(s.p_tp2, 0)}% ${ci(s.p_tp2_ci)}`)}
         ${tile("P(profit)", `${fx(s.p_profit, 0)}% ${ci(s.p_profit_ci)}`)}${tile("Avg trade", `${signed(s.avg_r, 3)} R`, cls(s.avg_r))}${tile("Profit factor", fx(s.pf, 2))}
         ${tile("t-stat", fx(s.t, 2))}${tile("Max drawdown", `${fx(s.max_dd_r, 1)} R`, "down")}${tile("Worst day", `${fx(s.worst_day_r, 1)} R`, "down")}${tile("Avg hold", `${s.avg_minutes ?? "—"} min`)}</div>
+      ${r.costs ? `<div class="sec" style="margin-top:4px">BEFORE vs AFTER COSTS <span class="muted">${esc(r.costs.assumed)}</span></div>
+      <div class="tiles">${tile("Before costs", `${signed(r.costs.gross.avg_r, 3)} R`, cls(r.costs.gross.avg_r))}${tile("…t / PF", `${fx(r.costs.gross.t, 2)} / ${fx(r.costs.gross.pf, 2)}`)}
+        ${tile("Slippage only", `${signed(r.costs.slippage_only.avg_r, 3)} R`, cls(r.costs.slippage_only.avg_r))}${tile("After all costs", `${signed(r.costs.net.avg_r, 3)} R`, cls(r.costs.net.avg_r))}
+        ${tile("Costs per trade", `${fx(r.costs.cost_per_trade_r, 3)} R (${money(r.costs.cost_per_trade_usd)})`, "down")}${tile("Avg risk / contract", money(r.costs.avg_risk_usd))}</div>
+      <div class="muted">Costs weigh less when the stop is wider (bigger risk per contract), with limit entries (no entry slippage) and with fewer trades.</div>` : ""}
       <div class="dt-row dt-r2b">
         <div><div class="sec">CUMULATIVE R</div>${labEquity(r.equity)}</div>
         <div><div class="sec">EARLIER vs LATER <span class="muted">later part from ${esc(r.data.holdout_from)} (not used to judge)</span></div><table class="tbl"><thead><tr><th></th><th>TRADES</th><th>P(TP1)</th><th>AVG R</th><th>PF</th></tr></thead><tbody>
