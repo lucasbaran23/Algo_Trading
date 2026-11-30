@@ -17,7 +17,7 @@ PLANS = {
                          "Notifications (Discord, Telegram, webhook)", "25 custom price/indicator alerts", "Backtest lab: run, optimise, walk-forward, Monte Carlo",
                          "Prop desk: rules monitor, risk sizing, paper trading", "Signal matrix and forecasts"]},
     "premium": {"name": "Premium", "price_month": 89, "tagline": "Edge research and the AI copilot",
-                "features": ["Everything in Pro", "CHAMELEON and WIZARD proprietary intraday signals with prop-firm backtests", "Prop Copilot AI (200 questions / month)", "Options & gamma (GEX, walls, skew)",
+                "features": ["Everything in Pro", "CHAMELEON adaptive market playbook and WIZARD prop-evaluation pass planner", "Prop Copilot AI (200 questions / month)", "Options & gamma (GEX, walls, skew)",
                              "Gamma scalp lab", "Levels & σ-fade, vol-divergence strategies", "Intraday research and top-down analysis"]},
     "ultimate": {"name": "Ultimate", "price_month": 229, "tagline": "Multi-account prop trading",
                  "features": ["Everything in Premium", "Prop Copilot fair-use (1,000 questions / month)",
@@ -36,7 +36,7 @@ LIMITS = {
 FEATURE_PATHS: list[tuple[str, str]] = [
     ("/api/insider", "pro"), ("/api/tsignals", "pro"), ("/api/matrix", "pro"), ("/api/forecast", "pro"),
     ("/api/backtest", "pro"), ("/api/prop", "pro"), ("/api/orders", "pro"), ("/api/intraday/", "pro"),
-    ("/api/alerts/rules", "pro"), ("/api/indices", "pro"), ("/api/chameleon", "premium"), ("/api/wizard", "premium"),
+    ("/api/alerts/rules", "pro"), ("/api/indices", "pro"), ("/api/chameleon", "premium"), ("/api/wizard", "premium"), ("/api/shadow", "premium"),
     ("/api/options", "premium"), ("/api/backtest/gammascalp", "premium"), ("/api/backtest/gamma-regime", "premium"),
     ("/api/strategy", "premium"), ("/api/intraday/research", "premium"), ("/api/intraday/topdown", "premium"),
     ("/api/copilot", "premium"),

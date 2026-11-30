@@ -108,8 +108,8 @@ def backfill(md, symbol: str = "NG", years: float = 2.0, max_usd: float | None =
              else end - timedelta(days=int(365 * years)))
     path = intraday._store_path(md, symbol) if md is not None else None
     have, holes = None, []
-    if path is not None and path.exists():
-        old = pd.read_csv(path, index_col="ts", parse_dates=["ts"])
+    if path is not None:
+        old = intraday.full_history(md, symbol)                       # what is stored anywhere (archive + local store)
         db = old[old["src"] == "DB"] if "src" in old else old.iloc[0:0]
         if len(db):
             utc = lambda x: pd.Timestamp(x).tz_localize("America/New_York").tz_convert("UTC").to_pydatetime()  # noqa: E731
@@ -152,8 +152,11 @@ def backfill(md, symbol: str = "NG", years: float = 2.0, max_usd: float | None =
             last = str(new.index[-1])
         log.warning("Databento %s chunk %s -> %s: %d bars saved", symbol, a, b, len(new))
     sess = (merged.index + pd.Timedelta(hours=6)).normalize().nunique()
+    arc = intraday.save_archive(md, symbol)                           # the years go to the repository archive...
+    intraday.trim(merged).to_csv(path, compression="gzip")            # ...and the live store keeps recent sessions only
+    intraday._CACHE.pop(symbol, None)
     return {"ok": True, "bars": int(n_bars), "from": first, "to": last, "cost_usd": round(total, 4), "chunks": len(chunks),
-            "sessions_in_store": int(sess)}
+            "sessions_in_store": int(sess), "archive_bars": arc.get("bars")}
 
 
 def auto_backfill(md, symbol: str = "NG") -> None:
@@ -260,6 +263,11 @@ def daily_loop(md) -> None:
                 log.warning("Databento update %s: %s", m, res)
             except Exception as exc:  # noqa: BLE001
                 log.warning("Databento update %s failed: %s", m, exc)
+        try:                                                          # forward shadow record of the ES/NQ research lead
+            from ..lab import shadow
+            log.warning("Shadow test: %s", shadow.update(md))
+        except Exception as exc:  # noqa: BLE001
+            log.warning("Shadow test update failed: %s", exc)
         now = datetime.now(ZoneInfo("America/New_York"))
         nxt = now.replace(hour=18, minute=30, second=0, microsecond=0)
         if nxt <= now:

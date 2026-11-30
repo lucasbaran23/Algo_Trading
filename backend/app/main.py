@@ -750,25 +750,41 @@ def gold_desk():
     return _clean(gold.desk(hub.md))
 
 
-# ---------------------------------------------------------------------- CHAMELEON (proprietary, premium)
+# ---------------------------------------------------------------------- CHAMELEON / WIZARD (premium risk tools)
 @app.get("/api/chameleon")
-def chameleon_public():
-    """Performance-only view of the proprietary CHAMELEON signal: hypothetical holdout results per prop firm."""
-    from .chameleon import core
-    pub = core.load_public()
-    if pub is None:
-        raise HTTPException(404, "CHAMELEON results are not published yet.")
-    return pub
+def chameleon_playbook():
+    """CHAMELEON adaptive market playbook: per market the daily regime, volatility, noise-based stop guide, release lockouts
+    and contract sizing (micros; NG full size). Context and risk limits, not trade calls (see docs/MARKET_STRATEGIES.md)."""
+    from .risk import playbook
+    return _clean(playbook.playbook(hub.md))
+
+
+@app.get("/api/shadow")
+def shadow_record():
+    """Forward shadow test of the ES/NQ trend lead (research transparency; never a signal)."""
+    from .lab import shadow
+    return _clean(shadow.summary())
 
 
 @app.get("/api/wizard")
-def wizard_public():
-    """Performance-only view of the proprietary WIZARD signal, alone and combined with CHAMELEON."""
-    from .wizard import product
-    pub = product.load_public()
-    if pub is None:
-        raise HTTPException(404, "WIZARD results are not published yet.")
-    return pub
+def wizard_firms():
+    """WIZARD pass planner: the firm templates it can simulate."""
+    from .risk import passplan
+    return {"firms": passplan.firms(), "risk_pcts": list(passplan.RISK_PCTS),
+            "defaults": {"firm": "topstep", "plan": "50K", "win_rate": 50, "avg_win_r": 1.5, "trades_per_day": 2, "cost_r": 0.05, "days": 30}}
+
+
+@app.get("/api/wizard/plan")
+def wizard_plan(firm: str = "topstep", plan: str = "50K", win_rate: float = 50, avg_win_r: float = 1.5, trades_per_day: int = 2,
+                cost_r: float = 0.05, days: int = 30):
+    """Monte Carlo of the trader's statistics under the firm's evaluation rules: pass / fail per risk level and daily stop."""
+    from .risk import passplan
+    if not (1 <= win_rate <= 99 and 0.2 <= avg_win_r <= 10 and 1 <= trades_per_day <= 10 and 0 <= cost_r <= 1 and 5 <= days <= 120):
+        raise HTTPException(400, "Out of range: win rate 1-99 %, average win 0.2-10 R, 1-10 trades a day, costs 0-1 R, 5-120 days.")
+    try:
+        return _clean(passplan.plan(firm, plan, win_rate, avg_win_r, trades_per_day, cost_r, days))
+    except KeyError:
+        raise HTTPException(404, f"Unknown firm or plan: {firm} {plan}")
 
 
 @app.get("/api/data/coverage")

@@ -60,6 +60,16 @@ are now paused (section 5); the rules marked **(2026-11-29)** exist to stop that
   (`app.chameleon.core.product_status`). Otherwise the page stays up with a PAUSED banner and the corrected figures.
   Re-run the product studies after any simulator change.
 
+## 5b. Where the research ended (2026-11-30)
+About 50,000 rule variants (hourly, 1-30 minute charts, per market, scheduled releases) and an adaptive machine-learning
+model on 7.4 years of Databento 1-minute data found no rule that beats micro costs reliably (docs/EDGE_SEARCH*.md,
+docs/MARKET_STRATEGIES.md, docs/EVENT_STUDY.md, docs/ML_STUDY.md). CHAMELEON and WIZARD were therefore rebuilt as risk
+tools that use what the research did measure (daily regime, noise, release behaviour, sizing math). The best lead is
+logged forward in `app/lab/shadow.py`; it may only become a signal if its pre-registered verdict is CONFIRMED and it then
+passes this standard's gates.
+
 ## 6. Re-running
 `cd backend && python -m app.lab.study` (hourly lab), `python -m app.lab.study5` (5-minute lab; needs 250+ sessions of 1-minute
-history), `python -m app.chameleon.core`, `python -m app.wizard.product`.
+history), `python -m app.lab.search5`, `python -m app.lab.search_tf`, `python -m app.lab.search_mkt`, `python -m app.lab.events`,
+`python -m app.lab.ml`, `python -m app.lab.shadow` (forward log), and for the retired signals `python -m app.chameleon.core`,
+`python -m app.wizard.product`.

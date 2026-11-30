@@ -148,3 +148,21 @@ def test_databento_backfill_fills_a_hole_inside_the_stored_range(monkeypatch, tm
     have.to_csv(p, compression="gzip")
     out = databento.backfill(_MD(), "GC", 0, dry_run=True, start_date="2019-07-07")
     assert out["chunks"] >= 1 and "2023-07-0" <= out["to"] <= "2024-07-09"
+
+
+def test_store_is_trimmed_and_research_reads_archive_plus_store(monkeypatch, tmp_path):
+    import dataclasses
+    from app.data import intraday
+
+    class _MD:
+        settings = dataclasses.replace(Settings(), cache_dir=tmp_path)
+    idx = pd.date_range("2025-01-02 18:01", periods=900 * 4, freq="6h")
+    arc = pd.DataFrame({"open": 1.0, "high": 1.0, "low": 1.0, "close": 1.0, "volume": 1.0, "res": 1, "src": "DB"}, index=pd.DatetimeIndex(idx, name="ts"))
+    intraday.ARCHIVE_DIR.mkdir(parents=True, exist_ok=True)
+    arc.to_csv(intraday.archive_path("ES"), compression="gzip")
+    assert intraday.seed_from_archive(_MD(), "ES")
+    store = pd.read_csv(intraday._store_path(_MD(), "ES"), index_col="ts", parse_dates=["ts"])
+    sess = (store.index + pd.Timedelta(hours=6)).normalize().nunique()
+    assert sess <= intraday.STORE_SESSIONS                                  # the live store stays small
+    full = intraday.full_history(_MD(), "ES")
+    assert len(full) == len(arc) and full.index[0] == arc.index[0]          # research still sees every year

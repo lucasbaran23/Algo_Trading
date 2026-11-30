@@ -100,16 +100,16 @@ def test_chameleon_setup_plan_hides_logic():
 def test_chameleon_endpoint_and_premium_gating(monkeypatch, tmp_path):
     from fastapi.testclient import TestClient
     from app.accounts import store
-    from app.chameleon import core
     from app.main import app, hub
-    pub = core.load_public()
     with TestClient(app) as c:                                   # AUTH_MODE off: local owner is ultimate
-        r = c.get("/api/chameleon")
-        if pub is not None:
-            j = r.json()
-            assert r.status_code == 200 and j["firms"] and j["disclaimer"].startswith("HYPOTHETICAL")
-            blob = str(j).lower()
-            assert not any(w in blob for w in ("stop_frac", "tp_mult", "'nr'", "orb", "breakout", "config"))   # performance only
+        r = c.get("/api/chameleon")                              # the adaptive market playbook (risk tool, no trade calls)
+        j = r.json()
+        assert r.status_code == 200 and set(j["cards"]) == {"ES", "NQ", "YM", "GC", "CL", "NG"} and j["research"]
+        assert j["cards"]["ES"]["contract"]["name"] == "MES" and "regime" in j["cards"]["ES"]
+        w = c.get("/api/wizard/plan", params={"win_rate": 55, "avg_win_r": 1.5, "trades_per_day": 2})
+        assert w.status_code == 200 and w.json()["edge"] == "positive" and w.json()["recommended"]["risk_pct"] > 0
+        assert c.get("/api/wizard/plan", params={"win_rate": 150}).status_code == 400
+        assert c.get("/api/wizard").json()["firms"]
     # hosted mode: a Pro user can neither read CHAMELEON nor see its signals
     monkeypatch.setenv("AUTH_MODE", "on")
     monkeypatch.setenv("DATABASE_PATH", str(tmp_path / "app.db"))

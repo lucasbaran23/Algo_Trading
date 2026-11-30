@@ -1,87 +1,168 @@
-/* CHAMELEON and WIZARD: proprietary intraday signals. These screens show only what customers get: today's signals and
-   the hypothetical prop-firm backtest. The methods are not disclosed. */
+/* CHAMELEON (adaptive market playbook) and WIZARD (prop-evaluation pass planner): risk tools built on the research.
+   The research found no rule that beats micro costs reliably, so these screens give context, limits and sizing,
+   never trade calls. */
 "use strict";
 
-const PRODUCTS = {
-  CHM: { key: "chameleon", name: "CHAMELEON", api: "/api/chameleon",
-         blurb: "The primary system, built to pass prop-firm evaluations." },
-  WIZ: { key: "wizard", name: "WIZARD", api: "/api/wizard",
-         blurb: "A second, independent system (low correlation with CHAMELEON). Strongest when run together with CHAMELEON; see the combined results below." },
-};
-const CHM = { d: null, firm: null, sig: [], view: "CHM", combo: false };
+const CHM = { d: null, sym: "ES", acct: { dd: 2000, pct: 10, stop: null } };
+const WIZ = { firms: null, inp: null, res: null, busy: false };
+const MKTS = ["ES", "NQ", "YM", "GC", "CL", "NG"];
+const regimeCls = (l) => (l === "Uptrend" ? "up" : l === "Downtrend" ? "down" : "warn");
 
-function chmMonthly(m) {
-  const e = Object.entries(m || {});
-  if (!e.length) return "";
-  const W = 640, H = 150, bw = (W - 40) / e.length, mx = Math.max(...e.map(([, v]) => Math.abs(v)), 1), y0 = H / 2;
-  return `<svg viewBox="0 0 ${W} ${H}" class="opt-svg" role="img" aria-label="Monthly hypothetical P&L">
-    <line x1="36" x2="${W}" y1="${y0}" y2="${y0}" style="stroke:var(--line)"/>
-    ${e.map(([k, v], i) => { const h = (Math.abs(v) / mx) * (H / 2 - 18);
-      return `<rect x="${36 + i * bw + 2}" y="${v >= 0 ? y0 - h : y0}" width="${Math.max(2, bw - 4)}" height="${h}" rx="2" style="fill:var(--${v >= 0 ? "up" : "down"})"><title>${k}: ${money(v)}</title></rect>
-        <text x="${36 + i * bw + bw / 2}" y="${H - 2}" font-size="9" text-anchor="middle" style="fill:var(--muted)">${k.slice(2)}</text>`; }).join("")}
-    <text x="2" y="14" font-size="9" style="fill:var(--muted)">${money(mx)}</text></svg>`;
+function chmCard(c) {
+  const rg = c.regime || {}, nz = c.noise || {}, ct = c.contract || {};
+  const stop = CHM.acct.stop ?? (c.suggested_min_stop ? Number(c.suggested_min_stop.toPrecision(3)) : null);
+  const budget = CHM.acct.dd * CHM.acct.pct / 100;
+  const perC = stop ? stop * ct.point_value : null;
+  const n = perC ? Math.floor(budget / perC) : null;
+  return `
+    <div class="box"><div class="sec">${esc(c.symbol)} · ${esc(rg.label || "—")} <span class="muted">${esc(rg.vol_state || "")} · trades as ${esc(ct.name || "")}</span></div>
+      <div class="muted" style="margin-bottom:4px">Bias: <b class="${regimeCls(rg.label)}">${esc(rg.bias || "—")}</b></div>
+      <div class="tiles">${tile("Daily regime", esc(rg.label || "—"), regimeCls(rg.label))}
+        ${tile("vs 20-day avg", `${signed(rg.dist_ma20_sigma, 2)} σ`, cls(rg.dist_ma20_sigma))}${tile("20-day slope", `${signed(rg.slope20_pct, 2)}%`, cls(rg.slope20_pct))}
+        ${tile("Daily RSI(14)", fx(rg.rsi14, 0))}${tile("Volatility (1y pct)", `${fx(100 * (rg.vol_pct ?? NaN), 0)}%`, rg.vol_pct >= 0.8 ? "warn" : "")}
+        ${tile("Avg daily range", `${fx(rg.atr20, 2)} pts`)}${tile("…per contract", money(c.atr20_usd_per_contract))}</div>
+      <div class="dt-row dt-r2b">
+        <div><div class="sec">MOVING AVERAGES</div><table class="tbl"><thead><tr><th>AVG</th><th>LEVEL</th><th>PRICE IS</th></tr></thead><tbody>
+          ${["20", "50", "200"].map((k) => `<tr><td class="sym">${k}-day</td><td>${px(c.symbol, rg.ma?.[k])}</td>
+            <td class="${rg.above?.[k] ? "up" : rg.above?.[k] === false ? "down" : ""}">${rg.above?.[k] == null ? "—" : rg.above[k] ? "above" : "below"}</td></tr>`).join("")}</tbody></table></div>
+        <div><div class="sec">NORMAL NOISE <span class="muted">last ${nz.sessions ?? "—"} sessions, points</span></div><table class="tbl"><thead><tr><th>WINDOW</th><th>TYPICAL</th><th>BIG (80%)</th></tr></thead><tbody>
+          ${[5, 15, 30].map((w) => `<tr><td class="sym">${w} min</td><td>${fx(nz[`m${w}_median`], 2)}</td><td>${fx(nz[`m${w}_p80`], 2)}</td></tr>`).join("")}</tbody></table>
+          <div class="muted">A stop inside the big 15-minute swing (${fx(c.suggested_min_stop, 2)} pts) is mostly noise.</div></div></div>
+      <div class="sec" style="margin-top:6px">SIZE IN ${esc(ct.name || "")} <span class="muted">${"$" + fx(ct.point_value, ct.point_value < 10 ? 2 : 0)} per point · ~${"$" + fx(ct.fee_rt, 2)} fees per round turn</span></div>
+      <div class="form" style="margin-bottom:4px">
+        <label>Max drawdown ($)<input type="number" data-chm="dd" value="${CHM.acct.dd}" min="100" step="100"></label>
+        <label>Risk per trade (% of it)<input type="number" data-chm="pct" value="${CHM.acct.pct}" min="1" max="50" step="0.5"></label>
+        <label>Stop (points)<input type="number" data-chm="stop" value="${stop ?? ""}" min="0" step="any"></label></div>
+      <div class="tiles">${tile("Risk budget", money(budget))}${tile("Risk per contract", money(perC))}
+        ${tile("Contracts", n == null ? "—" : n, n === 0 ? "down" : "up")}${tile("Fees / risk", perC ? `${fx(100 * ct.fee_rt / perC, 1)}%` : "—")}</div>
+      ${n === 0 ? `<div class="notice">Even one ${esc(ct.name)} risks more than your budget at this stop: widen the budget, tighten the stop (if it stays outside the noise), or skip the trade.</div>` : ""}
+      <div class="sec" style="margin-top:6px">RELEASE LOCKOUTS <span class="muted">flat ${CHM.d.lockout_minutes.before} min before to ${CHM.d.lockout_minutes.after} min after</span></div>
+      ${(c.events || []).length ? `<table class="tbl"><thead><tr><th>DAY</th><th>TIME</th><th>RELEASE</th><th>FLAT</th><th>FIRST 5 MIN (×DAY RANGE)</th><th>DIRECTION HELD 1H</th></tr></thead><tbody>
+        ${c.events.map((e) => `<tr><td>${esc(e.day.slice(5))}</td><td>${esc(e.time)}</td><td class="sym">${esc(e.name)}${e.estimated ? " <span class='muted'>(est.)</span>" : ""}</td>
+          <td class="warn">${esc(e.lockout_from)}–${esc(e.lockout_to)}</td><td>${e.first5_move_x_range == null ? "—" : fx(e.first5_move_x_range, 2)}</td>
+          <td>${e.continued_60m_pct == null ? "—" : fx(e.continued_60m_pct, 0) + "%"}</td></tr>`).join("")}</tbody></table>`
+        : '<div class="muted">No top-tier release for this market today or tomorrow.</div>'}
+      <div class="sec" style="margin-top:6px">PLAYBOOK</div><ul class="muted" style="margin:2px 0 0 16px;padding:0">${(c.guidance || []).map((g) => `<li>${esc(g)}</li>`).join("")}</ul>
+    </div>`;
 }
 
 function chmRender() {
-  if (S.view !== CHM.view) return;
-  const PR = PRODUCTS[CHM.view], combo = CHM.combo && CHM.d.with_chameleon;
-  const d = combo ? { ...CHM.d, ...CHM.d.with_chameleon } : CHM.d, firms = Object.keys(d.firms);
-  CHM.firm = firms.includes(CHM.firm) ? CHM.firm : firms[0];
-  const F = d.firms[CHM.firm], r = F.rules, m = F.metrics, rec = F.frontier.find((x) => x.risk_pct === F.recommended_risk_pct) || F.frontier[0];
-  const open = CHM.sig.filter((s) => s.setup === PR.key && (s.status === "PENDING" || s.status === "ACTIVE"));
-  const st = CHM.d.status || { live: true }, paused = !st.live;
+  if (S.view !== "CHM" || !CHM.d) return;
+  const d = CHM.d, c = d.cards[CHM.sym];
   $("#view").innerHTML = `<div class="dt">
-    ${paused ? `<div class="box"><div class="notice" style="border-color:var(--down)"><b>${PR.name} SIGNALS PAUSED</b> · checked ${esc(st.checked || "")}<br>
-      ${esc(st.reason || "")}<br><span class="muted">No live orders are sent while paused. The figures below are the corrected hypothetical backtest, kept for transparency.</span></div></div>` : ""}
-    <div class="box"><div class="sec">${PR.name} · PROPRIETARY INTRADAY SIGNAL <span class="muted">ES · NQ · YM · GC · CL · NG · flat every day</span></div>
-      <div class="muted">${esc(PR.blurb)} You get the orders (entry, stop, target, expiry) and a suggested size;
-        the method stays private. Figures are a hypothetical out-of-sample backtest from ${esc(d.holdout_from)} to ${esc(d.holdout_to)}, after ${esc(d.costs)}.</div>
-      <div class="tiles" style="margin-top:6px">${tile("Trades", CHM.d.summary.n)}${tile("Win rate", fx(CHM.d.summary.win_pct, 1) + "%")}${tile("Profit factor", fx(CHM.d.summary.pf, 2))}
-        ${tile("Avg trade", `${signed(CHM.d.summary.avg_r, 2)} R`, cls(CHM.d.summary.avg_r))}${tile("Signals / day", fx(CHM.d.summary.trades_per_day, 1))}</div></div>
-    <div class="box"><div class="sec">TODAY'S ${PR.name} SIGNALS <span class="muted">${paused ? "paused" : `${open.length} open · also in TRADE SIGNALS`}</span></div>
-      ${paused ? '<div class="muted">Paused: no orders until the system passes revalidation.</div>' : open.length ? `<table class="tbl"><thead><tr><th>MARKET</th><th>SIDE</th><th>ORDER</th><th>ENTRY</th><th>STOP</th><th>TARGET</th><th>STATUS</th><th>EXPIRES</th></tr></thead><tbody>
-        ${open.map((s) => `<tr><td class="sym">${s.symbol}</td><td class="${s.side > 0 ? "up" : "down"}">${s.direction}</td><td>${s.entry_type.toUpperCase()}</td>
-          <td>${px(s.symbol, s.entry)}</td><td>${px(s.symbol, s.stop)}</td><td>${px(s.symbol, s.tp1)}</td><td>${s.status}</td>
-          <td>${new Date(s.expires * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</td></tr>`).join("")}</tbody></table>`
-        : '<div class="muted">No orders right now. Signals appear during the regular session on qualifying days; many days have none, by design.</div>'}</div>
-    <div class="box"><div class="sec">PROP-FIRM BACKTEST${combo ? " · RUN WITH CHAMELEON" : ""} <span class="muted">a new evaluation started on every holdout day, 60 trading days each</span></div>
-      ${CHM.d.with_chameleon ? `<div class="dt-tdrow" style="margin-bottom:4px"><button class="tbtn ${combo ? "" : "on"}" data-chmcombo="0">${PR.name} ALONE</button>
-        <button class="tbtn ${combo ? "on" : ""}" data-chmcombo="1">WITH CHAMELEON (daily correlation ${fx(CHM.d.with_chameleon.daily_correlation, 2)})</button></div>` : ""}
-      <div class="dt-tdrow">${firms.map((k) => `<button class="tbtn ${k === CHM.firm ? "on" : ""}" data-chmfirm="${esc(k)}">${esc(k)}</button>`).join("")}</div>
-      <div class="muted" style="margin:4px 0">Target ${money(r.profit_target)} · max drawdown ${money(r.max_drawdown)} (${esc(r.drawdown)}) · daily loss limit ${r.daily_loss_limit ? money(r.daily_loss_limit) : "none"} · max ${r.max_contracts} contracts (firm rules as templates: confirm with your firm)</div>
-      <div class="tiles">${tile(paused ? "Risk chosen on 2025 data" : "Recommended risk / trade", `${F.recommended_risk_pct}% (${money(F.recommended_risk_usd)})`)}${tile("Pass rate", fx(rec.pass_pct, 0) + "%", "up")}
-        ${tile("Fail rate", fx(rec.fail_pct, 0) + "%", "down")}${tile("Median days to pass", rec.median_days_to_pass ?? "—")}${tile("Net P&L", money(m.net_pnl), cls(m.net_pnl))}
-        ${tile("Max drawdown", money(m.max_drawdown), "down")}${tile("Worst day", money(m.worst_day), "down")}${tile("Worst month", money(m.worst_month), "down")}
-        ${tile("Profit factor", fx(m.profit_factor, 2))}${tile("Green days", fx(m.green_days_pct, 0) + "%")}</div>
-      <div class="dt-row dt-r2b">
-        <div><div class="sec">RISK PER TRADE VS OUTCOME</div><table class="tbl"><thead><tr><th>RISK / TRADE</th><th>PASS %</th><th>FAIL %</th><th>STILL OPEN %</th><th>DAYS TO PASS</th></tr></thead><tbody>
-          ${F.frontier.map((x) => `<tr class="${x.risk_pct === F.recommended_risk_pct ? "sel" : ""}"><td class="sym">${x.risk_pct}% (${money(x.risk_usd)})</td><td class="up">${fx(x.pass_pct, 0)}</td>
-            <td class="down">${fx(x.fail_pct, 0)}</td><td>${fx(x.open_pct, 0)}</td><td>${x.median_days_to_pass ?? "—"}</td></tr>`).join("")}</tbody></table>
-          <div class="muted">Recommended size was chosen on earlier data (2025) to maximise the pass rate; the table shows how the holdout behaved at every size.</div></div>
-        <div><div class="sec">MONTHLY P&amp;L AT THE RECOMMENDED SIZE</div>${chmMonthly(m.monthly)}</div></div></div>
-    <div class="box"><div class="sec">BY MARKET · 1 CONTRACT · HOLDOUT</div>
-      <table class="tbl"><thead><tr><th>MARKET</th><th>TRADES</th><th>NET (1 CONTRACT)</th><th>WIN %</th><th>PF</th></tr></thead><tbody>
-      ${Object.entries(d.per_market).map(([k, v]) => `<tr><td class="sym">${k}</td><td>${v.trades}</td><td class="${cls(v.net_1_contract)}">${money(v.net_1_contract)}</td><td>${fx(v.win_pct, 0)}</td><td>${fx(v.pf, 2)}</td></tr>`).join("")}</tbody></table></div>
-    <div class="box"><div class="notice" style="font-size:10.5px;line-height:1.45">${esc(d.disclaimer)}</div>
-      <div class="muted">Trading futures involves substantial risk of loss. Signals are not personalised advice. Past or simulated performance does not guarantee future results.</div></div>
+    <div class="box"><div class="sec">CHAMELEON · ADAPTIVE MARKET PLAYBOOK <span class="muted">rebuilt every day · ${esc(d.generated)}</span></div>
+      <div class="muted">Regime, noise, release lockouts and position size for each market. Not trade calls: our research found no rule that beats
+        micro costs reliably, so CHAMELEON keeps you on the right side of the measurable risks instead.</div>
+      <ul class="muted" style="margin:4px 0 0 16px;padding:0">${d.research.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></div>
+    <div class="box"><div class="sec">ALL MARKETS</div><table class="tbl"><thead><tr><th>MARKET</th><th>REGIME</th><th>VOLATILITY</th><th>MIN STOP</th><th>NEXT LOCKOUT</th></tr></thead><tbody>
+      ${MKTS.map((m) => { const x = d.cards[m] || {}, rg = x.regime || {}, e = (x.events || [])[0];
+        return `<tr class="${m === CHM.sym ? "sel" : ""}" data-chmsym="${m}" style="cursor:pointer"><td class="sym">${m}</td><td class="${regimeCls(rg.label)}">${esc(rg.label || "—")}</td>
+          <td>${esc(rg.vol_state || "—")}</td><td>${fx(x.suggested_min_stop, 2)}</td><td>${e ? `${esc(e.day.slice(5))} ${esc(e.lockout_from)}` : "—"}</td></tr>`; }).join("")}</tbody></table>
+      <div class="dt-tdrow" style="margin-top:4px">${MKTS.map((m) => `<button class="tbtn ${m === CHM.sym ? "on" : ""}" data-chmsym="${m}">${m}</button>`).join("")}</div></div>
+    ${c && !c.error ? chmCard(c) : `<div class="box muted">${esc(c?.error || "No data")}</div>`}
+    ${CHM.shadow ? `<div class="box"><div class="sec">RESEARCH SHADOW TEST · ES / NQ TREND LEAD <span class="muted">not a signal · forward record since ${esc(CHM.shadow.start)}</span></div>
+      <div class="muted">The best (not yet significant) result of the ML study, logged every day without being shown as a trade, so the market
+        decides whether it is real. ${esc(CHM.shadow.rule)}.</div>
+      <div class="tiles">${tile("Verdict", esc(CHM.shadow.verdict), CHM.shadow.verdict === "CONFIRMED" ? "up" : CHM.shadow.verdict === "REJECTED" ? "down" : "warn")}
+        ${tile("Days logged", CHM.shadow.days_logged)}${tile("Trades", CHM.shadow.trades)}${tile("Avg R", CHM.shadow.avg_r == null ? "—" : signed(CHM.shadow.avg_r, 3), cls(CHM.shadow.avg_r))}
+        ${tile("t", fx(CHM.shadow.t, 2))}</div></div>` : ""}
   </div>`;
 }
 
-async function prodView(v, view) {
-  const PR = PRODUCTS[view];
-  setTitle(`${PR.name} · PROPRIETARY SIGNAL · PROP-FIRM BACKTEST`);
+async function chmView(v) {
+  setTitle("CHAMELEON · ADAPTIVE MARKET PLAYBOOK");
   tools("");
-  v.innerHTML = `<div class="pad muted">Loading ${PR.name}…</div>`;
-  const [d, sig] = await Promise.all([api(PR.api), api("/api/tsignals?status=open").catch(() => [])]);
-  Object.assign(CHM, { d, sig, view, combo: false });
+  v.innerHTML = '<div class="pad muted">Loading the playbook…</div>';
+  [CHM.d, CHM.shadow] = await Promise.all([api("/api/chameleon"), api("/api/shadow").catch(() => null)]);
+  CHM.acct.stop = null;
   chmRender();
 }
-VIEWS.CHM = (v) => prodView(v, "CHM");
-VIEWS.WIZ = (v) => prodView(v, "WIZ");
+
+/* ---------------------------------------------------------------- WIZARD */
+function wizChart(rows, ref) {
+  const W = 640, H = 170, x0 = 34, bw = (W - x0 - 6) / rows.length;
+  const y = (v) => H - 18 - (v / 100) * (H - 30);
+  const line = (key, arr) => arr.map((r, i) => `${i ? "L" : "M"}${x0 + i * bw + bw / 2},${y(r[key])}`).join(" ");
+  return `<svg viewBox="0 0 ${W} ${H}" class="opt-svg" role="img" aria-label="Pass and fail rate by risk per trade">
+    ${[0, 25, 50, 75, 100].map((t) => `<line x1="${x0}" x2="${W}" y1="${y(t)}" y2="${y(t)}" style="stroke:var(--line)"/><text x="2" y="${y(t) + 3}" font-size="9" style="fill:var(--muted)">${t}%</text>`).join("")}
+    ${rows.map((r, i) => `<rect x="${x0 + i * bw + 3}" y="${y(r.pass_pct)}" width="${Math.max(2, bw / 2 - 4)}" height="${H - 18 - y(r.pass_pct)}" rx="2" style="fill:var(--up)"><title>${r.risk_pct}%: pass ${r.pass_pct}%</title></rect>
+      <rect x="${x0 + i * bw + bw / 2}" y="${y(r.fail_pct)}" width="${Math.max(2, bw / 2 - 4)}" height="${H - 18 - y(r.fail_pct)}" rx="2" style="fill:var(--down)"><title>${r.risk_pct}%: fail ${r.fail_pct}%</title></rect>
+      <text x="${x0 + i * bw + bw / 2}" y="${H - 4}" font-size="9" text-anchor="middle" style="fill:var(--muted)">${r.risk_pct}%</text>`).join("")}
+    <path d="${line("pass_pct", ref)}" fill="none" style="stroke:var(--warn);stroke-width:1.5;stroke-dasharray:4 3"/></svg>
+    <div class="muted">Green = pass, red = fail, dashed = pass rate with no edge (break-even win rate) at the same reward:risk.</div>`;
+}
+
+function wizRender() {
+  if (S.view !== "WIZ" || !WIZ.firms) return;
+  const i = WIZ.inp, r = WIZ.res, sel = `${i.firm}|${i.plan}`;
+  const best = r?.recommended, ds = best ? String(best.daily_stop_r ?? "None") : "None", rows = r ? r.grid[ds] : [];
+  $("#view").innerHTML = `<div class="dt">
+    <div class="box"><div class="sec">WIZARD · PASS PLANNER <span class="muted">Monte Carlo of your numbers under the firm's rules</span></div>
+      <div class="muted">Enter your own statistics (from your journal). WIZARD simulates thousands of evaluations at every risk level and daily stop and shows
+        how often you pass, fail or run out of days. Sizing cannot create an edge, but for a given edge it decides whether you pass before you fail.</div>
+      <div class="form" style="margin-top:6px">
+        <label>Firm / plan<select data-wiz="firmplan">${WIZ.firms.map((f) => `<option value="${esc(f.firm)}|${esc(f.plan)}" ${`${f.firm}|${f.plan}` === sel ? "selected" : ""}>${esc(f.name)}</option>`).join("")}</select></label>
+        <label>Win rate (%)<input type="number" data-wiz="win_rate" value="${i.win_rate}" min="1" max="99" step="1"></label>
+        <label>Average win (R)<input type="number" data-wiz="avg_win_r" value="${i.avg_win_r}" min="0.2" max="10" step="0.1"></label>
+        <label>Trades per day<input type="number" data-wiz="trades_per_day" value="${i.trades_per_day}" min="1" max="10" step="1"></label>
+        <label>Costs per trade (R)<input type="number" data-wiz="cost_r" value="${i.cost_r}" min="0" max="1" step="0.01"></label>
+        <label>Days you give it<input type="number" data-wiz="days" value="${i.days}" min="5" max="120" step="1"></label></div>
+      <div class="dt-tdrow" style="margin-top:6px"><button class="tbtn on" data-wizrun="1">${WIZ.busy ? "SIMULATING…" : "SIMULATE"}</button></div></div>
+    ${r ? `<div class="box"><div class="sec">RESULT · ${esc(r.rules.name)} <span class="muted">target ${money(r.rules.target)} · max drawdown ${money(r.rules.max_dd)} (${esc(r.rules.mode.replace("_", " "))})</span></div>
+      <div class="tiles">${tile("Expectancy / trade", `${signed(r.expectancy_r, 3)} R`, cls(r.expectancy_r))}${tile("Break-even win rate", `${fx(r.breakeven_win_rate, 1)}%`)}
+        ${tile("Edge", esc(r.edge), r.edge === "positive" ? "up" : r.edge === "negative" ? "down" : "warn")}
+        ${tile("Best risk / trade", `${best.risk_pct}% (${money(best.risk_usd)})`)}${tile("Daily stop", best.daily_stop_r ? `${best.daily_stop_r} R` : "none")}
+        ${tile("Pass", `${fx(best.pass_pct, 0)}%`, "up")}${tile("Fail", `${fx(best.fail_pct, 0)}%`, "down")}${tile("Days to pass", best.median_days_to_pass ?? "—")}</div>
+      ${r.notes.map((n) => `<div class="notice" style="margin-top:4px">${esc(n)}</div>`).join("")}
+      <div class="dt-row dt-r2b" style="margin-top:6px">
+        <div><div class="sec">PASS / FAIL BY RISK PER TRADE <span class="muted">daily stop: ${best.daily_stop_r ? best.daily_stop_r + " R" : "none"}</span></div>${wizChart(rows, r.no_edge_reference)}</div>
+        <div><div class="sec">EVERY SETTING <span class="muted">pass / fail %</span></div><table class="tbl"><thead><tr><th>RISK</th><th>NO STOP</th><th>2R STOP</th><th>3R STOP</th></tr></thead><tbody>
+          ${r.grid["None"].map((x, k) => `<tr><td class="sym">${x.risk_pct}% (${money(x.risk_usd)})</td>${["None", "2.0", "3.0"].map((g) => { const y = r.grid[g][k];
+            const on = y.risk_pct === best.risk_pct && g === ds; return `<td class="${on ? "sel" : ""}"><span class="up">${fx(y.pass_pct, 0)}</span> / <span class="down">${fx(y.fail_pct, 0)}</span></td>`; }).join("")}</tr>`).join("")}
+          </tbody></table></div></div></div>` : ""}
+  </div>`;
+}
+
+async function wizRun() {
+  const i = WIZ.inp;
+  WIZ.busy = true; wizRender();
+  try {
+    const q = new URLSearchParams({ firm: i.firm, plan: i.plan, win_rate: i.win_rate, avg_win_r: i.avg_win_r, trades_per_day: i.trades_per_day, cost_r: i.cost_r, days: i.days });
+    WIZ.res = await api(`/api/wizard/plan?${q}`);
+  } finally { WIZ.busy = false; wizRender(); }
+}
+
+async function wizView(v) {
+  setTitle("WIZARD · PROP-EVALUATION PASS PLANNER");
+  tools("");
+  v.innerHTML = '<div class="pad muted">Loading…</div>';
+  const d = await api("/api/wizard");
+  WIZ.firms = d.firms;
+  WIZ.inp = WIZ.inp || { ...d.defaults };
+  wizRender();
+  if (!WIZ.res) await wizRun();
+}
+
+VIEWS.CHM = (v) => chmView(v);
+VIEWS.WIZ = (v) => wizView(v);
 
 document.addEventListener("click", (ev) => {
-  if (S.view !== CHM.view) return;
-  const f = ev.target.closest("[data-chmfirm]"), c = ev.target.closest("[data-chmcombo]");
-  if (f) { CHM.firm = f.dataset.chmfirm; chmRender(); }
-  if (c) { CHM.combo = c.dataset.chmcombo === "1"; chmRender(); }
+  if (S.view === "CHM") {
+    const s = ev.target.closest("[data-chmsym]");
+    if (s) { CHM.sym = s.dataset.chmsym; CHM.acct.stop = null; chmRender(); }
+  }
+  if (S.view === "WIZ" && ev.target.closest("[data-wizrun]") && !WIZ.busy) wizRun();
+});
+document.addEventListener("change", (ev) => {
+  const c = ev.target.closest("[data-chm]");
+  if (c && S.view === "CHM") {
+    const v = parseFloat(c.value);
+    CHM.acct[c.dataset.chm] = Number.isFinite(v) && v > 0 ? v : (c.dataset.chm === "stop" ? null : CHM.acct[c.dataset.chm]);
+    chmRender();
+  }
+  const w = ev.target.closest("[data-wiz]");
+  if (w && S.view === "WIZ") {
+    if (w.dataset.wiz === "firmplan") { const [f, p] = w.value.split("|"); WIZ.inp.firm = f; WIZ.inp.plan = p; }
+    else WIZ.inp[w.dataset.wiz] = parseFloat(w.value);
+  }
 });

@@ -195,11 +195,11 @@ def _store_path(md, sym: str) -> Path:
 
 # Purchased history (Databento) is also kept in the repository so it survives cache resets and reaches every checkout
 # with a git pull. Private repository only: the data is licensed for your own use, not for redistribution.
-ARCHIVE_DIR = Path(__file__).resolve().parents[2] / "data" / "market"
+ARCHIVE_DIR = Path(os.getenv("MARKET_ARCHIVE_DIR", str(Path(__file__).resolve().parents[2] / "data" / "market")))
 
 
 def archive_path(sym: str) -> Path:
-    return ARCHIVE_DIR / f"{sym}_1m_db.csv.gz"
+    return Path(ARCHIVE_DIR) / f"{sym}_1m_db.csv.gz"
 
 
 def save_archive(md, sym: str) -> dict:
@@ -220,17 +220,48 @@ def save_archive(md, sym: str) -> dict:
     return {"ok": True, "bars": int(len(db)), "from": str(db.index[0]) if len(db) else None, "to": str(db.index[-1]) if len(db) else None}
 
 
-def seed_from_archive(md, sym: str) -> bool:
-    """Merge the repository archive into the local store when the store is missing bars the archive has."""
+STORE_SESSIONS = int(os.getenv("INTRADAY_STORE_SESSIONS", "400"))   # the live store keeps only recent sessions
+_ARC: dict = {}
+
+
+def trim(df: pd.DataFrame, sessions: int | None = None) -> pd.DataFrame:
+    """Keep the last `sessions` trading sessions (a session starts at 18:00 New York time the evening before)."""
+    if df is None or not len(df):
+        return df
+    s = (df.index + pd.Timedelta(hours=6)).normalize()
+    keep = sorted(s.unique())[-(sessions or STORE_SESSIONS):]
+    return df[s >= keep[0]]
+
+
+def read_archive(sym: str) -> pd.DataFrame | None:
     ap = archive_path(sym)
     if not ap.exists():
-        return False
+        return None
+    key = (sym, ap.stat().st_mtime)
+    if _ARC.get(sym, (None,))[0] != key:
+        _ARC[sym] = (key, pd.read_csv(ap, index_col="ts", parse_dates=["ts"]))
+    return _ARC[sym][1]
+
+
+def full_history(md, sym: str) -> pd.DataFrame:
+    """Archive (years, in the repository) + the live store (recent days), read-only: for research."""
     path = _store_path(md, sym)
-    arc = pd.read_csv(ap, index_col="ts", parse_dates=["ts"])
-    old = pd.read_csv(path, index_col="ts", parse_dates=["ts"]) if path.exists() else None
-    if old is not None and len(arc) and arc.index[0] >= old.index[0] and arc.index.isin(old.index).all():
+    store = pd.read_csv(path, index_col="ts", parse_dates=["ts"]) if path.exists() else None
+    return merge_bars(read_archive(sym), store)
+
+
+def seed_from_archive(md, sym: str) -> bool:
+    """Put the archive's most recent sessions into the local store when the store is missing them (the full archive
+    stays in the repository: research reads it through full_history())."""
+    arc = read_archive(sym)
+    if arc is None or not len(arc):
         return False
-    merged = merge_bars(old, arc)
+    arc = trim(arc)
+    path = _store_path(md, sym)
+    old = pd.read_csv(path, index_col="ts", parse_dates=["ts"]) if path.exists() else None
+    if old is not None and len(arc) and arc.index[0] >= old.index[0] - pd.Timedelta(days=4) and arc.index[-1] <= old.index[-1]:
+        return False
+    merged = trim(merge_bars(old, arc))
     path.parent.mkdir(parents=True, exist_ok=True)
     merged.to_csv(path, compression="gzip")
     _CACHE.pop(sym, None)
@@ -283,6 +314,7 @@ def live_history(md, sym: str, max_age_s: int = 600) -> pd.DataFrame:
     out = out[~out.index.duplicated(keep="first")]
     if out.empty:
         raise ValueError(f"no Yahoo intraday bars for {sym}")
+    out = trim(out)
     path.parent.mkdir(parents=True, exist_ok=True)
     out.to_csv(path, compression="gzip")
     return out
@@ -314,6 +346,8 @@ def bars(md, symbol: str, sessions: int | None = None) -> tuple[pd.DataFrame, st
     elif live:
         try:
             df = live_history(md, sym)
+            if sessions > STORE_SESSIONS:                  # research asks for years: the archive + the recent store
+                df = full_history(md, sym)
             src = LIVE_SRC
             if "src" in df and (df["src"] == "DB").mean() > 0.5:
                 src = "DATABENTO (+ Yahoo for the latest days)"
