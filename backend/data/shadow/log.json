@@ -1,0 +1,19 @@
+{
+ "start": "2026-12-01",
+ "leads": {
+  "ES": [
+   "ridge",
+   "pooled",
+   "close",
+   0.8
+  ],
+  "NQ": [
+   "ridge",
+   "per_market",
+   "close",
+   0.8
+  ]
+ },
+ "days": {},
+ "updated": "2026-11-29 21:06 ET"
+}
