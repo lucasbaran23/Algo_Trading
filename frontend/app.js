@@ -474,7 +474,7 @@ const VIEWS = {
       ["FLAT", "Flatten all paper positions"],
       ["DT / INSIDER, CL DT", "Day-Trade Insider: today's game plan, levels, volume profile, regime, catalysts, ranked playbook, risk plan"],
       ["CHM / CHAMELEON", "CHAMELEON (Premium): adaptive market playbook for ES NQ YM GC CL NG: daily regime, noise-based minimum stop, release lockouts and micro sizing"],
-      ["LAB / SIGNALLAB", "SIGNAL LAB (Premium): editable strategies (gap fill, opening-range breakout, false breakout, RSI divergence, σ-spike reversion, supply/demand zones, trend pullback, release breakout) backtested on real 1-minute history with today's setup, probabilities, ML and prop replay"],
+      ["LAB / SIGNALLAB", "SIGNAL LAB (Premium): editable strategies (gap fill, opening-range breakout, false breakout, RSI divergence, σ-spike reversion, supply/demand zones, trend pullback, release breakout) backtested on real 1-minute history with today's setup, probabilities, ML and prop replay, plus a portfolio of strategies chosen each year from earlier trades only"],
       ["WIZ / WIZARD", "WIZARD (Premium): prop-evaluation pass planner: Monte Carlo of your win rate and reward:risk under your firm's rules, best risk per trade and daily stop"],
       ["CAL / CALENDAR", "Economic calendar: FOMC (federalreserve.gov), CPI and payrolls (BLS schedule), PCE/GDP (bea.gov), ISM, EIA, API, storage, claims, COT with holiday shifts"],
       ["GOLD / GCD", "Gold Desk: Treasury real yields and breakevens, dollar, GC curve and implied carry, COT, GLD flow proxy, gold/silver, seasonality, FOMC dates from the Fed"],

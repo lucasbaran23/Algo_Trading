@@ -144,3 +144,47 @@ def test_optimiser_tries_runner_styles():
     assert o["combos_tested"] == 3 * 3 * 4                              # stop x TP1 x (one target, TP2 2R, trail 1R, to close)
     assert o["your_setting"] is not None and o["your_setting"]["params"]["runner"] == "target"
     assert {r["params"]["runner"] for r in o["table"]} <= {"target", "trail", "close"}
+
+
+def test_portfolio_picks_members_from_earlier_years_only(monkeypatch):
+    days = [d.strftime("%Y-%m-%d") for d in pd.bdate_range("2019-10-01", "2024-06-28")]
+    A = [{"d": d, "R": 0.2, "Rg": 0.3, "usd": 50.0, "t": d + " 10:00"} for d in days]                       # always positive
+    B = [{"d": d, "R": -0.1 if d < "2022-01-01" else 1.0, "Rg": 0.0, "usd": 50.0, "t": d + " 11:00"} for d in days]  # good from 2022
+    C = [{"d": d, "R": -0.2, "Rg": -0.1, "usd": 50.0, "t": d + " 12:00"} for d in days]                      # always negative
+    monkeypatch.setattr(E, "_TRADES", {("ES", "orb"): A, ("NQ", "orb"): B, ("GC", "gap_fill"): C})
+    monkeypatch.setattr(E, "_REGIME", {m: {d: "normal" for d in days} for m in ("ES", "NQ", "GC")})
+    monkeypatch.setattr(E, "basket", lambda md, refresh=False: {"status": "ready", "items": [], "done": 3, "total": 3, "built": 1.0})
+    r = E.portfolio(None, "wf_positive")
+    yr = {y["year"]: y for y in r["by_year"]}
+    assert yr["2021"]["members"] == 1 and yr["2022"]["members"] == 1      # B's good 2022 is not known in 2022
+    assert yr["2023"]["members"] == 2 and yr["2022"]["avg_r"] == pytest.approx(0.2)
+    assert {(m["market"], m["strategy"]) for m in r["current"]} == {("ES", "orb"), ("NQ", "orb")}
+    assert r["oos_from"] >= "2021-01-01" and r["summary"]["n"] == sum(y["n"] for y in r["by_year"])
+    assert r["corr"]["strategies"] >= 1 and [c["contracts"] for c in r["prop"]["contracts"]] == [1, 2, 3, 4, 5]
+    c = E.portfolio(None, "custom", ["GC:gap_fill"])
+    assert c["summary"]["avg_r"] == pytest.approx(-0.2) and c["badge"]["level"] == "none"
+    with pytest.raises(ValueError):
+        E.portfolio(None, "nope")
+
+
+def test_basket_retries_and_reports_a_market_that_fails_to_load(monkeypatch):
+    calls = {"n": 0}
+    mk = _market(days=70)
+
+    def flaky(md, sym):
+        if sym == "ES":
+            calls["n"] += 1
+            if calls["n"] == 1:
+                raise OSError("file is being rewritten")
+            return mk
+        raise OSError("no data")
+
+    monkeypatch.setattr(D, "market", flaky)
+    monkeypatch.setattr(D, "MARKETS", ["ES", "NQ"])
+    monkeypatch.setattr(E, "run", lambda md, sym, name, mk=None, keep=None: (_ for _ in ()).throw(ValueError("skip")))
+    monkeypatch.setattr(E, "_BASKET", {"status": "building", "items": [], "done": 0, "total": 2 * len(TP.TEMPLATES), "built": None})
+    E._build_basket(None, retries=2, pause=0)
+    items = E._BASKET["items"]
+    assert calls["n"] == 2                                                   # ES retried once, then loaded
+    assert all("market data failed to load" in i["error"] for i in items if i["market"] == "NQ")
+    assert len(items) == 2 * len(TP.TEMPLATES) and E._BASKET["status"] == "ready"

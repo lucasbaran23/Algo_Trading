@@ -3,7 +3,8 @@
    strategy's real trades and an exit optimiser that tunes on the earlier part only. Nothing here is typed-in data. */
 "use strict";
 
-const LAB = { schema: null, cfg: null, res: null, opt: null, gaps: null, busy: "", err: "" };
+const LAB = { schema: null, cfg: null, res: null, opt: null, gaps: null, busy: "", err: "",
+              pf: null, pfRule: "wf_positive", pfCustom: new Set(), pfBusy: false, pfErr: "", pfOpen: false };
 
 function labDefaults(name) {
   const t = LAB.schema.templates[name];
@@ -147,7 +148,62 @@ function labRender() {
         <button class="tbtn" data-labopt="1">${LAB.busy === "opt" ? "OPTIMISING… (about a minute)" : "OPTIMISE EXITS"}</button>
         <button class="tbtn" data-labreset="1">RESET TO DEFAULTS</button></div>
       ${LAB.err ? `<div class="notice" style="margin-top:4px">${esc(LAB.err)}</div>` : ""}</div>
-    ${labGaps()}${labResults()}</div>`;
+    ${labPortfolio()}${labGaps()}${labResults()}</div>`;
+}
+
+/* ---- portfolio of strategies: members chosen each year from earlier trades only ---- */
+function labPortfolio() {
+  const sc = LAB.schema, rules = sc.portfolio_rules || {}, r = LAB.pf;
+  const head = `<div class="sec">PORTFOLIO OF STRATEGIES <span class="muted">default settings · members chosen each year from earlier trades only</span></div>`;
+  if (!LAB.pfOpen) return `<div class="box">${head}<div class="muted">Combine the strategies as one portfolio instead of judging them one at a time.</div>
+    <div class="dt-tdrow" style="margin-top:6px"><button class="tbtn" data-pfopen="1">OPEN PORTFOLIO TEST</button></div></div>`;
+  const tpl = Object.entries(sc.templates);
+  const picker = LAB.pfRule !== "custom" ? "" : `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>STRATEGY</th>${sc.markets.map((m) => `<th>${m}</th>`).join("")}</tr></thead><tbody>
+    ${tpl.map(([k, v]) => `<tr><td class="sym">${esc(v.label)}</td>${sc.markets.map((m) => `<td><input type="checkbox" data-pfpick="${m}:${k}" ${LAB.pfCustom.has(`${m}:${k}`) ? "checked" : ""} aria-label="${m} ${esc(v.label)}"></td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  const s = r?.summary, g = r?.gross;
+  const res = !r ? "" : r.status !== "ready" ? `<div class="muted" style="margin-top:6px">The strategy backtests are still being built (${r.done}/${r.total}). Run again in a minute.</div>` : `
+    <div class="notice ${badgeCls(r.badge.level)}" style="margin-top:6px"><b>${esc(r.badge.level.toUpperCase())}</b> · ${esc(r.badge.text)}</div>
+    <div class="muted">Out of sample: ${esc(r.oos_from)} → ${esc(r.oos_to)}.</div>
+    ${r.coverage?.missing?.length ? `<div class="notice warn">Built from ${r.coverage.used} of ${r.coverage.of} strategies: the data of ${esc([...new Set(r.coverage.missing.map((m) => m.split(":")[0]))].join(", "))}
+      failed to load, so those strategies are left out. Rebuild the basket on the CHAMELEON tab to retry.</div>` : ""}
+    <div class="tiles">${tile("Avg trade after costs", `${signed(s.avg_r, 3)} R`, cls(s.avg_r))}${tile("Before costs", `${signed(g.avg_r, 3)} R`, cls(g.avg_r))}
+      ${tile("Trades", s.n)}${tile("Trades / day", fx(s.trades_per_day, 1))}${tile("Daily t", fx(s.t_daily, 2))}${tile("Sharpe (yr)", fx(s.sharpe, 2))}
+      ${tile("Up days", `${fx(s.p_day_up, 0)}%`)}${tile("Max drawdown", `${fx(s.max_dd_r, 1)} R`, "down")}
+      ${tile(`Since ${esc(r.recent_from || "")}`, `${signed(r.recent?.avg_r, 3)} R`, cls(r.recent?.avg_r))}</div>
+    <div class="dt-row dt-r2b">
+      <div><div class="sec">CUMULATIVE R (OUT OF SAMPLE)</div>${labEquity(r.equity)}</div>
+      <div><div class="sec">BY YEAR</div><table class="tbl"><thead><tr><th>YEAR</th><th>MEMBERS</th><th>TRADES</th><th>AVG R</th><th>TOTAL R</th></tr></thead><tbody>
+        ${r.by_year.map((y) => `<tr><td class="sym">${y.year}</td><td>${y.members}</td><td>${y.n}</td><td class="${cls(y.avg_r)}">${signed(y.avg_r, 3)}</td><td class="${cls(y.total_r)}">${signed(y.total_r, 1)}</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="dt-row dt-r2b">
+      <div><div class="sec">PROP REPLAY · ${esc(r.prop.firm)} <span class="muted">out-of-sample days</span></div>
+        ${r.prop.split_risk ? `<div class="muted">Risk per trade split across the day's trades: best ${fx(r.prop.split_risk.pass_pct, 1)}% pass / ${fx(r.prop.split_risk.fail_pct, 1)}% fail at ${fx(r.prop.split_risk.risk_pct, 1)}% of the drawdown per day-unit.</div>` : ""}
+        <table class="tbl"><thead><tr><th>CONTRACTS PER STRATEGY</th><th>PASS</th><th>FAIL</th><th>MEDIAN DAYS</th></tr></thead><tbody>
+        ${r.prop.contracts.map((c) => `<tr><td class="sym">${c.contracts}</td><td class="up">${fx(c.pass_pct, 1)}%</td><td class="down">${fx(c.fail_pct, 1)}%</td><td>${c.median_days ?? "—"}</td></tr>`).join("")}</tbody></table>
+        <div class="muted">With 1 contract per strategy the portfolio's daily result swings by about ${money(r.prop.day_sd_usd_1c)} (1 standard deviation).</div></div>
+      <div><div class="sec">HOW MUCH THEY MOVE TOGETHER</div>
+        <div class="muted">${r.corr.strategies} strategies ≈ ${fx(r.corr.effective_independent, 1)} independent bets.</div>
+        <table class="tbl"><thead><tr><th>PAIRS OF STRATEGIES</th><th>AVG CORRELATION</th></tr></thead><tbody>
+        ${r.corr.groups.map((x) => `<tr><td class="sym">${esc(x.group)}</td><td>${fx(x.avg_corr, 2)}</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="sec">MEMBERS NOW <span class="muted">chosen from all trades so far · ${r.current.length}</span></div>
+    ${r.current.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>MARKET</th><th>STRATEGY</th><th>REGIME</th><th>TRADES</th><th>AVG R</th><th>t</th><th>TODAY</th></tr></thead><tbody>
+      ${r.current.map((m) => `<tr><td class="sym">${m.market}</td><td><a href="#" data-labopen="${m.market}|${m.strategy}">${esc(m.label)}</a></td><td>${esc(m.regime || "any")}</td><td>${m.n}</td>
+        <td class="${cls(m.avg_r)}">${signed(m.avg_r, 3)}</td><td>${fx(m.t, 2)}</td><td>${esc(m.today?.status || "—")}</td></tr>`).join("")}</tbody></table></div>` : `<div class="muted">No strategy qualifies under this rule today.</div>`}
+    ${r.notes.map((n) => `<div class="muted">· ${esc(n)}</div>`).join("")}`;
+  return `<div class="box">${head}
+    <div class="form"><label>Members<select data-pfrule="1" style="min-width:min(300px, 100%)">${Object.entries(rules).map(([k, v]) => `<option value="${k}" ${k === LAB.pfRule ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select></label></div>
+    <div class="muted">${esc(rules[LAB.pfRule]?.text || "")}.</div>
+    ${picker}
+    <div class="dt-tdrow" style="margin-top:6px"><button class="tbtn on" data-pfrun="1">${LAB.pfBusy ? "RUNNING…" : "RUN PORTFOLIO"}</button></div>
+    ${LAB.pfErr ? `<div class="notice" style="margin-top:4px">${esc(LAB.pfErr)}</div>` : ""}${res}</div>`;
+}
+
+async function labPortfolioRun() {
+  LAB.pfBusy = true; LAB.pfErr = ""; labRender();
+  try {
+    const q = new URLSearchParams({ rule: LAB.pfRule, members: [...LAB.pfCustom].join(","), firm: LAB.cfg.firm, plan: LAB.cfg.plan });
+    LAB.pf = await api(`/api/lab/portfolio?${q}`, { timeout: 180000 });
+  } catch (e) { LAB.pfErr = e.message || String(e); }
+  LAB.pfBusy = false; labRender();
 }
 
 async function labRun(kind = "run") {
@@ -182,13 +238,21 @@ function labOpen(market, strategy) {                       // used by the CHAMEL
 }
 
 document.addEventListener("click", (ev) => {
-  if (S.view !== "LAB" || LAB.busy) return;
+  if (S.view !== "LAB") return;
+  if (ev.target.closest("[data-pfopen]")) { LAB.pfOpen = true; labRender(); }            // the portfolio works while a backtest runs
+  if (ev.target.closest("[data-pfrun]") && !LAB.pfBusy) labPortfolioRun();
+  if (LAB.busy) return;
+  const lo = ev.target.closest("[data-labopen]");
+  if (lo) { ev.preventDefault(); const [m, st] = lo.dataset.labopen.split("|"); labOpen(m, st); window.scrollTo(0, 0); return; }
   if (ev.target.closest("[data-labrun]")) labRun("run");
   if (ev.target.closest("[data-labopt]")) labRun("opt");
   if (ev.target.closest("[data-labreset]")) { LAB.cfg = labDefaults(LAB.cfg.strategy); labRender(); }
   if (ev.target.closest("[data-labapply]") && LAB.opt?.chosen_on_training) { Object.assign(LAB.cfg.params, LAB.opt.chosen_on_training.params); labRun("run"); }
 });
 document.addEventListener("change", (ev) => {
+  if (S.view === "LAB" && ev.target.closest("[data-pfrule]")) { LAB.pfRule = ev.target.value; LAB.pf = null; labRender(); return; }
+  const pick = S.view === "LAB" && ev.target.closest("[data-pfpick]");
+  if (pick) { const k = pick.dataset.pfpick; if (pick.checked) LAB.pfCustom.add(k); else LAB.pfCustom.delete(k); return; }
   const el = ev.target.closest("[data-lab]");
   if (!el || S.view !== "LAB") return;
   const scope = el.dataset.lab, key = el.dataset.key, raw = el.value;

@@ -400,6 +400,7 @@ label.opt { display: flex; gap: 4px; align-items: center; color: var(--ink-2); c
 /* Cards never grow past their column: wide tables scroll inside the card instead of pushing the layout */
 .dt-row > *, .dt > *, .box { min-width: 0; }
 .box { overflow-x: auto; }
+.tbl-wrap { overflow-x: auto; max-width: 100%; }
 .box > svg, .opt-svg { max-width: 100%; height: auto; }
 @media (max-width: 600px) {
   .sec { flex-wrap: wrap; }

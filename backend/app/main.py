@@ -794,7 +794,8 @@ def lab_schema():
     from .strategylab import templates
     from .risk import playbook
     mk = ["ES", "NQ", "YM", "GC", "CL", "NG"]
-    return {**templates.schema(), "markets": mk, "contracts": {m: playbook.contract(m) for m in mk},
+    from .strategylab import engine
+    return {**templates.schema(), "markets": mk, "contracts": {m: playbook.contract(m) for m in mk}, "portfolio_rules": {k: {"label": engine.PF_LABELS[k], "text": v} for k, v in engine.PF_RULES.items()},
             "firms": __import__("app.risk.passplan", fromlist=["firms"]).firms()}
 
 
@@ -826,6 +827,17 @@ def lab_basket(refresh: bool = False):
     background; poll until status == 'ready')."""
     from .strategylab import engine
     return _clean(engine.basket(hub.md, refresh))
+
+
+@app.get("/api/lab/portfolio")
+def lab_portfolio(rule: str = "wf_positive", members: str = "", firm: str = "topstep", plan: str = "50K"):
+    """The default-setting strategies combined as one portfolio, members chosen each year from earlier trades only.
+    `members` (rule=custom): comma-separated MARKET:template keys."""
+    from .strategylab import engine
+    try:
+        return _clean(engine.portfolio(hub.md, rule, [m for m in members.split(",") if m], firm, plan))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @app.get("/api/shadow")

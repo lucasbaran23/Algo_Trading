@@ -83,3 +83,26 @@ trades, a few large winners), not the edge, because the entries do not show foll
 the break-even exit is a stop that pays fees and a tick. No pair reaches t >= 2 under any style (336 tests). Runners
 lower prop pass rates where a 50% consistency rule applies: one big runner day breaks it (NQ std-dev reversion held to
 the close: 6.9% with the rule, 33.9% without).
+
+## Portfolio of strategies (2026-11-30)
+The PORTFOLIO OF STRATEGIES panel combines the default-setting strategies into one portfolio. Members are chosen at the
+start of each calendar year from earlier trades only (walk-forward), so 2021-2026 are out of sample for the choice.
+Each trade risks the same 1R; a portfolio day is the sum of its trades. Rules (fixed before the results were seen):
+
+| Members | Avg trade after costs | Before costs | Daily t | Members per year | Best prop pass (Topstep 50K) |
+|---|---|---|---|---|---|
+| All 48, no selection | -0.118R | -0.029R | -20.9 | 48 | 0% (1 contract each: 3.9% pass, 82.5% fail) |
+| Earlier average > 0 | -0.032R | -0.001R | -1.6 | 1-5 | 19.6% |
+| Earlier t >= 1 | +0.004R | +0.028R | +0.2 | 1-3 | 26.8% |
+| Strategy x volatility-regime cells with earlier average > 0 | -0.028R | +0.012R | -2.0 | 11-21 | 10.3% |
+| Top 5 by earlier t | -0.032R | -0.001R | -1.6 | 1-5 | 19.2% |
+
+- The strategies hardly move together (average daily correlation 0.005; the same strategy on ES / NQ / YM 0.23):
+  48 strategies are about 42 independent bets. Diversification therefore works, and it makes the average show
+  through: all 48 together lose on 71% of days, a near-certain loss (t -21) instead of a noisy one.
+- A portfolio's average trade is the average of its members' trades. Combining helps only when the members are each
+  slightly profitable: then the t-statistic grows with the square root of the number of independent members.
+- Choosing members from earlier years did not carry forward: the "winners so far" were mostly NQ opening-range
+  breakout plus a few others, positive in 2024-2025 and negative in 2021-2023 and 2026.
+- For comparison, a fair coin flip with no costs passes the same Topstep 50K evaluation 26% (1 trade a day) to 40%
+  (2 a day) of the time at the highest risk level: the portfolios' pass rates come from variance, not from an edge.

@@ -15,6 +15,7 @@ Everything is computed from the data: no number is typed in.
 """
 from __future__ import annotations
 
+import logging
 import math
 import threading
 import time
@@ -29,8 +30,11 @@ from ..risk import passplan, playbook
 from . import data as D, templates as TP
 
 ET = ZoneInfo("America/New_York")
+log = logging.getLogger(__name__)
 HOLDOUT_SHARE = 0.3
 _BASKET: dict = {"status": "idle", "items": [], "done": 0, "total": 0, "built": None}
+_TRADES: dict = {}       # (market, template) -> compact trades of the default settings (filled by the basket build)
+_REGIME: dict = {}       # market -> {session date: volatility regime known before the open}
 _LOCK = threading.Lock()
 
 
@@ -531,7 +535,7 @@ def _ctx_view(d) -> dict:
 
 # ---------------------------------------------------------------------- one full run
 def run(md, sym: str, name: str, tf: int | None = None, params: dict | None = None, filters: dict | None = None,
-        firm: str = "topstep", plan: str = "50K", mk: D.Market | None = None, with_today: bool = True) -> dict:
+        firm: str = "topstep", plan: str = "50K", mk: D.Market | None = None, with_today: bool = True, keep: dict | None = None) -> dict:
     if name not in TP.TEMPLATES:
         raise ValueError(f"Unknown strategy {name}")
     tf = int(tf or TP.TEMPLATES[name]["tf"])
@@ -543,6 +547,11 @@ def run(md, sym: str, name: str, tf: int | None = None, params: dict | None = No
     tr = simulate(mk, orders, p)
     gross = simulate(mk, orders, p, costs="none")
     slip_only = simulate(mk, orders, p, costs="slippage_only")
+    if keep is not None:                                         # compact trades for the portfolio backtest
+        ct = playbook.contract(sym)
+        g_by = {t["date"]: t["R"] for t in gross}
+        keep[(sym, name)] = [{"d": t["date"], "R": t["R"], "Rg": g_by.get(t["date"], t["R"]), "usd": t["risk_pts"] * ct["point_value"],
+                              "t": t["t_entry"]} for t in tr]
     days = list(mk.days.index[mk.days.index >= (mk.days.index[60] if len(mk.days) > 60 else mk.days.index[0])])
     cut = days[int(len(days) * (1 - HOLDOUT_SHARE))] if days else None
     a, b = [t for t in tr if t["date"] < cut], [t for t in tr if t["date"] >= cut]
@@ -654,17 +663,27 @@ def basket(md, refresh: bool = False) -> dict:
         return {k: _BASKET[k] for k in ("status", "items", "done", "total", "built")}
 
 
-def _build_basket(md) -> None:
+def _build_basket(md, retries: int = 3, pause: float = 20.0) -> None:
     items = []
     for sym in D.MARKETS:
-        try:
-            mk = D.market(md, sym)
-        except Exception:  # noqa: BLE001
+        mk, err = None, None
+        for attempt in range(retries):                       # the daily data update may be rewriting this market's files
+            try:
+                mk = D.market(md, sym)
+                break
+            except Exception as e:  # noqa: BLE001
+                err = e
+                log.warning("Signal basket: %s data failed to load (attempt %d/%d): %s", sym, attempt + 1, retries, e)
+                if attempt + 1 < retries:
+                    time.sleep(pause)
+        if mk is None:
+            items += [{"market": sym, "strategy": name, "error": f"market data failed to load: {err}"} for name in TP.TEMPLATES]
             _BASKET["done"] += len(TP.TEMPLATES)
             continue
+        _REGIME[sym] = {d: regime(mk.days.loc[d]) for d in mk.days.index[60:]}
         for name in TP.TEMPLATES:
             try:
-                r = run(md, sym, name, mk=mk)
+                r = run(md, sym, name, mk=mk, keep=_TRADES)
                 td = r.get("today") or {}
                 items.append({"market": sym, "strategy": name, "label": r["label"], "timeframe": r["timeframe"], "badge": r["badge"],
                               "summary": {k: r["summary"].get(k) for k in ("n", "p_tp1", "p_tp1_ci", "p_profit", "avg_r", "pf", "t")},
@@ -724,3 +743,185 @@ def gap_stats(mk: D.Market, now: datetime | None = None) -> dict:
                  "open": float(d["o"]), "bucket": b, "history": row}
     return {"market": mk.sym, "sessions": int(len(df)), "from": df["date"].min() if len(df) else None, "to": df["date"].max() if len(df) else None,
             "table": out, "today": today}
+
+
+# ---------------------------------------------------------------------- portfolio of strategies
+PF_RULES = {
+    "wf_positive": "Each year, the strategies whose earlier trades averaged above 0R after costs (at least 50 trades)",
+    "wf_t1": "Each year, the strategies with earlier t >= 1 (at least 50 trades)",
+    "wf_regime": "Each year, strategy x volatility-regime cells that averaged above 0R before (at least 30 trades); "
+                 "each trades only on days of its regime",
+    "wf_top5": "Each year, the 5 strategies with the highest earlier t (t > 0, at least 50 trades)",
+    "all": "Every strategy on every market, every year (no selection)",
+    "custom": "Your own list, every year. If you picked it from the full-history scoreboard, it is NOT out of sample",
+}
+PF_LABELS = {"wf_positive": "Walk-forward: average > 0 so far", "wf_t1": "Walk-forward: t >= 1 so far",
+             "wf_regime": "Walk-forward: strategy x volatility regime", "wf_top5": "Walk-forward: top 5 by t so far",
+             "all": "All 48, no selection", "custom": "Pick your own"}
+PF_FIRST_YEAR = 2021                    # years before this only feed the selection
+
+
+def _t(x) -> float | None:
+    x = np.asarray(x, float)
+    return float(x.mean() / (x.std(ddof=1) / math.sqrt(len(x)))) if len(x) > 2 and x.std() > 0 else None
+
+
+def _pf_prior(key, before, rg=None):
+    R = [t["R"] for t in _TRADES[key] if t["d"] < before and (rg is None or _REGIME.get(key[0], {}).get(t["d"]) == rg)]
+    return len(R), (float(np.mean(R)) if R else 0.0), _t(R)
+
+
+def _pf_select(rule: str, start: str, custom: list | None) -> list:
+    keys = sorted(_TRADES)
+    if rule == "all":
+        return [(k, None) for k in keys]
+    if rule == "custom":
+        return [(k, None) for k in keys if f"{k[0]}:{k[1]}" in set(custom or [])]
+    out = []
+    if rule in ("wf_positive", "wf_t1"):
+        for k in keys:
+            n, a, t = _pf_prior(k, start)
+            if n >= 50 and (a > 0 if rule == "wf_positive" else (t or -9) >= 1):
+                out.append((k, None))
+    elif rule == "wf_regime":
+        for k in keys:
+            for rg in ("low", "normal", "high"):
+                n, a, _ = _pf_prior(k, start, rg)
+                if n >= 30 and a > 0:
+                    out.append((k, rg))
+    elif rule == "wf_top5":
+        sc = [((_pf_prior(k, start)), k) for k in keys]
+        sc = [(t, k) for (n, a, t), k in sc if n >= 50 and t is not None and t > 0]
+        out = [(k, None) for _, k in sorted(sc, reverse=True)[:5]]
+    return out
+
+
+def _pf_metrics(trades: list[dict], days: list[str], key: str = "R") -> dict:
+    if not trades:
+        return {"n": 0}
+    by: dict = {}
+    for t in trades:
+        by[t["d"]] = by.get(t["d"], 0.0) + t[key]
+    daily = np.array([by.get(d, 0.0) for d in days])
+    active = np.array([by[d] for d in days if d in by])
+    cum = np.cumsum(daily)
+    R = np.array([t[key] for t in trades])
+    sd = daily.std(ddof=1)
+    return {"n": int(len(R)), "avg_r": round(float(R.mean()), 3), "t_trade": round(_t(R) or 0, 2), "per_day_r": round(float(daily.mean()), 3),
+            "t_daily": round(float(daily.mean() / (sd / math.sqrt(len(daily)))), 2) if sd > 0 else None,
+            "sharpe": round(float(daily.mean() / sd * math.sqrt(252)), 2) if sd > 0 else None,
+            "p_day_up": round(100 * float((active > 0).mean()), 1) if len(active) else None,
+            "max_dd_r": round(float((np.maximum.accumulate(np.r_[0, cum]) - np.r_[0, cum]).max()), 1), "total_r": round(float(daily.sum()), 1),
+            "trades_per_day": round(len(R) / max(len(active), 1), 1)}
+
+
+def portfolio(md, rule: str = "wf_positive", custom: list | None = None, firm: str = "topstep", plan: str = "50K") -> dict:
+    """The default-setting strategies combined as one portfolio. Members are chosen each calendar year from earlier
+    trades only (walk-forward), so every year shown from PF_FIRST_YEAR on is out of sample. Each trade risks the same
+    1R unit; a portfolio day is the sum of its trades."""
+    if rule not in PF_RULES:
+        raise ValueError(f"Unknown portfolio rule {rule}")
+    b = basket(md)
+    if b["status"] != "ready" or not _TRADES:
+        return {"status": "building", "done": b["done"], "total": b["total"]}
+    days = sorted(set().union(*[set(v) for v in _REGIME.values()]))
+    y_last = int(days[-1][:4])
+    periods = [(f"{y}-01-01", f"{y + 1}-01-01") for y in range(PF_FIRST_YEAR, y_last + 1)]
+    oos = [d for d in days if d >= periods[0][0]]
+    trades, by_year = [], []
+    for start, end in periods:
+        sel = _pf_select(rule, start, custom)
+        tr = [{**t, "m": f"{k[0]}:{k[1]}"} for k, rg in sel for t in _TRADES[k]
+              if start <= t["d"] < end and (rg is None or _REGIME.get(k[0], {}).get(t["d"]) == rg)]
+        trades += tr
+        m = _pf_metrics(tr, [d for d in oos if start <= d < end])
+        by_year.append({"year": start[:4], "members": len(sel), "n": m.get("n", 0), "avg_r": m.get("avg_r"), "total_r": m.get("total_r")})
+    trades.sort(key=lambda t: (t["d"], t["t"]))
+    net, gross = _pf_metrics(trades, oos), _pf_metrics(trades, oos, "Rg")
+    last = oos[int(len(oos) * 0.7)] if oos else None                 # the most recent 30% of the out-of-sample days
+    late = _pf_metrics([t for t in trades if t["d"] >= last], [d for d in oos if d >= last]) if last else {"n": 0}
+    # prop replay over the out-of-sample days: (a) risk per trade split by the average trades per day, (b) contracts
+    per_day = max(net.get("trades_per_day") or 1, 1)
+    pr_r = prop_empirical([{"date": t["d"], "R": t["R"] / per_day} for t in trades], oos, firm, plan) if trades else {"available": False}
+    rules = firm_rules(firm, plan)
+    unit = passplan.RISK_PCTS[0] / 100 * rules.max_dd                # dollars of the first risk row: row k = k contracts
+    pr_c = prop_empirical([{"date": t["d"], "R": t["R"] * t["usd"] / unit} for t in trades], oos, firm, plan) if trades else {"available": False}
+    contracts = [{"contracts": round(r["risk_pct"] / passplan.RISK_PCTS[0]), **{k: r[k] for k in ("pass_pct", "fail_pct", "median_days")}}
+                 for r in pr_c.get("rows", []) if round(r["risk_pct"] / passplan.RISK_PCTS[0]) <= 5]
+    daily_usd = {}
+    for t in trades:
+        daily_usd[t["d"]] = daily_usd.get(t["d"], 0.0) + t["R"] * t["usd"]
+    eq, cum = [], 0.0
+    by: dict = {}
+    for t in trades:
+        by[t["d"]] = by.get(t["d"], 0.0) + t["R"]
+    step = max(1, len(oos) // 160)
+    for i, d in enumerate(oos):
+        cum += by.get(d, 0.0)
+        if i % step == 0 or i == len(oos) - 1:
+            eq.append([d, round(cum, 2)])
+    now_sel = _pf_select(rule, "9999-12-31", custom)
+    today = {(it["market"], it["strategy"]): it for it in b["items"] if "error" not in it}
+    current = []
+    for k, rg in now_sel:
+        n, a, t = _pf_prior(k, "9999-12-31", rg)
+        it = today.get(k, {})
+        current.append({"market": k[0], "strategy": k[1], "label": it.get("label", k[1]), "regime": rg, "n": n, "avg_r": round(a, 3),
+                        "t": round(t, 2) if t is not None else None, "today": it.get("today")})
+    pos_late = (late.get("avg_r") or 0) > 0
+    t_d = net.get("t_daily") or 0
+    if not net.get("n"):
+        verdict = {"level": "insufficient", "text": "No trades under this rule."}
+    elif (net.get("avg_r") or 0) <= 0 or not pos_late:
+        verdict = {"level": "none", "text": "No edge: the portfolio loses after costs out of sample (all years from "
+                                            f"{PF_FIRST_YEAR}, or the most recent 30% of them)."}
+    elif t_d < 2:
+        verdict = {"level": "weak", "text": "Positive out of sample but t < 2: could be luck."}
+    elif t_d < 3:
+        verdict = {"level": "promising", "text": "t >= 2 out of sample and positive recently. Confirm forward with small size."}
+    else:
+        verdict = {"level": "strong", "text": "t >= 3 out of sample and positive recently. Still a backtest: confirm forward with small size."}
+    missing = [f"{m}:{n}" for m in D.MARKETS for n in TP.TEMPLATES if (m, n) not in _TRADES]
+    return {"status": "ready", "rule": rule, "rule_text": PF_RULES[rule], "oos_from": oos[0] if oos else None, "oos_to": oos[-1] if oos else None,
+            "coverage": {"used": len(D.MARKETS) * len(TP.TEMPLATES) - len(missing), "of": len(D.MARKETS) * len(TP.TEMPLATES), "missing": missing},
+            "summary": net, "gross": gross, "recent": late, "recent_from": last, "badge": verdict, "by_year": by_year, "equity": eq,
+            "prop": {"firm": rules.name, "split_risk": pr_r.get("recommended") if pr_r.get("available") else None, "contracts": contracts,
+                     "day_sd_usd_1c": round(float(np.std(list(daily_usd.values()))), 0) if daily_usd else None},
+            "current": current, "corr": _pf_corr(),
+            "notes": ["Each year's members are chosen only from trades before that year, so the results from "
+                      f"{PF_FIRST_YEAR} are out of sample for the selection; the strategies' own settings are the defaults.",
+                      "A portfolio's average trade is the average of its members' trades: combining losing strategies gives a "
+                      "smoother loss, not a profit. Combining helps when the members are each slightly profitable and not "
+                      "moving together.",
+                      "One contract per strategy is the minimum: many strategies at once add up their risk on the same account."]}
+
+
+_CORR: dict = {}
+
+
+def _pf_corr() -> dict:
+    """How much the strategies move together (daily results, 0 on days without a trade), from the full history."""
+    key = (len(_TRADES), sum(len(v) for v in _TRADES.values()))
+    if _CORR.get("key") == key:
+        return _CORR["val"]
+    days = sorted(set().union(*[set(v) for v in _REGIME.values()]))
+    cols = sorted(_TRADES)
+    M = pd.DataFrame({f"{k[0]}:{k[1]}": pd.Series({t["d"]: t["R"] for t in _TRADES[k]}, dtype=float) for k in cols}).reindex(days).fillna(0.0)
+    M = M.loc[:, M.std() > 0]
+    C = M.corr().to_numpy()
+    names = list(M.columns)
+    iu = np.triu_indices_from(C, 1)
+    grp = {"same strategy on ES / NQ / YM": [], "same market, different strategies": [], "different market and strategy": []}
+    for i, j in zip(*iu):
+        (mi, si), (mj, sj) = names[i].split(":"), names[j].split(":")
+        if si == sj and {mi, mj} <= {"ES", "NQ", "YM"}:
+            grp["same strategy on ES / NQ / YM"].append(C[i, j])
+        elif mi == mj:
+            grp["same market, different strategies"].append(C[i, j])
+        elif si != sj:
+            grp["different market and strategy"].append(C[i, j])
+    ev = np.clip(np.linalg.eigvalsh(np.nan_to_num(C)), 0, None)
+    val = {"strategies": len(names), "effective_independent": round(float(ev.sum() ** 2 / (ev ** 2).sum()), 1) if len(ev) else None,
+           "groups": [{"group": g, "avg_corr": round(float(np.mean(v)), 3)} for g, v in grp.items() if v]}
+    _CORR.update(key=key, val=val)
+    return val
