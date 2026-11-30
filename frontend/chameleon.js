@@ -60,6 +60,7 @@ function chmRender() {
           <td>${esc(rg.vol_state || "—")}</td><td>${fx(x.suggested_min_stop, 2)}</td><td>${e ? `${esc(e.day.slice(5))} ${esc(e.lockout_from)}` : "—"}</td></tr>`; }).join("")}</tbody></table>
       <div class="dt-tdrow" style="margin-top:4px">${MKTS.map((m) => `<button class="tbtn ${m === CHM.sym ? "on" : ""}" data-chmsym="${m}">${m}</button>`).join("")}</div></div>
     ${c && !c.error ? chmCard(c) : `<div class="box muted">${esc(c?.error || "No data")}</div>`}
+    ${chmBasket()}
     ${CHM.shadow ? `<div class="box"><div class="sec">RESEARCH SHADOW TEST · ES / NQ TREND LEAD <span class="muted">not a signal · forward record since ${esc(CHM.shadow.start)}</span></div>
       <div class="muted">The best (not yet significant) result of the ML study, logged every day without being shown as a trade, so the market
         decides whether it is real. ${esc(CHM.shadow.rule)}.</div>
@@ -69,6 +70,33 @@ function chmRender() {
   </div>`;
 }
 
+function chmBasket() {
+  const b = CHM.basket;
+  if (!b) return "";
+  if (b.status !== "ready") return `<div class="box"><div class="sec">TODAY'S SIGNAL BASKET</div><div class="muted">Backtesting every strategy on every market from the real history… ${b.done}/${b.total}</div></div>`;
+  const items = b.items.filter((x) => !x.error);
+  const live = items.filter((x) => ["pending", "active", "closed"].includes(x.today?.status));
+  const board = items.slice().sort((a, c) => (c.summary?.avg_r ?? -9) - (a.summary?.avg_r ?? -9)).slice(0, 10);
+  const lvl = (x) => `<span class="${{ strong: "up", promising: "up", weak: "warn", none: "down" }[x.badge?.level] || "warn"}">${esc(x.badge?.level || "—")}</span>`;
+  return `<div class="box"><div class="sec">TODAY'S SIGNAL BASKET <span class="muted">every strategy, default settings, every market · click a row to edit it in the Signal Lab</span></div>
+    ${live.length ? `<table class="tbl"><thead><tr><th>MARKET</th><th>STRATEGY</th><th>STATUS</th><th>SIDE</th><th>ENTRY</th><th>STOP</th><th>TP1</th><th>TP2</th><th>P(TP1) HIST.</th><th>ML P(PROFIT)</th><th>BACKTEST</th></tr></thead><tbody>
+      ${live.map((x) => { const o = (x.today.orders || [])[0] || {}; return `<tr data-labopen="${x.market}|${x.strategy}" style="cursor:pointer"><td class="sym">${x.market}</td><td>${esc(x.label)}</td>
+        <td>${esc(x.today.status)}</td><td class="${o.side === "LONG" ? "up" : "down"}">${esc(o.side || "")}${(x.today.orders || []).length > 1 ? " / both" : ""}</td>
+        <td>${px(x.market, o.entry)}</td><td>${px(x.market, o.stop)}</td><td>${px(x.market, o.tp1)}</td><td>${o.tp2 == null ? "—" : px(x.market, o.tp2)}</td>
+        <td>${fx(x.summary.p_tp1, 0)}% <small>(${x.summary.n})</small></td><td>${x.ml_today?.[0] == null ? "—" : fx(x.ml_today[0], 0) + "%"}</td><td>${lvl(x)}</td></tr>`; }).join("")}</tbody></table>`
+      : '<div class="muted">No strategy has a setup right now (outside the session, or no conditions met yet).</div>'}
+    <div class="sec" style="margin-top:6px">BACKTEST SCOREBOARD <span class="muted">best average trade first; "none" = loses after costs or in the later held-out part</span></div>
+    <table class="tbl"><thead><tr><th>MARKET</th><th>STRATEGY</th><th>TRADES</th><th>P(TP1)</th><th>AVG R</th><th>LATER AVG R</th><th>PF</th><th>VERDICT</th></tr></thead><tbody>
+      ${board.map((x) => `<tr data-labopen="${x.market}|${x.strategy}" style="cursor:pointer"><td class="sym">${x.market}</td><td>${esc(x.label)}</td><td>${x.summary.n}</td><td>${fx(x.summary.p_tp1, 0)}%</td>
+        <td class="${cls(x.summary.avg_r)}">${signed(x.summary.avg_r, 3)}</td><td class="${cls(x.holdout_avg_r)}">${signed(x.holdout_avg_r, 3)}</td><td>${fx(x.summary.pf, 2)}</td><td>${lvl(x)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+async function chmPollBasket() {
+  try { CHM.basket = await api("/api/lab/basket"); } catch (e) { CHM.basket = null; return; }
+  if (S.view === "CHM") chmRender();
+  if (CHM.basket.status !== "ready" && S.view === "CHM") setTimeout(chmPollBasket, 5000);
+}
+
 async function chmView(v) {
   setTitle("CHAMELEON · ADAPTIVE MARKET PLAYBOOK");
   tools("");
@@ -76,6 +104,7 @@ async function chmView(v) {
   [CHM.d, CHM.shadow] = await Promise.all([api("/api/chameleon"), api("/api/shadow").catch(() => null)]);
   CHM.acct.stop = null;
   chmRender();
+  chmPollBasket();
 }
 
 /* ---------------------------------------------------------------- WIZARD */
@@ -150,6 +179,8 @@ document.addEventListener("click", (ev) => {
   if (S.view === "CHM") {
     const s = ev.target.closest("[data-chmsym]");
     if (s) { CHM.sym = s.dataset.chmsym; CHM.acct.stop = null; chmRender(); }
+    const o = ev.target.closest("[data-labopen]");
+    if (o && typeof labOpen === "function") { const [m, st] = o.dataset.labopen.split("|"); labOpen(m, st); }
   }
   if (S.view === "WIZ" && ev.target.closest("[data-wizrun]") && !WIZ.busy) wizRun();
 });

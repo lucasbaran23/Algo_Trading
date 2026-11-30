@@ -270,6 +270,16 @@ async def lifespan(_app: FastAPI):
         import threading
         from .data import databento
         threading.Thread(target=databento.daily_loop, args=(hub.md,), name="databento-daily", daemon=True).start()
+
+        def _warm():                                      # CHAMELEON playbook and today's signal basket, ready before first use
+            try:
+                from .risk import playbook
+                from .strategylab import engine as lab
+                playbook.playbook(hub.md)
+                lab.basket(hub.md)
+            except Exception as e:  # noqa: BLE001
+                log.warning("Warm-up of the playbook / signal basket failed: %s", e)
+        threading.Thread(target=_warm, name="playbook-warmup", daemon=True).start()
     if os.getenv("TV_IMPORT_DIR"):
         import threading
         from .data import tvimport
@@ -757,6 +767,62 @@ def chameleon_playbook():
     and contract sizing (micros; NG full size). Context and risk limits, not trade calls (see docs/MARKET_STRATEGIES.md)."""
     from .risk import playbook
     return _clean(playbook.playbook(hub.md))
+
+
+# ---------------------------------------------------------------------- Signal Lab (premium): editable strategies on real history
+class LabRequest(BaseModel):
+    market: str = "ES"
+    strategy: str = "gap_fill"
+    timeframe: int | None = None
+    params: dict = {}
+    filters: dict = {}
+    firm: str = "topstep"
+    plan: str = "50K"
+
+
+def _lab_call(fn):
+    try:
+        return _clean(fn())
+    except ValueError as e:
+        raise HTTPException(400 if "No real intraday history" not in str(e) else 409, str(e))
+    except KeyError as e:
+        raise HTTPException(404, f"Unknown: {e}")
+
+
+@app.get("/api/lab/schema")
+def lab_schema():
+    from .strategylab import templates
+    return {**templates.schema(), "markets": ["ES", "NQ", "YM", "GC", "CL", "NG"], "firms": __import__("app.risk.passplan", fromlist=["firms"]).firms()}
+
+
+@app.post("/api/lab/backtest")
+def lab_backtest(req: LabRequest):
+    """Backtest one strategy template with the user's timeframe, parameters and filters on the real 1-minute history,
+    plus today's setup, walk-forward ML probability and the prop replay of its real trades."""
+    from .strategylab import engine
+    return _lab_call(lambda: engine.run(hub.md, req.market.upper(), req.strategy, req.timeframe, req.params, req.filters, req.firm, req.plan))
+
+
+@app.post("/api/lab/optimize")
+def lab_optimize(req: LabRequest):
+    """Tune stop / TP1 / TP2 on the training part only and show how the choice did on the held-out part."""
+    from .strategylab import engine
+    return _lab_call(lambda: engine.optimise(hub.md, req.market.upper(), req.strategy, req.timeframe, req.params, req.filters))
+
+
+@app.get("/api/lab/gaps")
+def lab_gaps(market: str = "ES"):
+    """Gap-fill probabilities by gap size and direction (10:30, noon, close) and today's gap."""
+    from .strategylab import data as sl_data, engine
+    return _lab_call(lambda: engine.gap_stats(sl_data.market(hub.md, market.upper())))
+
+
+@app.get("/api/lab/basket")
+def lab_basket(refresh: bool = False):
+    """Every template with default settings on every market: today's setups with their backtest summary (built in the
+    background; poll until status == 'ready')."""
+    from .strategylab import engine
+    return _clean(engine.basket(hub.md, refresh))
 
 
 @app.get("/api/shadow")

@@ -1,0 +1,188 @@
+/* SIGNAL LAB: editable strategy templates backtested on the real 1-minute history (Databento), with today's setup,
+   probabilities from the backtest (with confidence intervals), a walk-forward ML probability, the prop replay of the
+   strategy's real trades and an exit optimiser that tunes on the earlier part only. Nothing here is typed-in data. */
+"use strict";
+
+const LAB = { schema: null, cfg: null, res: null, opt: null, gaps: null, busy: "", err: "" };
+
+function labDefaults(name) {
+  const t = LAB.schema.templates[name];
+  return { market: LAB.cfg?.market || "ES", strategy: name, timeframe: t.tf, firm: LAB.cfg?.firm || "topstep", plan: LAB.cfg?.plan || "50K",
+           params: Object.fromEntries(t.params.map((p) => [p.key, p.default])),
+           filters: LAB.cfg?.filters || Object.fromEntries(LAB.schema.filters.map((p) => [p.key, p.default])) };
+}
+
+function labField(p, val, scope) {
+  const attr = `data-lab="${scope}" data-key="${esc(p.key)}" title="${esc(p.help || "")}"`;
+  if (p.type === "choice") return `<label>${esc(p.label)}<select ${attr}>${p.choices.map((c) => `<option ${String(c) === String(val) ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></label>`;
+  if (p.type === "bool") return `<label>${esc(p.label)}<select ${attr}><option value="true" ${val ? "selected" : ""}>yes</option><option value="false" ${!val ? "selected" : ""}>no</option></select></label>`;
+  return `<label>${esc(p.label)}<input type="number" ${attr} value="${val}" ${p.min != null ? `min="${p.min}"` : ""} ${p.max != null ? `max="${p.max}"` : ""} step="${p.step || "any"}"></label>`;
+}
+
+const ci = (x) => (x ? `<small>${fx(x[0], 0)}–${fx(x[1], 0)}%</small>` : "");
+const badgeCls = (l) => ({ strong: "up", promising: "up", weak: "warn", none: "down", insufficient: "warn" }[l] || "");
+
+function labEquity(eq) {
+  if (!eq?.length) return "";
+  const W = 640, H = 150, ys = eq.map((p) => p[1]), mn = Math.min(0, ...ys), mx = Math.max(0, ...ys), rng = mx - mn || 1;
+  const x = (i) => 30 + (i / Math.max(1, eq.length - 1)) * (W - 36), y = (v) => H - 16 - ((v - mn) / rng) * (H - 26);
+  return `<svg viewBox="0 0 ${W} ${H}" class="opt-svg" role="img" aria-label="Cumulative R">
+    <line x1="30" x2="${W}" y1="${y(0)}" y2="${y(0)}" style="stroke:var(--line)"/>
+    <path d="${eq.map((p, i) => `${i ? "L" : "M"}${x(i)},${y(p[1])}`).join(" ")}" fill="none" style="stroke:var(--${ys[ys.length - 1] >= 0 ? "up" : "down"});stroke-width:1.6"/>
+    <text x="2" y="12" font-size="9" style="fill:var(--muted)">${fx(mx, 0)}R</text><text x="2" y="${H - 18}" font-size="9" style="fill:var(--muted)">${fx(mn, 0)}R</text>
+    <text x="30" y="${H - 2}" font-size="9" style="fill:var(--muted)">${esc(eq[0][0])}</text><text x="${W}" y="${H - 2}" font-size="9" text-anchor="end" style="fill:var(--muted)">${esc(eq[eq.length - 1][0])}</text></svg>`;
+}
+
+const labTbl = (title, rows) => rows?.length ? `<div><div class="sec">${title}</div><table class="tbl"><thead><tr><th>GROUP</th><th>TRADES</th><th>P(TP1)</th><th>AVG R</th><th>PF</th></tr></thead><tbody>
+  ${rows.map((r) => `<tr><td class="sym">${esc(r.group)}</td><td>${r.n}</td><td>${fx(r.p_tp1, 0)}%</td><td class="${cls(r.avg_r)}">${signed(r.avg_r, 3)}</td><td>${fx(r.pf, 2)}</td></tr>`).join("")}</tbody></table></div>` : "";
+
+function labToday(r) {
+  const td = r.today;
+  if (!td) return "";
+  const ct = r.contract, pr = r.prop?.recommended, budget = pr ? pr.risk_usd : null;
+  const ml = r.ml?.today;
+  const orders = td.orders || [];
+  return `<div class="box"><div class="sec">TODAY · ${esc(r.market)} · ${esc(r.label)} <span class="muted">${esc((td.status || "").toUpperCase())}</span></div>
+    ${td.text ? `<div class="muted">${esc(td.text)}</div>` : ""}
+    ${td.context ? `<div class="muted">Today: gap ${signed(td.context.gap_z, 2)} σ · ${esc(td.context.vol_regime)} volatility · daily trend ${td.context.trend > 0 ? "up" : td.context.trend < 0 ? "down" : "flat"} ·
+      ${td.context.release ? `release day (${esc(td.context.release_time)})` : "no release so far"} · ${td.context.earnings_window ? "earnings-season window" : "outside earnings season"}</div>` : ""}
+    ${orders.length ? `<table class="tbl" style="margin-top:4px"><thead><tr><th>SIDE</th><th>ORDER</th><th>ENTRY</th><th>STOP</th><th>TP1</th><th>TP2</th><th>RISK / ${esc(ct.name)}</th><th>SIZE @ ${pr ? pr.risk_pct + "%" : "—"}</th><th>ML P(PROFIT)</th><th>LIVE</th></tr></thead><tbody>
+      ${orders.map((o, k) => `<tr><td class="${o.side === "LONG" ? "up" : "down"}">${o.side}</td><td>${esc(o.order)}</td><td>${px(r.market, o.entry)}</td><td>${px(r.market, o.stop)}</td>
+        <td>${px(r.market, o.tp1)}</td><td>${o.tp2 == null ? "—" : px(r.market, o.tp2)}</td><td>${money(o.risk_per_contract)}</td>
+        <td>${budget && o.risk_per_contract ? Math.floor(budget / o.risk_per_contract) : "—"}</td><td>${ml?.[k] == null ? "—" : fx(ml[k], 0) + "%"}</td>
+        <td><small>${esc(String(o.live_from).slice(11, 16))}–${esc(String(o.expires).slice(11, 16))}</small></td></tr>`).join("")}</tbody></table>` : ""}
+    ${td.trade ? `<div class="muted">Triggered ${esc(td.trade.t_entry)} at ${px(r.market, td.trade.entry)} · ${esc(td.trade.exit)} · ${signed(td.trade.R, 2)} R so far</div>` : ""}
+    ${r.days_like_today ? `<div class="muted" style="margin-top:4px">History on days like today (${esc(r.days_like_today.rule)}): ${r.days_like_today.n} trades,
+      P(TP1) ${fx(r.days_like_today.p_tp1, 0)}% ${ci(r.days_like_today.p_tp1_ci)}, avg ${signed(r.days_like_today.avg_r, 3)} R.</div>` : ""}</div>`;
+}
+
+function labResults() {
+  const r = LAB.res;
+  if (!r) return "";
+  const s = r.summary, ho = r.holdout, tr = r.train, ml = r.ml, pr = r.prop;
+  return `${labToday(r)}
+    <div class="box"><div class="sec">BACKTEST · ${esc(r.market)} · ${esc(r.label)} · ${r.timeframe}-MIN CHART <span class="muted">${esc(r.data.from)} → ${esc(r.data.to)} · ${r.data.sessions} sessions · ${esc(r.data.source)} · ${esc(r.contract.name)}</span></div>
+      <div class="notice" style="border-color:var(--${badgeCls(r.badge.level) === "up" ? "up" : badgeCls(r.badge.level) === "down" ? "down" : "warn"})"><b>${esc(r.badge.level.toUpperCase())}</b> · ${esc(r.badge.text)}</div>
+      <div class="tiles" style="margin-top:4px">${tile("Trades", s.n ?? 0)}${tile("P(TP1 first)", `${fx(s.p_tp1, 0)}% ${ci(s.p_tp1_ci)}`)}${tile("P(TP2)", s.p_tp2 == null ? "—" : `${fx(s.p_tp2, 0)}% ${ci(s.p_tp2_ci)}`)}
+        ${tile("P(profit)", `${fx(s.p_profit, 0)}% ${ci(s.p_profit_ci)}`)}${tile("Avg trade", `${signed(s.avg_r, 3)} R`, cls(s.avg_r))}${tile("Profit factor", fx(s.pf, 2))}
+        ${tile("t-stat", fx(s.t, 2))}${tile("Max drawdown", `${fx(s.max_dd_r, 1)} R`, "down")}${tile("Worst day", `${fx(s.worst_day_r, 1)} R`, "down")}${tile("Avg hold", `${s.avg_minutes ?? "—"} min`)}</div>
+      <div class="dt-row dt-r2b">
+        <div><div class="sec">CUMULATIVE R</div>${labEquity(r.equity)}</div>
+        <div><div class="sec">EARLIER vs LATER <span class="muted">later part from ${esc(r.data.holdout_from)} (not used to judge)</span></div><table class="tbl"><thead><tr><th></th><th>TRADES</th><th>P(TP1)</th><th>AVG R</th><th>PF</th></tr></thead><tbody>
+          ${[["Earlier", tr], ["Later (held out)", ho]].map(([k, x]) => `<tr><td class="sym">${k}</td><td>${x.n ?? 0}</td><td>${fx(x.p_tp1, 0)}%</td><td class="${cls(x.avg_r)}">${signed(x.avg_r, 3)}</td><td>${fx(x.pf, 2)}</td></tr>`).join("")}</tbody></table>
+          ${labTbl("BY YEAR", r.by_year)}</div></div>
+      <div class="dt-row dt-r2b">${labTbl("BY VOLATILITY REGIME", r.by_regime)}${labTbl("BY DAILY TREND", r.by_trend)}</div>
+      <div class="dt-row dt-r2b">${labTbl("RELEASE DAYS", r.by_release)}${labTbl("LONG vs SHORT", r.by_side)}</div></div>
+    <div class="box"><div class="sec">MACHINE LEARNING · P(PROFITABLE TRADE) <span class="muted">logistic model, trained only on earlier years</span></div>
+      ${ml.available ? `<div class="tiles">${tile("Out-of-sample trades", ml.oos_trades)}${tile("AUC", fx(ml.auc, 3), ml.auc > 0.55 ? "up" : "warn")}${tile("Base rate", `${fx(ml.base_rate, 0)}%`)}
+          ${tile("Brier (model / naive)", `${fx(ml.brier, 3)} / ${fx(ml.brier_baseline, 3)}`)}${tile("All OOS trades", `${signed(ml.oos_all.avg_r, 3)} R`, cls(ml.oos_all.avg_r))}
+          ${ml.oos_filtered ? tile(`Filtered ≥ ${fx(100 * ml.min_prob, 0)}%`, `${signed(ml.oos_filtered.avg_r, 3)} R (${ml.oos_filtered.n})`, cls(ml.oos_filtered.avg_r)) : ""}</div>
+        <div class="muted">${esc(ml.verdict)} AUC 0.5 = coin flip. Calibration (predicted → actual): ${ml.calibration.filter((c) => c.n).map((c) => `${esc(c.pred)}: ${fx(c.actual_pct, 0)}% (${c.n})`).join(" · ")}</div>`
+        : `<div class="muted">${esc(ml.why)}</div>`}</div>
+    <div class="box"><div class="sec">PROP REPLAY · ${esc(pr.firm || "")} <span class="muted">${esc(pr.basis || "")} · ${pr.horizon_days || ""} trading days per evaluation</span></div>
+      ${pr.available ? `<table class="tbl"><thead><tr><th>RISK / TRADE</th><th>PASS %</th><th>FAIL %</th><th>DAYS TO PASS</th></tr></thead><tbody>
+        ${pr.rows.map((x) => `<tr class="${x.risk_pct === pr.recommended.risk_pct ? "sel" : ""}"><td class="sym">${x.risk_pct}% (${money(x.risk_usd)})</td><td class="up">${fx(x.pass_pct, 0)}</td><td class="down">${fx(x.fail_pct, 0)}</td><td>${x.median_days ?? "—"}</td></tr>`).join("")}</tbody></table>`
+        : '<div class="muted">Not enough trades in the later part.</div>'}</div>
+    ${LAB.opt ? labOpt() : ""}
+    <div class="box"><div class="sec">LATEST TRADES</div><table class="tbl"><thead><tr><th>DATE</th><th>SIDE</th><th>ENTRY</th><th>STOP</th><th>TP1</th><th>TP2</th><th>EXIT</th><th>R</th></tr></thead><tbody>
+      ${r.recent.slice().reverse().map((t) => `<tr><td>${esc(t.date)}</td><td class="${t.side > 0 ? "up" : "down"}">${t.side > 0 ? "LONG" : "SHORT"}</td><td>${px(r.market, t.entry)}</td><td>${px(r.market, t.stop)}</td>
+        <td>${px(r.market, t.tp1)}</td><td>${t.tp2 == null ? "—" : px(r.market, t.tp2)}</td><td>${esc(t.exit)}</td><td class="${cls(t.R)}">${signed(t.R, 2)}</td></tr>`).join("")}</tbody></table>
+      <div class="muted">${r.notes.map(esc).join(" ")}</div></div>`;
+}
+
+function labOpt() {
+  const o = LAB.opt, c = o.chosen_on_training, y = o.your_setting;
+  const row = (k, x) => x ? `<tr><td class="sym">${k}</td><td><small>${esc(JSON.stringify(x.params))}</small></td><td>${x.train.n ?? 0}</td><td class="${cls(x.train.avg_r)}">${signed(x.train.avg_r, 3)}</td>
+    <td>${x.holdout.n ?? 0}</td><td class="${cls(x.holdout.avg_r)}">${signed(x.holdout.avg_r, 3)}</td></tr>` : "";
+  return `<div class="box"><div class="sec">EXIT OPTIMISER <span class="muted">${o.combos_tested} combinations, chosen on data before ${esc(o.holdout_from)}</span></div>
+    <table class="tbl"><thead><tr><th></th><th>STOP / TP1 / TP2</th><th>TRAIN N</th><th>TRAIN AVG R</th><th>LATER N</th><th>LATER AVG R</th></tr></thead><tbody>
+      ${row("Chosen on training", c)}${row("Your setting", y)}${o.table.slice(1, 6).map((x, i) => row(`#${i + 2}`, x)).join("")}</tbody></table>
+    <div class="muted">${esc(o.note)}</div>${c ? '<div class="dt-tdrow" style="margin-top:4px"><button class="tbtn" data-labapply="1">APPLY CHOSEN EXITS</button></div>' : ""}</div>`;
+}
+
+function labGaps() {
+  const g = LAB.gaps;
+  if (!g || LAB.cfg.strategy !== "gap_fill") return "";
+  const t = g.today;
+  return `<div class="box"><div class="sec">GAP FILL PROBABILITY · ${esc(g.market)} <span class="muted">${g.sessions} sessions ${esc(g.from)} → ${esc(g.to)} · regular session vs prior close</span></div>
+    ${t ? `<div class="notice">Today: gap ${signed(t.gap_pts, 2)} pts (${signed(t.gap_sigma, 2)} σ) from the prior close ${px(g.market, t.prior_close)}.
+      ${t.history ? `Gaps like this filled by 10:30 ${fx(t.history.by_1030.pct, 0)}%, by noon ${fx(t.history.by_1200.pct, 0)}%, by the close ${fx(t.history.by_close.pct, 0)}% ${ci(t.history.by_close.ci)} (${t.history.n} cases).` : ""}</div>` : ""}
+    <table class="tbl"><thead><tr><th>GAP (σ)</th><th>DIRECTION</th><th>CASES</th><th>BY 10:30</th><th>BY NOON</th><th>BY CLOSE</th><th>MEDIAN TIME</th></tr></thead><tbody>
+      ${g.table.map((r) => `<tr><td class="sym">${esc(r.bucket)}</td><td>${esc(r.direction)}</td><td>${r.n}</td><td>${fx(r.by_1030.pct, 0)}%</td><td>${fx(r.by_1200.pct, 0)}%</td>
+        <td>${fx(r.by_close.pct, 0)}% ${ci(r.by_close.ci)}</td><td>${r.median_minutes == null ? "—" : fx(r.median_minutes, 0) + " min"}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+function labRender() {
+  if (S.view !== "LAB" || !LAB.schema) return;
+  const sc = LAB.schema, c = LAB.cfg, t = sc.templates[c.strategy];
+  $("#view").innerHTML = `<div class="dt">
+    <div class="box"><div class="sec">SIGNAL LAB · EDITABLE STRATEGIES ON REAL HISTORY <span class="muted">Databento 1-minute bars · micro contracts (NG full size)</span></div>
+      <div class="muted">Pick a market and a strategy, change the chart timeframe, parameters and filters, and run the backtest. Fills are simulated on
+        1-minute bars with costs. Probabilities come from the backtest with 95% ranges; the ML probability comes from a model trained only on earlier years.
+        Nothing is typed in or simulated.</div>
+      <div class="form" style="margin-top:6px">
+        <label>Market<select data-lab="top" data-key="market">${sc.markets.map((m) => `<option ${m === c.market ? "selected" : ""}>${m}</option>`).join("")}</select></label>
+        <label>Strategy<select data-lab="top" data-key="strategy">${Object.entries(sc.templates).map(([k, v]) => `<option value="${k}" ${k === c.strategy ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select></label>
+        <label>Chart (minutes)<select data-lab="top" data-key="timeframe">${sc.timeframes.map((x) => `<option ${x === c.timeframe ? "selected" : ""}>${x}</option>`).join("")}</select></label>
+        <label>Prop firm<select data-lab="top" data-key="firmplan">${sc.firms.map((f) => `<option value="${esc(f.firm)}|${esc(f.plan)}" ${`${f.firm}|${f.plan}` === `${c.firm}|${c.plan}` ? "selected" : ""}>${esc(f.name)}</option>`).join("")}</select></label></div>
+      <div class="muted" style="margin-top:4px">${esc(t.about)}</div>
+      <div class="sec" style="margin-top:6px">PARAMETERS</div><div class="form">${t.params.map((p) => labField(p, c.params[p.key], "param")).join("")}</div>
+      <div class="sec" style="margin-top:6px">FILTERS &amp; ML</div><div class="form">${sc.filters.map((p) => labField(p, c.filters[p.key], "filter")).join("")}</div>
+      <div class="dt-tdrow" style="margin-top:6px"><button class="tbtn on" data-labrun="1">${LAB.busy === "run" ? "RUNNING…" : "RUN BACKTEST"}</button>
+        <button class="tbtn" data-labopt="1">${LAB.busy === "opt" ? "OPTIMISING… (about a minute)" : "OPTIMISE EXITS"}</button>
+        <button class="tbtn" data-labreset="1">RESET TO DEFAULTS</button></div>
+      ${LAB.err ? `<div class="notice" style="margin-top:4px">${esc(LAB.err)}</div>` : ""}</div>
+    ${labGaps()}${labResults()}</div>`;
+}
+
+async function labRun(kind = "run") {
+  LAB.busy = kind; LAB.err = ""; labRender();
+  try {
+    const body = { ...LAB.cfg };
+    if (kind === "run") {
+      [LAB.res, LAB.gaps] = await Promise.all([api("/api/lab/backtest", { method: "POST", body, timeout: 180000 }),
+        LAB.cfg.strategy === "gap_fill" ? api(`/api/lab/gaps?market=${LAB.cfg.market}`, { timeout: 120000 }) : Promise.resolve(null)]);
+      LAB.opt = null;
+    } else LAB.opt = await api("/api/lab/optimize", { method: "POST", body, timeout: 300000 });
+  } catch (e) { LAB.err = e.message; }
+  LAB.busy = ""; labRender();
+}
+
+async function labView(v) {
+  setTitle("SIGNAL LAB · EDITABLE STRATEGIES ON REAL HISTORY");
+  tools("");
+  v.innerHTML = '<div class="pad muted">Loading the Signal Lab…</div>';
+  LAB.schema = LAB.schema || await api("/api/lab/schema");
+  LAB.cfg = LAB.cfg || labDefaults("gap_fill");
+  labRender();
+  if (!LAB.res) await labRun();
+}
+VIEWS.LAB = (v) => labView(v);
+
+function labOpen(market, strategy) {                       // used by the CHAMELEON basket
+  LAB.cfg = { ...labDefaults(strategy), market };
+  LAB.res = null;
+  S.view = "LAB";
+  renderView();
+}
+
+document.addEventListener("click", (ev) => {
+  if (S.view !== "LAB" || LAB.busy) return;
+  if (ev.target.closest("[data-labrun]")) labRun("run");
+  if (ev.target.closest("[data-labopt]")) labRun("opt");
+  if (ev.target.closest("[data-labreset]")) { LAB.cfg = labDefaults(LAB.cfg.strategy); labRender(); }
+  if (ev.target.closest("[data-labapply]") && LAB.opt?.chosen_on_training) { Object.assign(LAB.cfg.params, LAB.opt.chosen_on_training.params); labRun("run"); }
+});
+document.addEventListener("change", (ev) => {
+  const el = ev.target.closest("[data-lab]");
+  if (!el || S.view !== "LAB") return;
+  const scope = el.dataset.lab, key = el.dataset.key, raw = el.value;
+  const val = el.tagName === "SELECT" ? (raw === "true" ? true : raw === "false" ? false : isNaN(Number(raw)) ? raw : Number(raw)) : Number(raw);
+  if (scope === "top") {
+    if (key === "strategy") { const keep = { market: LAB.cfg.market, firm: LAB.cfg.firm, plan: LAB.cfg.plan, filters: LAB.cfg.filters }; LAB.cfg = { ...labDefaults(raw), ...keep }; }
+    else if (key === "firmplan") { const [f, p] = raw.split("|"); LAB.cfg.firm = f; LAB.cfg.plan = p; }
+    else LAB.cfg[key] = key === "timeframe" ? Number(raw) : raw;
+    labRender();
+  } else if (scope === "param") LAB.cfg.params[key] = val;
+  else LAB.cfg.filters[key] = val;
+});

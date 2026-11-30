@@ -14,6 +14,11 @@ MVP markets: ES NQ YM GC CL NG (+ micros). Tests: `cd backend && python -m pytes
   CHAMELEON = adaptive market playbook (daily regime, noise-based minimum stop, release lockouts, micro sizing);
   WIZARD = prop pass planner (Monte Carlo of the trader's own stats under the firm's rules). The ES/NQ research lead
   is only logged forward in `app/lab/shadow.py` (pre-registered verdict after 250 trades); never show it as a trade.
+- **Signal Lab** (`backend/app/strategylab/`, `frontend/lab.js`, docs/SIGNAL_LAB.md): editable templates backtested on the
+  real 1-minute history only (refuse simulated data), fills on 1-minute bars, probabilities with 95% ranges, the
+  none/weak/promising/strong verdict (never call a setting proven without t >= 3 and a profitable held-out part),
+  walk-forward ML, prop replay of real trades, exit optimiser on the earlier part only. New templates go in
+  `strategylab/templates.py` and must pass the no-look-ahead test in tests/test_strategylab.py.
 - **Research code** lives in `backend/app/lab/` (hourly engine, strategy library, study) and `backend/app/research/`.
   Add new strategies to `app/lab/strategies.py` (+ grid) and run them through `app/lab/study.py`; parameter optimisation
   goes through `app/lab/search.py` (pre-registered grid, walk-forward, SPA/PBO/deflated Sharpe on decidable variants).
