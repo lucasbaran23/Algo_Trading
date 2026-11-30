@@ -357,6 +357,16 @@ FILTERS = [P("vol_regime", "Volatility regime", "choice", "any", choices=["any",
              help="keep only trades whose walk-forward model probability of reaching TP1 is at least this")]
 
 
+RUNNER_EXITS = [P("tp1_pts", "TP1 in points (0 = use the setting above)", "float", 0, 0, 5000, 0.25,
+                  help="take the first part off a fixed number of points from the fill (dollars = points x point value)"),
+                P("runner", "Rest of the position after TP1", "choice", "target", choices=["target", "trail", "close"],
+                  help="target = exit at TP2; trail = trailing stop; close = no target, held to the session close"),
+                P("trail_r", "Trailing distance (R)", "float", 1.0, 0.25, 5, 0.25,
+                  help="trailing runner: stop follows the best price since TP1 at this many R")]
+for _t in TEMPLATES.values():
+    _t["params"] = _t["params"] + RUNNER_EXITS
+
+
 def defaults(name: str) -> dict:
     return {x["key"]: x["default"] for x in TEMPLATES[name]["params"]}
 

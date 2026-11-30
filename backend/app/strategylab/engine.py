@@ -5,7 +5,10 @@ down bar open->high->low; a limit fills only if price trades through it by one t
 open fills at the open / at the target; the rest of an entry bar after a mid-bar fill is resolved worst-case: if the
 stop lies in that bar it is assumed hit and targets in that bar do not count).
 Two targets: `split`% of the position closes at TP1, the rest at TP2 (stop moved to the entry after TP1 if chosen);
-anything open is closed at the session's last minute.
+anything open is closed at the session's last minute. TP1 may be a fixed distance in points from the fill instead.
+Runner (the part left after TP1): 'target' = TP2, 'close' = no target, held to the session close behind its stop,
+'trail' = the stop follows the best price since TP1 at `trail_r` x the initial risk; it moves only at the close of
+each 1-minute bar (using that bar's extreme) and only in the trade's favour, so no bar sees its own future.
 Costs per contract: micro contracts for ES NQ YM GC CL ($1.50 per round turn), NG full size ($4.50), plus 1 tick of
 slippage on market/stop entries and on stop/time exits. R = result per contract / initial risk per contract.
 Everything is computed from the data: no number is typed in.
@@ -33,11 +36,13 @@ _LOCK = threading.Lock()
 
 # ---------------------------------------------------------------------- fills
 def sim2(A, od: dict, i0: int, i_exp: int, i_end: int, tick: float, pv: float, fee: float, split: float, be: bool,
-         slip_mult: float = 1.0) -> dict | None:
+         slip_mult: float = 1.0, runner: str = "target", trail_r: float = 1.0, tp1_pts: float = 0.0) -> dict | None:
     O, H, L, C = A
     side, kind, px = od["side"], od["kind"], od["price"]
     stop0, tp1, tp2 = od["stop"], od["tp1"], od["tp2"]
-    frac1 = 1.0 if tp2 is None else min(max(split / 100, 0.0), 1.0)
+    if runner != "target":
+        tp2 = None
+    frac1 = 1.0 if tp2 is None and runner == "target" else min(max(split / 100, 0.0), 1.0)
     e = eb = None
     at_open = False
     for j in range(i0, i_end + 1):
@@ -60,9 +65,14 @@ def sim2(A, od: dict, i0: int, i_exp: int, i_end: int, tick: float, pv: float, f
             break
     if e is None:
         return None
+    if tp1_pts > 0:                                          # TP1 a fixed distance from the actual fill
+        tp1 = e + side * tp1_pts
+        if tp2 is not None and (tp2 - tp1) * side <= 0:
+            tp2, frac1 = None, 1.0
     risk = max(abs(e - stop0), 4 * tick)
     parts, stop, rem, t1 = [], stop0, 1.0, False
     mfe = 0.0
+    best = None                                              # best price since TP1 (trailing runner)
 
     def close(price, why, j, share):
         nonlocal rem
@@ -117,6 +127,12 @@ def sim2(A, od: dict, i0: int, i_exp: int, i_end: int, tick: float, pv: float, f
                     close(tp2, "tp2", j, rem)
             if rem <= 1e-9:
                 break
+        if runner == "trail" and t1 and rem > 1e-9:          # move the trailing stop at the bar's close
+            ext = h if side > 0 else l
+            best = ext if best is None else (max(best, ext) if side > 0 else min(best, ext))
+            new = best - side * trail_r * risk
+            if (new - stop) * side > 0:
+                stop = new
         j += 1
     if rem > 1e-9:
         close(C[i_end], "time", i_end, rem)
@@ -185,8 +201,20 @@ def generate(mk: D.Market, name: str, tf: int, p: dict, f: dict, days: list[str]
                           "minute": float((od["t_start"] - d["t0"]).total_seconds() / 60), "rsi_side": float((A["rsi14"][j] - 50) * od["side"]),
                           "vwap_side": float((A["c"][j] - A["vwap"][j]) / sd * od["side"]) if sd > 0 else 0.0,
                           "risk_atr": float(abs(od["price"] - od["stop"]) / d["atr"]), "weekday": float(d["weekday"])}
+            _apply_exits(od, p)
             out.append((day, od))
     return out
+
+
+def _apply_exits(od: dict, p: dict) -> None:
+    """Shown targets follow the exit settings: TP1 in points (from the planned entry; the simulation measures it from
+    the actual fill) and no TP2 when the runner trails or is held to the close."""
+    if p.get("tp1_pts", 0) > 0:
+        od["tp1"] = od["price"] + od["side"] * p["tp1_pts"]
+        if od["tp2"] is not None and (od["tp2"] - od["tp1"]) * od["side"] <= 0:
+            od["tp2"] = None
+    if p.get("runner", "target") != "target":
+        od["tp2"] = None
 
 
 COSTS = {"micro": None, "mini": "mini", "slippage_only": "slip", "none": "none"}
@@ -223,7 +251,8 @@ def simulate(mk: D.Market, orders, p: dict, upto=None, costs: str = "micro") -> 
                 i_end = min(i_end, int(idx.searchsorted(upto, side="right") - 1))
             if i0 > i_end:
                 continue
-            t = sim2(A, od, i0, i_exp, i_end, tick, pv, fee, p.get("split", 50), p.get("be_after_tp1", True), slip_mult)
+            t = sim2(A, od, i0, i_exp, i_end, tick, pv, fee, p.get("split", 50), p.get("be_after_tp1", True), slip_mult,
+                     p.get("runner", "target"), p.get("trail_r", 1.0), p.get("tp1_pts", 0.0))
             if t:
                 res.append((od, t))
         if not res:
@@ -586,25 +615,28 @@ def optimise(md, sym: str, name: str, tf: int | None = None, params: dict | None
     stop_key = next((k for k in ("stop_buffer", "stop_atr", "stop_gap") if k in keys), None)
     grid_stop = [p0[stop_key] * m for m in (0.5, 1.0, 2.0)] if stop_key else [None]
     grid_tp1 = [0.75, 1.0, 1.5] if "tp1_r" in keys else [None]
-    grid_tp2 = [0.0, 2.0, 3.0] if "tp2_r" in keys else [None]
+    # what happens to the rest after TP1: one target only, TP2 at 2R, a 1R trailing stop, or held to the close
+    grid_exit = ([{"tp2_r": 0.0, "runner": "target"}, {"tp2_r": 2.0, "runner": "target"}] if "tp2_r" in keys else [{"runner": "target"}]) \
+        + [{"runner": "trail", "trail_r": 1.0}, {"runner": "close"}]
     days = list(mk.days.index[60:])
     cut = days[int(len(days) * (1 - HOLDOUT_SHARE))]
     rows = []
-    for s_, t1, t2 in [(a, b, c) for a in grid_stop for b in grid_tp1 for c in grid_tp2]:
+    for s_, t1, ex in [(a, b, c) for a in grid_stop for b in grid_tp1 for c in grid_exit]:
         p = dict(p0)
         if s_ is not None:
             p[stop_key] = s_
         if t1 is not None:
             p["tp1_r"] = t1
-        if t2 is not None:
-            p["tp2_r"] = t2
+        p.update(ex)
         tr = simulate(mk, generate(mk, name, tf, p, f), p)
         a = [t for t in tr if t["date"] < cut]
         b = [t for t in tr if t["date"] >= cut]
-        rows.append({"params": {k: p[k] for k in (stop_key, "tp1_r", "tp2_r") if k}, "train": stats(a), "holdout": stats(b)})
+        shown = [k for k in (stop_key, "tp1_r", "tp2_r", "runner", "trail_r") if k and k in p and (k != "trail_r" or p["runner"] == "trail")]
+        rows.append({"params": {k: p[k] for k in shown}, "train": stats(a), "holdout": stats(b)})
     ok = [r for r in rows if r["train"].get("n", 0) >= 40]
     best = max(ok, key=lambda r: r["train"]["avg_r"]) if ok else None
-    cur = next((r for r in rows if all(abs(float(r["params"][k]) - float(p0[k])) < 1e-9 for k in r["params"])), None)
+    same = lambda a, b: a == b if isinstance(a, str) or isinstance(b, str) else abs(float(a) - float(b)) < 1e-9
+    cur = next((r for r in rows if all(same(r["params"][k], p0[k]) for k in r["params"])), None)
     return {"market": sym, "strategy": name, "timeframe": tf, "combos_tested": len(rows), "holdout_from": cut,
             "chosen_on_training": best, "your_setting": cur,
             "table": sorted(rows, key=lambda r: -(r["train"].get("avg_r") or -9))[:10],

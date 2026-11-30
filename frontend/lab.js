@@ -117,6 +117,15 @@ function labGaps() {
         <td>${fx(r.by_close.pct, 0)}% ${ci(r.by_close.ci)}</td><td>${r.median_minutes == null ? "—" : fx(r.median_minutes, 0) + " min"}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
+function labPointsHint(sc, c) {
+  const ct = sc.contracts?.[c.market];
+  if (!ct) return "";
+  const pts = +c.params.tp1_pts || 0, pv = ct.point_value, usd = (v) => "$" + v.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  return `<div class="muted" style="margin-top:2px">${esc(ct.name)}: 1 point = ${usd(pv)} per contract${pts > 0 ? ` · TP1 ${fx(pts, 2)} points = ${usd(pts * pv)} per contract` : ""}.
+    Scaling out needs at least 2 contracts: "Size at TP1" 50% = 1 of 2 off at TP1, the stop on the other moves to the entry, and the rest
+    follows the runner setting.</div>`;
+}
+
 function labRender() {
   if (S.view !== "LAB" || !LAB.schema) return;
   const sc = LAB.schema, c = LAB.cfg, t = sc.templates[c.strategy];
@@ -132,6 +141,7 @@ function labRender() {
         <label>Prop firm<select data-lab="top" data-key="firmplan">${sc.firms.map((f) => `<option value="${esc(f.firm)}|${esc(f.plan)}" ${`${f.firm}|${f.plan}` === `${c.firm}|${c.plan}` ? "selected" : ""}>${esc(f.name)}</option>`).join("")}</select></label></div>
       <div class="muted" style="margin-top:4px">${esc(t.about)}</div>
       <div class="sec" style="margin-top:6px">PARAMETERS</div><div class="form">${t.params.map((p) => labField(p, c.params[p.key], "param")).join("")}</div>
+      ${labPointsHint(sc, c)}
       <div class="sec" style="margin-top:6px">FILTERS &amp; ML</div><div class="form">${sc.filters.map((p) => labField(p, c.filters[p.key], "filter")).join("")}</div>
       <div class="dt-tdrow" style="margin-top:6px"><button class="tbtn on" data-labrun="1">${LAB.busy === "run" ? "RUNNING…" : "RUN BACKTEST"}</button>
         <button class="tbtn" data-labopt="1">${LAB.busy === "opt" ? "OPTIMISING… (about a minute)" : "OPTIMISE EXITS"}</button>
@@ -188,6 +198,6 @@ document.addEventListener("change", (ev) => {
     else if (key === "firmplan") { const [f, p] = raw.split("|"); LAB.cfg.firm = f; LAB.cfg.plan = p; }
     else LAB.cfg[key] = key === "timeframe" ? Number(raw) : raw;
     labRender();
-  } else if (scope === "param") LAB.cfg.params[key] = val;
+  } else if (scope === "param") { LAB.cfg.params[key] = val; if (key === "tp1_pts") labRender(); }
   else LAB.cfg.filters[key] = val;
 });

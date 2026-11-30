@@ -792,7 +792,10 @@ def _lab_call(fn):
 @app.get("/api/lab/schema")
 def lab_schema():
     from .strategylab import templates
-    return {**templates.schema(), "markets": ["ES", "NQ", "YM", "GC", "CL", "NG"], "firms": __import__("app.risk.passplan", fromlist=["firms"]).firms()}
+    from .risk import playbook
+    mk = ["ES", "NQ", "YM", "GC", "CL", "NG"]
+    return {**templates.schema(), "markets": mk, "contracts": {m: playbook.contract(m) for m in mk},
+            "firms": __import__("app.risk.passplan", fromlist=["firms"]).firms()}
 
 
 @app.post("/api/lab/backtest")

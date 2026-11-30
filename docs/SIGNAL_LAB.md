@@ -18,6 +18,11 @@ with default settings (the signal basket) next to the backtest scoreboard.
 | News release breakout | on a release day, stop orders at the range of the first minutes after an in-session release | range minutes, stop, how long the orders live |
 
 Every template has TP1 / TP2 (R multiples or levels), the share closed at TP1 and an optional break-even stop after TP1.
+**Scaling out**: TP1 can instead be a fixed number of points from the fill (the form shows the dollars per contract),
+and the part left after TP1 (the runner) can exit at TP2, follow a trailing stop (k x the initial risk behind the best
+price since TP1, moved at the close of each 1-minute bar and only in the trade's favour) or be held to the session
+close behind its stop. "Size at TP1" 50% with 2 contracts = take 1 off at TP1, stop on the other to the entry. The
+exit optimiser tries one target, TP2 at 2R, a 1R trail and hold-to-close for every stop and TP1 setting.
 Filters for all: volatility regime, daily trend (with / against), release days, earnings-season window, gap size,
 weekdays, and an ML probability threshold.
 
@@ -56,3 +61,25 @@ Before costs, 16 of the 48 pairs are positive (average -0.03R per trade vs -0.13
 GC false breakout +0.080R (t 1.9) that turns into -0.070R after costs, NQ 15-minute ORB +0.056R (t 2.3; +0.038R after
 costs), YM / NQ / ES false breakout +0.04-0.05R. None reaches t >= 3 even before costs, and costs cannot be avoided in
 real trading, so the before-costs view is for finding ideas that could survive with wider stops or limit entries.
+
+## Scaling out and runners (2026-11-30)
+The same orders of all 48 default template/market pairs under seven exit styles fixed in advance (all out at TP1; half
+at TP1 + break-even + TP2 at 2R, the default; runner held to the close; runner trailing 1R or 2R; trailing 1R without
+break-even; half off at a fixed number of points equal to the pair's median risk + 1R trail). Micro costs, Jul 2019 -
+Nov 2026:
+
+| Exit style | Avg R before costs | Avg R after costs | Pairs positive (full and later part) | Avg best prop pass (Topstep 50K) |
+|---|---|---|---|---|
+| All out at TP1 | -0.034 | -0.127 | 1 | 11.9% |
+| Half TP1, BE, half TP2 (default) | -0.029 | -0.127 | 1 | 12.0% |
+| Half TP1, BE, runner to the close | -0.011 | -0.113 | 5 | 6.4% |
+| Half TP1, BE, trail 1R | -0.028 | -0.130 | 1 | 11.5% |
+| Half TP1, BE, trail 2R | -0.021 | -0.123 | 1 | 9.2% |
+| Half TP1, no BE, trail 1R | -0.028 | -0.130 | 1 | 11.9% |
+| Half at fixed points, BE, trail 1R | -0.021 | -0.124 | 4 | 12.1% |
+
+The exit style moves the average trade by at most about 0.015R: it changes the shape of the results (more scratch
+trades, a few large winners), not the edge, because the entries do not show follow-through after TP1 on average and
+the break-even exit is a stop that pays fees and a tick. No pair reaches t >= 2 under any style (336 tests). Runners
+lower prop pass rates where a 50% consistency rule applies: one big runner day breaks it (NQ std-dev reversion held to
+the close: 6.9% with the rule, 33.9% without).

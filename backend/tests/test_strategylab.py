@@ -106,3 +106,41 @@ def test_cost_modes_order_and_breakdown():
     assert r["none"] > r["slippage_only"] > r["mini"] > r["micro"]           # each cost layer lowers the average trade
     out = E.run(None, "ES", "orb", 5, {}, {}, mk=mk, with_today=False)["costs"]
     assert out["cost_per_trade_r"] > 0 and out["gross"]["avg_r"] > out["net"]["avg_r"] and "MES" in out["assumed"]
+
+
+def test_runner_exits_and_points_target():
+    # long at the open of bar 0 (100), stop 99, TP1 101; slippage 1 tick = 0.25R on the market entry and on stop/time exits
+    up = [(100, 100.2, 99.9, 100.1), (100.1, 101.2, 100.0, 101.1), (101.1, 103.0, 101.0, 102.9)]
+    A = _arr(up)
+    tgt = E.sim2(A, _od(), 0, 0, 2, 0.25, 50, 0.0, 50, True)
+    run = E.sim2(A, _od(), 0, 0, 2, 0.25, 50, 0.0, 50, True, runner="close")
+    assert tgt["R"] == pytest.approx(0.5 * 0.75 + 0.5 * 1.75)                   # TP2 at 102
+    assert run["R"] == pytest.approx(0.5 * 0.75 + 0.5 * (2.9 - 0.5)) and not run["tp2_hit"] and run["exit"] == "time"
+    # trailing 1R: after TP1 (bar 1, high 101.2) the stop moves to 100.2 at that bar's close; bar 2 makes 102.5 and dips to
+    # 100.9 in the same minute: the stop only moves at the close (to 101.5), so bar 3 opening at 101.0 exits there
+    A = _arr([up[0], up[1], (101.1, 102.5, 100.9, 101.0), (101.0, 101.2, 100.5, 100.6), (100.6, 100.7, 100.4, 100.5)])
+    t = E.sim2(A, _od(), 0, 0, 4, 0.25, 50, 0.0, 50, True, runner="trail", trail_r=1.0)
+    assert t["exit"] == "stop" and t["x_bar"] == 3 and t["R"] == pytest.approx(0.5 * 0.75 + 0.5 * (1.0 - 0.5))
+    # the trailing stop never loosens and never goes below break-even
+    A = _arr([up[0], up[1], (101.1, 101.15, 99.0, 99.2)])
+    t = E.sim2(A, _od(), 0, 0, 2, 0.25, 50, 0.0, 50, True, runner="trail", trail_r=3.0)
+    assert t["exit"] == "stop" and t["R"] == pytest.approx(0.5 * 0.75 + 0.5 * (0.0 - 0.5))
+    # TP1 in points is measured from the actual fill
+    A = _arr([(100, 100.6, 99.9, 100.5), (100.5, 100.6, 100.4, 100.5)])
+    t = E.sim2(A, _od(tp1=105.0), 0, 0, 1, 0.25, 50, 0.0, 50, True, runner="close", tp1_pts=0.5)
+    assert t["tp1_hit"]
+    p = TP.clean_params("orb", {"tp1_pts": 10, "runner": "trail", "trail_r": 1.5})
+    assert p["runner"] == "trail" and p["tp1_pts"] == 10
+    with pytest.raises(ValueError):
+        TP.clean_params("orb", {"runner": "moon"})
+    od = {"side": 1, "price": 100.0, "tp1": 101.0, "tp2": 102.0}
+    E._apply_exits(od, p)
+    assert od["tp1"] == 110.0 and od["tp2"] is None
+
+
+def test_optimiser_tries_runner_styles():
+    mk = _market(days=90)
+    o = E.optimise(None, "ES", "orb", 5, {}, {}, mk=mk)
+    assert o["combos_tested"] == 3 * 3 * 4                              # stop x TP1 x (one target, TP2 2R, trail 1R, to close)
+    assert o["your_setting"] is not None and o["your_setting"]["params"]["runner"] == "target"
+    assert {r["params"]["runner"] for r in o["table"]} <= {"target", "trail", "close"}
