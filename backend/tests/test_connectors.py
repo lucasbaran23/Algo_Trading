@@ -129,3 +129,22 @@ def test_databento_backfill_older_history_never_rebuys_stored_range(monkeypatch,
     out = databento.backfill(_MD(), "ES", 0, dry_run=True, start_date="2019-07-07")
     # yearly chunks (plus the leap-day remainder), all ending where the stored Databento range starts (22:01 UTC)
     assert out["chunks"] == 6 and out["to"] == "2024-07-07T22:01"
+
+
+def test_databento_backfill_fills_a_hole_inside_the_stored_range(monkeypatch, tmp_path):
+    import dataclasses
+    from app.data import intraday
+    monkeypatch.setenv("DATABENTO_API_KEY", "db-test")
+    monkeypatch.setattr(databento, "available_end", lambda schema="ohlcv-1m": datetime(2026, 11, 29, 11, 45, tzinfo=timezone.utc))
+    monkeypatch.setattr(databento, "cost", lambda *a: 1.0)
+
+    class _MD:
+        settings = dataclasses.replace(Settings(), cache_dir=tmp_path)
+    idx = pd.date_range("2019-07-07 18:01", "2026-11-27 13:00", freq="6h")
+    idx = idx[(idx < "2023-07-07") | (idx > "2024-07-08")]              # a missing year, e.g. a failed chunk
+    have = pd.DataFrame({"open": 1.0, "high": 1.0, "low": 1.0, "close": 1.0, "volume": 1.0, "res": 1, "src": "DB"}, index=pd.DatetimeIndex(idx, name="ts"))
+    p = intraday._store_path(_MD(), "GC")
+    p.parent.mkdir(parents=True, exist_ok=True)
+    have.to_csv(p, compression="gzip")
+    out = databento.backfill(_MD(), "GC", 0, dry_run=True, start_date="2019-07-07")
+    assert out["chunks"] >= 1 and "2023-07-0" <= out["to"] <= "2024-07-09"

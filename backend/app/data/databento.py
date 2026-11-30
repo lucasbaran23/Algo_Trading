@@ -20,6 +20,7 @@ import logging
 import os
 from datetime import date, datetime, timedelta, timezone
 
+import numpy as np
 import pandas as pd
 
 log = logging.getLogger(__name__)
@@ -106,15 +107,21 @@ def backfill(md, symbol: str = "NG", years: float = 2.0, max_usd: float | None =
     start = (datetime.fromisoformat(start_date).replace(tzinfo=timezone.utc) if start_date
              else end - timedelta(days=int(365 * years)))
     path = intraday._store_path(md, symbol) if md is not None else None
-    have = None
+    have, holes = None, []
     if path is not None and path.exists():
         old = pd.read_csv(path, index_col="ts", parse_dates=["ts"])
         db = old[old["src"] == "DB"] if "src" in old else old.iloc[0:0]
         if len(db):
-            have = tuple(pd.Timestamp(x).tz_localize("America/New_York").tz_convert("UTC").to_pydatetime() for x in (db.index.min(), db.index.max()))
+            utc = lambda x: pd.Timestamp(x).tz_localize("America/New_York").tz_convert("UTC").to_pydatetime()  # noqa: E731
+            have = (utc(db.index.min()), utc(db.index.max()))
+            ix = db.index.sort_values()
+            gap = ix[1:] - ix[:-1]
+            for k in np.where(gap > pd.Timedelta(days=5))[0]:           # holes inside the stored range (e.g. a failed chunk)
+                holes.append((utc(ix[k]), utc(ix[k + 1])))
     # only the parts NOT already covered by Databento bars: before the stored range and after it (so nothing is bought
     # twice); a gap of a few days is only a weekend or holiday (the daily top-up handles fresh days)
     segments = [(start, end)] if not have else [(start, min(end, have[0])), (max(start, have[1] - timedelta(minutes=1)), end)]
+    segments += [(max(a, start), min(b, end)) for a, b in holes]
     chunks = []
     for s0, s1 in segments:
         if s1 <= s0 or (have and s1 - s0 <= timedelta(days=4)):
