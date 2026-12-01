@@ -94,3 +94,38 @@ NG at 09:00 and short NQ at 13:00-13:10.
   two is a large part of a 30-tick micro stop.
 - Not yet encoded: the trader's own horizontal support / resistance lines, divergences read before TradingView confirms
   them (5 bars later), and their stop placement. Those need the trader's exact definitions or a longer journal.
+
+## Third test: daily / 4h / 1h moving averages and divergences acted on early (2026-12-01)
+The trader clarified: daily, 4h and 1h moving averages for support / resistance, and divergences acted on before
+they are confirmed; results judged before costs (they pass with their real costs included). With a strict forming
+divergence (the bar in progress makes the new extreme beyond the last confirmed RSI pivot while RSI holds), the
+trader's two best entries had one: NG 08:59 on the 5m and 1h charts (3.372 under the 07:40 swing 3.398, RSI 30 vs 19)
+and MNQ 13:20 on the 1h chart (new high over the 01:00 swing, RSI 63 vs 66). A 5m bearish divergence was forming on NG
+10:50-11:10, the time of the MNG 11:11 short.
+
+Rule (`backend/app/lab/topdown_early.py`, pre-registered): daily bias as before, 4h and 1h pulled back against it, and
+a forming 1h RSI divergence in the bias direction (the 1h bar in progress, checked at every 5-minute close). On
+2026-11-30 it went long NG at 09:00 and short NQ at 12:55, 13:00 and 13:20.
+
+Before costs, Jul 2019 - Nov 2026:
+
+| Market | Trades (per month) | Avg R | t | Earlier 70% | Later 30% |
+|---|---|---|---|---|---|
+| NG | 107 (1.2) | +0.038 | 0.4 | -0.008 | +0.148 |
+| GC | 92 (1.0) | +0.072 | 0.8 | +0.195 | -0.226 |
+| NQ | 139 (1.6) | +0.042 | 0.6 | +0.058 | +0.002 |
+| ES | 130 (1.5) | +0.067 | 0.9 | +0.033 | +0.165 |
+| YM | 141 (1.6) | +0.015 | 0.2 | -0.015 | +0.064 |
+| CL | 120 (1.3) | +0.050 | 0.6 | +0.101 | -0.074 |
+| All six | 729 (8.2) | +0.046 | about 1.4 | +0.056 | +0.023 |
+
+- Positive on all six markets before costs, the first of the three rules to be. But it is rare (about one trade a month
+  per market) and no market, nor the six together, is distinguishable from zero yet (t 0.2-0.9; about 1.4 pooled,
+  less in truth because ES / NQ / YM move together). Verdict: weak at best.
+- Acting early matters: waiting for TradingView's confirmation on the 1h chart turns it negative (299 trades, -0.064R).
+- A forming 5m divergence instead: 2,434 trades at +0.002R (nothing). Both 5m and 1h, a moving average within one 1h
+  ATR, or a stop beyond the divergence extreme: too few trades or mixed results; dropping the 4h / 1h conditions gives
+  a similar +0.03R on twice the trades.
+- After costs (in the results file) it is about flat (-0.05R to +0.02R).
+- Many rules and variants have now been tried on this history for this trader, so a single good-looking line is
+  expected by chance. The way to settle it is forward: log every setup as it forms from now on.
