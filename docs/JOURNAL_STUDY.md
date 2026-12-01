@@ -58,3 +58,39 @@ is in what the rule does not capture: which flushes to take, how much heat to al
 fills) cannot tell skill from luck. The way to find out is a journal of a few hundred trades, each tagged like the
 table above, and then two questions: do the trader's picks beat the mechanical rule on the same days, and which
 conditions separate their winners from their losers.
+
+## Second test: the trader's top-down method (2026-12-01)
+The trader pointed out that the first rule was not their method: they read RSI and moving averages as support and
+resistance on several timeframes, respect the longer timeframe's moving average, and use RSI divergences, top down.
+Rebuilt on D / 4h / 1h / 15m / 5m / 1m (bars from the 18:00 session start, only what was visible at the entry), every
+NG entry had the same picture: daily up (above EMA 50 / SMA 100 / EMA 200, EMA 50 rising), 4h pulling back (below its
+EMA 50, above its EMA 200, RSI about 31), 1h-1m below their averages. The 09:00 longs came with 1h RSI 25-27, 15m
+27-30, 5m 30-34; the MNQ short was the mirror (daily down, 4h bouncing between its EMA 50 and EMA 200, 15m/5m RSI
+64-67). The 11:11 MNG short sat on the 5m SMA 100 / 15m EMA 50; the MGC 08:52 loser was bought against a daily
+downtrend. TradingView's daily pivots could not be reproduced exactly from the 1-minute data, so pivots were left out.
+
+Rule (`backend/app/lab/topdown.py`, pre-registered before the history was seen): daily bias from the daily EMA 50 /
+EMA 200 and the EMA 50 slope; 4h pulled back against it (between its EMA 50 and EMA 200); 15m and 5m RSI 14 <= 36
+(>= 64 for shorts), decided at 5-minute closes; the same exits and costs as the first test. On 2026-11-30 it went long
+NG at 09:00 and short NQ at 13:00-13:10.
+
+| Traded as | Trades (per month) | Avg R after costs | Before costs | t after costs | Later 30% |
+|---|---|---|---|---|---|
+| NG | 383 (4.3) | -0.047 | +0.034 | -1.0 | -0.047 |
+| MNG | 383 (4.3) | -0.109 | +0.034 | -2.4 | -0.105 |
+| MGC | 353 (4.0) | -0.031 | +0.027 | -0.7 | +0.006 |
+| MNQ | 490 (5.5) | -0.063 | -0.044 | -1.6 | -0.178 |
+| MES (not traded) | 485 (5.4) | -0.195 | -0.139 | -4.9 | -0.229 |
+| MYM (not traded) | 545 (6.1) | -0.006 | +0.045 | -0.2 | +0.094 |
+| MCL (not traded) | 404 (4.5) | -0.054 | +0.050 | -1.2 | +0.001 |
+
+- **Verdict: none on every market after costs**, but far closer than the 1-minute rule: before costs it is slightly
+  positive on NG, MGC, MYM and MCL (t <= 1.2, so not distinguishable from zero).
+- The top-down filter does carry information: without the 4-hour condition the same trigger loses about twice as much
+  (NG -0.091R, MES -0.120R, MYM -0.107R).
+- Variants: a confirmed RSI-divergence trigger (-0.02R to -0.13R after costs; about 0 to +0.05R before), higher-timeframe
+  moving averages as support (NG +0.057R before costs, t 1.7; -0.031R after), RSI 30/70, a 7 ATR stop: none passes.
+- Costs decide most of it: the same NG signals lose -0.047R as NG and -0.109R as MNG, because $1.92 plus a tick or
+  two is a large part of a 30-tick micro stop.
+- Not yet encoded: the trader's own horizontal support / resistance lines, divergences read before TradingView confirms
+  them (5 bars later), and their stop placement. Those need the trader's exact definitions or a longer journal.
