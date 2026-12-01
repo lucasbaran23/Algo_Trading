@@ -401,6 +401,8 @@ label.opt { display: flex; gap: 4px; align-items: center; color: var(--ink-2); c
 .dt-row > *, .dt > *, .box { min-width: 0; }
 .box { overflow-x: auto; }
 .tbl-wrap { overflow-x: auto; max-width: 100%; }
+.agt-chip.warn, .tbl td.warn { color: var(--warn); }
+.agt-chip { display: inline-block; padding: 0 6px; margin: 1px 3px 1px 0; border: 1px solid var(--line); border-radius: 10px; font-size: 11px; white-space: nowrap; }
 .box > svg, .opt-svg { max-width: 100%; height: auto; }
 @media (max-width: 600px) {
   .sec { flex-wrap: wrap; }

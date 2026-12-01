@@ -36,7 +36,7 @@ LIMITS = {
 FEATURE_PATHS: list[tuple[str, str]] = [
     ("/api/insider", "pro"), ("/api/tsignals", "pro"), ("/api/matrix", "pro"), ("/api/forecast", "pro"),
     ("/api/backtest", "pro"), ("/api/prop", "pro"), ("/api/orders", "pro"), ("/api/intraday/", "pro"),
-    ("/api/alerts/rules", "pro"), ("/api/indices", "pro"), ("/api/chameleon", "premium"), ("/api/wizard", "premium"), ("/api/shadow", "premium"), ("/api/lab", "premium"),
+    ("/api/alerts/rules", "pro"), ("/api/indices", "pro"), ("/api/chameleon", "premium"), ("/api/wizard", "premium"), ("/api/shadow", "premium"), ("/api/lab", "premium"), ("/api/agent", "premium"),
     ("/api/options", "premium"), ("/api/backtest/gammascalp", "premium"), ("/api/backtest/gamma-regime", "premium"),
     ("/api/strategy", "premium"), ("/api/intraday/research", "premium"), ("/api/intraday/topdown", "premium"),
     ("/api/copilot", "premium"),
@@ -44,7 +44,7 @@ FEATURE_PATHS: list[tuple[str, str]] = [
 ]
 
 # Frontend views -> minimum tier (locks shown on the tabs)
-VIEW_TIERS = {"IDX": "pro", "CHM": "premium", "WIZ": "premium", "LAB": "premium", "DT": "pro", "TS": "pro", "SIG": "pro", "FCST": "pro", "PROP": "pro", "BT": "pro",
+VIEW_TIERS = {"IDX": "pro", "CHM": "premium", "WIZ": "premium", "LAB": "premium", "AGENT": "premium", "DT": "pro", "TS": "pro", "SIG": "pro", "FCST": "pro", "PROP": "pro", "BT": "pro",
               "OPT": "premium", "GS": "premium", "LX": "premium", "IR": "premium", "COP": "premium"}
 
 

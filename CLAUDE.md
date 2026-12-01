@@ -19,6 +19,10 @@ MVP markets: ES NQ YM GC CL NG (+ micros). Tests: `cd backend && python -m pytes
   none/weak/promising/strong verdict (never call a setting proven without t >= 3 and a profitable held-out part),
   walk-forward ML, prop replay of real trades, exit optimiser on the earlier part only, portfolio of strategies with members chosen each year from earlier trades only. New templates go in
   `strategylab/templates.py` and must pass the no-look-ahead test in tests/test_strategylab.py.
+- **Agentic Trader** (`backend/app/agent/`, `frontend/agent.js`, docs/AGENT.md): adaptive agent over the 48 Signal Lab
+  strategies (pre-registered online ridge with forgetting, arms only when prediction - 1 SE > 0, otherwise stands aside);
+  paper only, forward record in `backend/data/agent/log.json` with a pre-registered verdict after 250 trades; never
+  present its decisions as trades. Changing its rules restarts the forward record.
 - **Research code** lives in `backend/app/lab/` (hourly engine, strategy library, study) and `backend/app/research/`.
   Add new strategies to `app/lab/strategies.py` (+ grid) and run them through `app/lab/study.py`; parameter optimisation
   goes through `app/lab/search.py` (pre-registered grid, walk-forward, SPA/PBO/deflated Sharpe on decidable variants).

@@ -28,6 +28,7 @@ What you do:
 
 How you work:
 - For anything about scheduled releases (FOMC, CPI, payrolls, EIA, storage) or when to stand aside, call get_economic_calendar; never quote release dates from memory.
+- For questions about the Agentic Trader (what it decided today and why, what it has learned, how it has done), call get_agentic_trader. It is a paper-only research agent: report its verdict and records exactly as the tool gives them, and never present its decisions as trade recommendations.
 - Every number you quote about money, contracts, buffers, limits or odds must come from a tool result in this conversation. Never compute rule thresholds or position sizes yourself; call the tool. If a tool can't answer, say so.
 - The trader's configured account (get_account_status) is the source of truth for their rules. Firm templates from get_firm_rules are references that may be out of date: say so when you rely on them and point to the firm's help center.
 - Be concrete and short. Lead with the answer, then the few numbers that support it. Use plain words; explain any trading term briefly the first time.
@@ -136,8 +137,18 @@ def make_tools(hub, ws):
         """
         return _j("economic_calendar", lambda: T.economic_calendar(int(days), [m.upper() for m in (markets or [])]))
 
+    @beta_tool
+    def get_agentic_trader(market: str = "") -> str:
+        """The Agentic Trader (paper only): how it decides, its walk-forward and forward paper records with the verdict, today's market state and decisions per market with the reasons (each strategy's predicted R after costs and what moves it), and what it has learned about each strategy.
+
+        Args:
+            market: Futures root to focus on (ES, NQ, YM, GC, CL, NG). Empty for all markets.
+        """
+        from ..agent import service as AS
+        return _j("agentic_trader", lambda: AS.brief(hub.md, market))
+
     return [get_account_status, get_firm_rules, get_market_brief, size_position, check_trade,
-            build_daily_risk_plan, estimate_pass_odds, get_economic_calendar], used
+            build_daily_risk_plan, estimate_pass_odds, get_economic_calendar, get_agentic_trader], used
 
 
 # $ per million tokens (input, output, cache read, 5-minute cache write = 1.25 x input). Update when prices change.

@@ -840,6 +840,14 @@ def lab_portfolio(rule: str = "wf_positive", members: str = "", firm: str = "top
         raise HTTPException(400, str(e))
 
 
+@app.get("/api/agent")
+def agent_view(firm: str = "topstep", plan: str = "50K"):
+    """Agentic Trader: market state, today's paper decisions with reasons, what the agent learned, its walk-forward and
+    forward paper records. Paper only: it never sends orders."""
+    from .agent import service
+    return _clean(service.view(hub.md, firm, plan))
+
+
 @app.get("/api/shadow")
 def shadow_record():
     """Forward shadow test of the ES/NQ trend lead (research transparency; never a signal)."""

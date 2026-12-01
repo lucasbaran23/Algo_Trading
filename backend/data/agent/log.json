@@ -1,0 +1,5 @@
+{
+ "days": {},
+ "rules": "z=1.0 hl=250 lam=10.0 min_n=100 ctx=True",
+ "start": "2026-12-01"
+}

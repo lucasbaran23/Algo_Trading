@@ -268,6 +268,11 @@ def daily_loop(md) -> None:
             log.warning("Shadow test: %s", shadow.update(md))
         except Exception as exc:  # noqa: BLE001
             log.warning("Shadow test update failed: %s", exc)
+        try:                                                          # Agentic Trader: rebuild on the new data, log the forward paper record
+            from ..agent import service as agent_service
+            log.warning("Agentic Trader: %s", agent_service.refresh(md))
+        except Exception as exc:  # noqa: BLE001
+            log.warning("Agentic Trader update failed: %s", exc)
         now = datetime.now(ZoneInfo("America/New_York"))
         nxt = now.replace(hour=18, minute=30, second=0, microsecond=0)
         if nxt <= now:

@@ -474,6 +474,7 @@ const VIEWS = {
       ["FLAT", "Flatten all paper positions"],
       ["DT / INSIDER, CL DT", "Day-Trade Insider: today's game plan, levels, volume profile, regime, catalysts, ranked playbook, risk plan"],
       ["CHM / CHAMELEON", "CHAMELEON (Premium): adaptive market playbook for ES NQ YM GC CL NG: daily regime, noise-based minimum stop, release lockouts and micro sizing"],
+      ["AGENT / AGENTIC", "AGENTIC TRADER (Premium): an adaptive agent that reads each market's state before the session, predicts every Signal Lab strategy's result after costs with models it keeps updating, arms only what clears its uncertainty and otherwise stands aside; walk-forward and forward paper records, paper only"],
       ["LAB / SIGNALLAB", "SIGNAL LAB (Premium): editable strategies (gap fill, opening-range breakout, false breakout, RSI divergence, σ-spike reversion, supply/demand zones, trend pullback, release breakout) backtested on real 1-minute history with today's setup, probabilities, ML and prop replay, plus a portfolio of strategies chosen each year from earlier trades only"],
       ["WIZ / WIZARD", "WIZARD (Premium): prop-evaluation pass planner: Monte Carlo of your win rate and reward:risk under your firm's rules, best risk per trade and daily stop"],
       ["CAL / CALENDAR", "Economic calendar: FOMC (federalreserve.gov), CPI and payrolls (BLS schedule), PCE/GDP (bea.gov), ISM, EIA, API, storage, claims, COT with holiday shifts"],
@@ -501,7 +502,7 @@ const VIEWS = {
 async function renderView() {
   destroyCharts();
   document.querySelectorAll("#fkeys button").forEach((b) => b.classList.toggle("active", b.dataset.view === S.view));
-  document.body.classList.toggle("wide", ["BT", "DT", "IR", "TS", "NGD", "OPT", "GS", "LX", "PLANS", "COP", "IDX", "CLD", "GCD", "CAL", "CHM", "WIZ"].includes(S.view)); // these use the detail column too
+  document.body.classList.toggle("wide", ["BT", "DT", "IR", "TS", "NGD", "OPT", "GS", "LX", "PLANS", "COP", "IDX", "CLD", "GCD", "CAL", "CHM", "WIZ", "AGENT"].includes(S.view)); // these use the detail column too
   const v = $("#view"), view = S.view;
   v.innerHTML = "";
   try {
@@ -595,7 +596,7 @@ function renderAlerts() {
 async function runCommand(raw) {
   const parts = raw.trim().toUpperCase().split(/\s+/).filter(Boolean);
   if (!parts.length) return;
-  const views = { MON: "MON", COT: "COT", SD: "SD", "S&D": "SD", FCST: "FCST", SIG: "SIG", PROP: "PROP", ALRT: "ALRT", HELP: "HELP", BT: "BT", BACKTEST: "BT", NEWS: "NEWS", N: "NEWS", DT: "DT", INSIDER: "DT", IR: "IR", RESEARCH: "IR", TS: "TS", TRADES: "TS", SIGNALS: "TS", NGD: "NGD", GAS: "NGD", NATGAS: "NGD", OPT: "OPT", OPTIONS: "OPT", GEX: "OPT", GS: "GS", SCALP: "GS", GAMMA: "GS", LX: "LX", LEVELS: "LX", SIGMA: "LX", FADE: "LX", PLANS: "PLANS", ACCOUNT: "PLANS", BILLING: "PLANS", COP: "COP", COPILOT: "COP", AI: "COP", IDX: "IDX", INDEX: "IDX", DOW: "IDX", INDICES: "IDX", CLD: "CLD", CRUDE: "CLD", OIL: "CLD", WTI: "CLD", GCD: "GCD", GOLD: "GCD", CAL: "CAL", CALENDAR: "CAL", ECO: "CAL", CHM: "CHM", CHAMELEON: "CHM", WIZ: "WIZ", WIZARD: "WIZ", LAB: "LAB", SIGNALLAB: "LAB" };
+  const views = { MON: "MON", COT: "COT", SD: "SD", "S&D": "SD", FCST: "FCST", SIG: "SIG", PROP: "PROP", ALRT: "ALRT", HELP: "HELP", BT: "BT", BACKTEST: "BT", NEWS: "NEWS", N: "NEWS", DT: "DT", INSIDER: "DT", IR: "IR", RESEARCH: "IR", TS: "TS", TRADES: "TS", SIGNALS: "TS", NGD: "NGD", GAS: "NGD", NATGAS: "NGD", OPT: "OPT", OPTIONS: "OPT", GEX: "OPT", GS: "GS", SCALP: "GS", GAMMA: "GS", LX: "LX", LEVELS: "LX", SIGMA: "LX", FADE: "LX", PLANS: "PLANS", ACCOUNT: "PLANS", BILLING: "PLANS", COP: "COP", COPILOT: "COP", AI: "COP", IDX: "IDX", INDEX: "IDX", DOW: "IDX", INDICES: "IDX", CLD: "CLD", CRUDE: "CLD", OIL: "CLD", WTI: "CLD", GCD: "GCD", GOLD: "GCD", CAL: "CAL", CALENDAR: "CAL", ECO: "CAL", CHM: "CHM", CHAMELEON: "CHM", WIZ: "WIZ", WIZARD: "WIZ", LAB: "LAB", SIGNALLAB: "LAB", AGENT: "AGENT", AGENTIC: "AGENT", AT: "AGENT" };
   const [a, b, c, d, e] = parts;
   if (a === "BUY" || a === "SELL") {
     const qty = parseInt(b, 10);
