@@ -273,6 +273,11 @@ def daily_loop(md) -> None:
             log.warning("Agentic Trader: %s", agent_service.refresh(md))
         except Exception as exc:  # noqa: BLE001
             log.warning("Agentic Trader update failed: %s", exc)
+        try:                                                          # NG prop plan (In-N-Out preset): forward paper record
+            from ..lab import ngplan
+            log.warning("NG prop plan: %s", ngplan.update(md)["status"])
+        except Exception as exc:  # noqa: BLE001
+            log.warning("NG prop plan update failed: %s", exc)
         now = datetime.now(ZoneInfo("America/New_York"))
         nxt = now.replace(hour=18, minute=30, second=0, microsecond=0)
         if nxt <= now:

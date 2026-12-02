@@ -857,6 +857,18 @@ def lab_innout(body: InnOutIn):
         raise HTTPException(400, str(e))
 
 
+@app.get("/api/lab/ngplan")
+def lab_ngplan():
+    """The NG prop plan (In-N-Out preset): history, prop replay, live state and forward paper record. Paper only."""
+    from .lab import ngplan
+    if not settings.live:
+        raise HTTPException(409, "The NG prop plan runs on the real 1-minute history only (DATA_MODE=live).")
+    try:
+        return _clean(ngplan.view(hub.md))
+    except RuntimeError as e:
+        raise HTTPException(503, str(e))
+
+
 @app.get("/api/agent")
 def agent_view(firm: str = "topstep", plan: str = "50K"):
     """Agentic Trader: market state, today's paper decisions with reasons, what the agent learned, its walk-forward and
@@ -891,6 +903,24 @@ def wizard_plan(firm: str = "topstep", plan: str = "50K", win_rate: float = 50, 
         return _clean(passplan.plan(firm, plan, win_rate, avg_win_r, trades_per_day, cost_r, days))
     except KeyError:
         raise HTTPException(404, f"Unknown firm or plan: {firm} {plan}")
+
+
+@app.get("/api/wizard/preset")
+def wizard_preset(name: str = "innout_ng", firm: str = "topstep", plan: str = "50K", days: int = 60):
+    """WIZARD inputs from a tested plan's real trades, plus a replay of its real trading days under the firm's rules."""
+    from .lab import ngplan
+    if name != "innout_ng":
+        raise HTTPException(404, f"Unknown preset {name}")
+    if not settings.live:
+        raise HTTPException(409, "Presets come from the real 1-minute history (DATA_MODE=live).")
+    if not 5 <= days <= 120:
+        raise HTTPException(400, "Days must be between 5 and 120.")
+    try:
+        return _clean(ngplan.wizard_inputs(hub.md, firm, plan, days))
+    except KeyError:
+        raise HTTPException(404, f"Unknown firm or plan: {firm} {plan}")
+    except RuntimeError as e:
+        raise HTTPException(503, str(e))
 
 
 @app.get("/api/data/coverage")

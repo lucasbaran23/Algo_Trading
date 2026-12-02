@@ -5,7 +5,8 @@
 
 const LAB = { schema: null, cfg: null, res: null, opt: null, gaps: null, busy: "", err: "",
               pf: null, pfRule: "wf_positive", pfCustom: new Set(), pfBusy: false, pfErr: "", pfOpen: false,
-              io: { open: false, market: "CL", params: null, res: null, busy: false, err: "" } };
+              io: { open: false, market: "CL", params: null, res: null, busy: false, err: "" },
+              ng: { open: false, res: null, busy: false, err: "" } };
 const IO_SCRIPT = { rsi: 14, lo: 30, hi: 70, vol: "ratio", n: 14, k: 1, exit: "reverse", hours: "all", delay: 0 };
 
 function labDefaults(name) {
@@ -150,7 +151,7 @@ function labRender() {
         <button class="tbtn" data-labopt="1">${LAB.busy === "opt" ? "OPTIMISING… (about a minute)" : "OPTIMISE EXITS"}</button>
         <button class="tbtn" data-labreset="1">RESET TO DEFAULTS</button></div>
       ${LAB.err ? `<div class="notice" style="margin-top:4px">${esc(LAB.err)}</div>` : ""}</div>
-    ${labPortfolio()}${labInnout()}${labGaps()}${labResults()}</div>`;
+    ${labPortfolio()}${labInnout()}${labNgPlan()}${labGaps()}${labResults()}</div>`;
 }
 
 /* ---- In-N-Out: the trader's TradingView 1-minute RSI + standard-deviation strategy on the full history ---- */
@@ -194,6 +195,51 @@ function labInnout() {
     <div class="muted">RSI ${fx(r.now.rsi, 1)} · stdev ${fx(r.now.stdev_ratio, 2)}x its average · price ${signed(r.now.z, 2)} sigma from its average · signal on this bar: <b>${esc(r.now.signal_on_last_bar)}</b> ·
       this setting would be <b>${esc(r.now.position)}</b>${r.now.since ? ` since ${esc(r.now.since)}` : ""}. Paper information only; the history ends ${esc(r.to)} (delayed data).</div>
     ${r.notes.filter((_, i) => i !== 1).map((n) => `<div class="muted">· ${esc(n)}</div>`).join("")}</div>`;
+}
+
+/* ---- the NG prop plan: the In-N-Out preset that held up best under prop rules (paper only) ---- */
+function labNgPlan() {
+  const g = LAB.ng, r = g.res;
+  const head = `<div class="sec">NG PROP PLAN · IN-N-OUT PRESET <span class="muted">paper only · before costs · forward record from 2026-12-03</span></div>`;
+  if (!g.open) return `<div class="box">${head}<div class="muted">The In-N-Out version that held up best under prop-firm rules: NG, 3-sigma move with a higher-timeframe EMA
+    behind the entry, 1+1 contracts, stop 10 ticks, first leg out at +40, runner to RSI 50.</div>
+    <div class="dt-tdrow" style="margin-top:6px"><button class="tbtn" data-ngopen="1">OPEN THE NG PROP PLAN</button></div></div>`;
+  if (!r) return `<div class="box">${head}<div class="muted">${g.busy ? "Loading the plan's history and live state… (about 15 s the first time)" : ""}</div>${g.err ? `<div class="notice">${esc(g.err)}</div>` : ""}</div>`;
+  const h = r.history, L = r.live, f = r.forward, t = L.last_trade;
+  const side = (x) => (x > 0 ? "LONG" : "SHORT");
+  return `<div class="box">${head}
+    <div class="muted">${r.rules_text.map((x) => esc(x)).join(" ")}</div>
+    <div class="sec" style="margin-top:8px">NOW · ${esc(L.bar)}</div>
+    <div class="tiles">${tile("Setup on the last bar", esc(L.setup_now), L.setup_now === "no setup" ? "" : "warn")}${tile("RSI 14", fx(L.rsi14, 1))}${tile("Price vs average", `${signed(L.z20, 2)} σ`)}
+      ${tile("Nearest EMA", L.nearest_ema_levels[0] ? `${esc(L.nearest_ema_levels[0].level)} ${fx(L.nearest_ema_levels[0].ticks_away, 0)} ticks` : "—")}</div>
+    <div class="muted">${t ? `Latest plan trade: ${side(t.side)} from ${esc(t.entry_t || t.signal_t)} at ${fx(t.entry, 3)} · stop ${fx(t.stop, 3)} · first leg target ${fx(t.tp1, 3)} · <b>${esc(t.status)}</b>
+      ${t.leg1 != null ? ` · leg 1 ${signed(t.leg1, 1)} ticks` : ""}${t.leg2 != null ? ` · leg 2 ${signed(t.leg2, 1)} ticks` : ""}${t.unrealized_ticks != null ? ` · open ${signed(t.unrealized_ticks, 1)} ticks` : ""}`
+      : "No plan trade in the last 8 hours."} The history ends with the delayed data; this is not a live order feed.</div>
+    <div class="sec" style="margin-top:8px">HISTORY ${esc(h.from)} → ${esc(h.to)} <span class="muted">with the day rules · 1+1 full-size NG</span></div>
+    <div class="tiles">${tile("Trades", h.trades)}${tile("Per day", fx(h.per_day, 1))}${tile("Avg per leg", `${signed(h.avg_ticks_per_leg, 2)} ticks`, cls(h.avg_ticks_per_leg))}
+      ${tile("t", fx(h.t, 2))}${tile("Winners", `${fx(h.win_pct, 0)}%`)}${tile("Both legs stopped", `${fx(h.stopped_pct, 0)}%`)}${tile("Net (1+1 NG)", money(h.net_usd_full), cls(h.net_usd_full))}</div>
+    <div class="dt-row dt-r2b">
+      <div><div class="sec">CUMULATIVE ($, 1+1 NG)</div>${labEquity(r.equity, "$")}</div>
+      <div><div class="sec">BY YEAR</div><table class="tbl"><thead><tr><th>YEAR</th><th>TRADES</th><th>AVG / LEG</th><th>NET</th><th>WINNERS</th></tr></thead><tbody>
+        ${r.by_year.map((y) => `<tr><td class="sym">${y.year}</td><td>${y.trades}</td><td class="${cls(y.avg_ticks_per_leg)}">${signed(y.avg_ticks_per_leg, 2)}</td>
+          <td class="${cls(y.net_usd_full)}">${money(y.net_usd_full)}</td><td>${fx(y.win_pct, 0)}%</td></tr>`).join("")}</tbody></table></div></div>
+    <div class="sec">PROP EVALUATIONS STARTED 2024-2026 <span class="muted">size and day rules chosen on 2021-2023 · 50K templates</span></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>FIRM</th><th>PASS</th><th>FAIL</th><th>ONE TICK PER LEG AGAINST</th><th>COIN FLIP, SAME SIZE</th></tr></thead><tbody>
+      ${Object.entries(r.prop).map(([k, x]) => `<tr><td class="sym">${esc(k)}</td><td class="up">${fx(x.pass_2024_26, 1)}%</td><td class="down">${fx(x.fail_2024_26, 1)}%</td>
+        <td>${fx(x.minus_1_tick, 1)}%</td><td>${fx(x.coin_flip, 1)}%</td></tr>`).join("")}</tbody></table></div>
+    <div class="dt-tdrow" style="margin-top:6px"><button class="tbtn on" data-ngwiz="1">SEE PASS ODDS FOR YOUR FIRM IN WIZARD</button></div>
+    <div class="sec" style="margin-top:8px">FORWARD PAPER RECORD <span class="muted">from ${esc(f.start)} · logged after each completed day, never rewritten</span></div>
+    <div class="tiles">${tile("Status", esc(f.status), { CONFIRMED: "up", REJECTED: "down" }[f.status.split(" ")[0]] || "warn")}${tile("Trades", `${f.trades} / ${f.needed}`)}
+      ${tile("Avg per leg", f.avg_ticks_per_leg == null ? "—" : `${signed(f.avg_ticks_per_leg, 2)} ticks`, cls(f.avg_ticks_per_leg))}${tile("t", fx(f.t, 2))}</div>
+    <div class="muted">${esc(f.rule)}</div>
+    ${r.notes.map((n) => `<div class="muted">· ${esc(n)}</div>`).join("")}</div>`;
+}
+
+async function labNgRun() {
+  const g = LAB.ng;
+  g.busy = true; g.err = ""; labRender();
+  try { g.res = await api("/api/lab/ngplan", { timeout: 300000 }); } catch (e) { g.err = e.message || String(e); }
+  g.busy = false; labRender();
 }
 
 async function labInnoutRun() {
@@ -295,6 +341,8 @@ document.addEventListener("click", (ev) => {
   if (ev.target.closest("[data-pfopen]")) { LAB.pfOpen = true; labRender(); }            // the portfolio works while a backtest runs
   if (ev.target.closest("[data-pfrun]") && !LAB.pfBusy) labPortfolioRun();
   if (ev.target.closest("[data-ioopen]")) { LAB.io.open = true; labRender(); }
+  if (ev.target.closest("[data-ngopen]") && !LAB.ng.busy) { LAB.ng.open = true; labNgRun(); }
+  if (ev.target.closest("[data-ngwiz]") && typeof WIZ !== "undefined") { WIZ.loadPreset = true; S.view = "WIZ"; renderView(); window.scrollTo(0, 0); return; }
   if (ev.target.closest("[data-iorun]") && !LAB.io.busy) labInnoutRun();
   if (ev.target.closest("[data-ioreset]")) { LAB.io.params = { ...IO_SCRIPT }; LAB.io.res = null; labRender(); }
   if (LAB.busy) return;

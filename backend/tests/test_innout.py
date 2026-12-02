@@ -150,3 +150,62 @@ def test_prop_replay_rules():
     assert IP.replay(IP.day_paths(big, days, 10, none, r), r, np.array([0]))["median_days"] == 41
     capped = IP.day_paths(tr.assign(ticks=30.0), days[:1], 10, {**none, "profit_cap": 0.1}, r)   # cap $300: one $300 trade, then stop
     assert capped[0, 0] == 300
+
+
+def test_ngplan_verdict_and_day_rules():
+    from app.lab import ngplan as NP
+    rng = np.random.default_rng(1)
+    mk = lambda mu, n: {"start": NP.FWD_START, "plan": NP.KEY, "trades": [{"entry_t": f"t{i}", "leg1": float(mu + rng.normal(0, 3)), "leg2": float(mu + rng.normal(0, 3))} for i in range(n)]}
+    assert NP.summary_log(mk(2.0, 100))["status"] == "COLLECTING"
+    assert NP.summary_log(mk(4.0, 300))["status"] == "CONFIRMED and TRADEABLE"
+    assert NP.summary_log(mk(0.6, 300))["status"] == "CONFIRMED"              # above 0 but not after a tick per leg
+    assert NP.summary_log(mk(-1.0, 300))["status"] == "REJECTED"
+    day = pd.Timestamp("2026-12-03")
+    tr = pd.DataFrame({"day": [day] * 8, "ticks": [80.0] * 8})               # $800 a trade at $10 per tick per leg
+    assert len(NP.day_rules(tr, 10.0)) == 2                                   # +$1,600 >= the $1,200 cap after two
+    assert len(NP.day_rules(tr.assign(ticks=1.0), 10.0)) == 5                 # at most 5 trades a day
+
+
+def test_ngplan_log_is_append_only(monkeypatch, tmp_path):
+    from app.lab import ngplan as NP
+    from types import SimpleNamespace
+    idx = pd.date_range("2026-12-01", "2026-12-07 12:00", freq="1min")       # Dec 7 is still running
+    days = pd.to_datetime(["2026-12-02", "2026-12-03", "2026-12-04", "2026-12-07"])
+    tr = pd.DataFrame({"t_in": days + pd.Timedelta(hours=10), "t_out": days + pd.Timedelta(hours=11), "side": 1, "entry": 3.5,
+                       "leg1": 40.0, "leg2": 5.0})
+    tr["ticks"] = tr["leg1"] + tr["leg2"]
+    tr["day"] = (tr["t_in"] + pd.Timedelta(hours=6)).dt.normalize()
+    monkeypatch.setattr(NP, "_build", lambda md: {"trades": tr, "S": SimpleNamespace(idx=idx)})
+    monkeypatch.setattr(NP, "LOG", tmp_path / "log.json")
+    s = NP.update(None)
+    assert s["trades"] == 2                                     # Dec 3 and Dec 4; Dec 2 is before the start, Dec 7 is the unfinished day
+    text = (tmp_path / "log.json").read_text()
+    NP.update(None)
+    assert (tmp_path / "log.json").read_text() == text
+    monkeypatch.setattr(NP, "KEY", "another plan")
+    assert "restart" in NP.update(None)["warning"]
+
+
+def test_ngplan_walk_follows_the_plan():
+    from app.lab import ngplan as NP
+    n = 400
+    idx = pd.date_range("2026-12-03 09:00", periods=n, freq="1min")
+    c = np.full(n, 3.500)
+    m1 = pd.DataFrame({"o": c, "h": c + 0.0005, "l": c, "c": c}, index=idx)
+    m1.iloc[10, m1.columns.get_loc("h")] = 3.545               # TP1 +40 ticks (needs 41) at minute 10
+    m1.iloc[1:, m1.columns.get_loc("l")] = 3.501                # never back to the entry
+    m1.iloc[31, m1.columns.get_loc("o")] = 3.520                # the runner's exit open
+    S_ = IO.Series(m1, "NG")
+    r = np.full(n, 40.0); r[30] = 55.0                          # RSI back above 50 at minute 30
+    S_._rsi[14] = r
+    t = NP._walk(S_, m1, 0, 1)
+    assert t["leg1"] == 40.0 and t["leg2"] == pytest.approx(20.0, abs=0.1) and "RSI 50" in t["status"]
+
+
+def test_ngplan_and_preset_endpoints_refuse_simulated_data():
+    from fastapi.testclient import TestClient
+    from app.main import app
+    with TestClient(app) as c:
+        assert c.get("/api/lab/ngplan").status_code in (409, 200)
+        assert c.get("/api/wizard/preset?name=nope").status_code == 404
+        assert c.get("/api/wizard/preset?name=innout_ng").status_code in (409, 200)

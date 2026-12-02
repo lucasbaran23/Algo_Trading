@@ -140,3 +140,22 @@ Apex, Take Profit Trader and MyFundedFutures give the same picture (NG walk-forw
 - NG passes about twice as often as a coin flip at the same size before costs, and about 1.2 times with one tick per
   leg; more than half the evaluations still fail.
 - CL is close to a coin flip before costs and below it with one tick per leg.
+
+## 7. The NG prop plan as a preset, its forward record and WIZARD (2026-12-02)
+`backend/app/lab/ngplan.py`; in the terminal: SIGNAL LAB > NG PROP PLAN, and WIZARD > LOAD THE IN-N-OUT NG PLAN.
+- **Frozen plan**: NG 1-minute; RSI 14 <= 30 / >= 70 with the close 3 standard deviations (20 bars) from its average;
+  a 15m / 1h / 4h / daily EMA 50 or 200 within 20 ticks behind the entry; market entry; two legs; stop 10 ticks; leg 1
+  out at +40 ticks; stop to the entry; leg 2 out when RSI crosses 50; 240 minutes at most; 1+1 NG (or 5+5 MNG); stop for
+  the day at +$1,200 or after 5 trades.
+- **History with the day rules** (Jul 2019 - Dec 2026, before costs): 2,968 trades (1.5 a day), +1.40 ticks per leg
+  (t 3.8), 30% winners, both legs stopped on 67%, +$83,350 on 1+1 NG; every year positive except 2025 (-$6,800).
+- **Live state**: RSI, distance from the average, nearest higher-timeframe EMA, a setup on the last bar, and the plan's
+  latest trade (entry, stop, first target, status), on the delayed data. Paper information only.
+- **Forward paper record** (`backend/data/innout/ng_plan_log.json`, pre-registered): every plan trade of completed
+  trading days from 2026-12-03, logged by the evening update and never rewritten. After 250 trades: CONFIRMED if the
+  average per leg is above 0 with t >= 2.5 (before costs); TRADEABLE if that still holds after one tick per leg;
+  REJECTED if at or below 0; otherwise INCONCLUSIVE. Changing the plan restarts the record.
+- **WIZARD preset**: fills the simulator with the plan's own numbers (27.7% winners, average win 3.03 R with 1 R = both
+  legs stopped, about 1 trade a day, costs 0) and replays random trading days of the plan's real 2021-2026 trades with its
+  day rules under the chosen firm for the chosen number of days, per size (Topstep 50K, 60 days, 1+1 NG: about 40% pass,
+  56% fail).

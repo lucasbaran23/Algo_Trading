@@ -4,7 +4,7 @@
 "use strict";
 
 const CHM = { d: null, sym: "ES", acct: { dd: 2000, pct: 10, stop: null } };
-const WIZ = { firms: null, inp: null, res: null, busy: false };
+const WIZ = { firms: null, inp: null, res: null, busy: false, preset: null, presetBusy: false, presetErr: "", loadPreset: false };
 const MKTS = ["ES", "NQ", "YM", "GC", "CL", "NG"];
 const regimeCls = (l) => (l === "Uptrend" ? "up" : l === "Downtrend" ? "down" : "warn");
 
@@ -136,7 +136,10 @@ function wizRender() {
         <label>Trades per day<input type="number" data-wiz="trades_per_day" value="${i.trades_per_day}" min="1" max="10" step="1"></label>
         <label>Costs per trade (R)<input type="number" data-wiz="cost_r" value="${i.cost_r}" min="0" max="1" step="0.01"></label>
         <label>Days you give it<input type="number" data-wiz="days" value="${i.days}" min="5" max="120" step="1"></label></div>
-      <div class="dt-tdrow" style="margin-top:6px"><button class="tbtn on" data-wizrun="1">${WIZ.busy ? "SIMULATING…" : "SIMULATE"}</button></div></div>
+      <div class="dt-tdrow" style="margin-top:6px"><button class="tbtn on" data-wizrun="1">${WIZ.busy ? "SIMULATING…" : "SIMULATE"}</button>
+        <button class="tbtn" data-wizpreset="1">${WIZ.presetBusy ? "LOADING THE PLAN… (about 15 s the first time)" : "LOAD THE IN-N-OUT NG PLAN"}</button></div>
+      ${WIZ.presetErr ? `<div class="notice">${esc(WIZ.presetErr)}</div>` : ""}</div>
+    ${wizPresetBox()}
     ${r ? `<div class="box"><div class="sec">RESULT · ${esc(r.rules.name)} <span class="muted">target ${money(r.rules.target)} · max drawdown ${money(r.rules.max_dd)} (${esc(r.rules.mode.replace("_", " "))})</span></div>
       <div class="tiles">${tile("Expectancy / trade", `${signed(r.expectancy_r, 3)} R`, cls(r.expectancy_r))}${tile("Break-even win rate", `${fx(r.breakeven_win_rate, 1)}%`)}
         ${tile("Edge", esc(r.edge), r.edge === "positive" ? "up" : r.edge === "negative" ? "down" : "warn")}
@@ -150,6 +153,33 @@ function wizRender() {
             const on = y.risk_pct === best.risk_pct && g === ds; return `<td class="${on ? "sel" : ""}"><span class="up">${fx(y.pass_pct, 0)}</span> / <span class="down">${fx(y.fail_pct, 0)}</span></td>`; }).join("")}</tr>`).join("")}
           </tbody></table></div></div></div>` : ""}
   </div>`;
+}
+
+function wizPresetBox() {
+  const p = WIZ.preset;
+  if (!p) return "";
+  const e = p.empirical, stale = `${WIZ.inp.firm}|${WIZ.inp.plan}` !== WIZ.presetFor;
+  return `<div class="box"><div class="sec">IN-N-OUT NG PLAN · ITS REAL TRADING DAYS REPLAYED <span class="muted">${esc(e.firm)} · ${e.days} days · ${e.paths} random evaluations · before costs</span></div>
+    <div class="muted">${esc(p.plan)}. The form above now holds its numbers: ${fx(p.inputs.win_rate, 1)}% winners, average win ${fx(p.inputs.avg_win_r, 2)} R
+      (1 R = both legs stopped), ${fx(p.stats.trades_per_day, 1)} trades a day (${p.stats.trades} trades since 2021), costs 0.</div>
+    ${stale ? `<div class="notice">You changed the firm: press LOAD THE IN-N-OUT NG PLAN again to replay it under the new rules.</div>` : ""}
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>SIZE</th><th>RISK / TRADE</th><th>PASS</th><th>FAIL</th><th>STILL OPEN</th><th>DAYS TO PASS</th></tr></thead><tbody>
+    ${e.rows.map((r) => `<tr><td class="sym">${esc(r.label)}</td><td>${money(r.risk_per_trade_usd)}</td><td class="up">${fx(r.pass_pct, 1)}%</td><td class="down">${fx(r.fail_pct, 1)}%</td>
+      <td>${fx(r.open_pct, 1)}%</td><td>${r.median_days ?? "—"}</td></tr>`).join("")}</tbody></table></div>
+    <div class="muted">${esc(p.note)} Day rules: stop at +$1,200 or after 5 trades. One tick per leg against every trade lowers the pass rate by about a third.</div></div>`;
+}
+
+async function wizPreset() {
+  const i = WIZ.inp;
+  WIZ.presetBusy = true; WIZ.presetErr = ""; wizRender();
+  try {
+    const q = new URLSearchParams({ name: "innout_ng", firm: i.firm, plan: i.plan, days: i.days });
+    const p = await api(`/api/wizard/preset?${q}`, { timeout: 180000 });
+    WIZ.preset = p; WIZ.presetFor = `${i.firm}|${i.plan}`;
+    Object.assign(WIZ.inp, { win_rate: p.inputs.win_rate, avg_win_r: p.inputs.avg_win_r, trades_per_day: p.inputs.trades_per_day, cost_r: p.inputs.cost_r });
+  } catch (e) { WIZ.presetErr = e.message || String(e); }
+  WIZ.presetBusy = false; wizRender();
+  if (WIZ.preset) await wizRun();
 }
 
 async function wizRun() {
@@ -169,6 +199,7 @@ async function wizView(v) {
   WIZ.firms = d.firms;
   WIZ.inp = WIZ.inp || { ...d.defaults };
   wizRender();
+  if (WIZ.loadPreset) { WIZ.loadPreset = false; await wizPreset(); return; }
   if (!WIZ.res) await wizRun();
 }
 
@@ -183,6 +214,7 @@ document.addEventListener("click", (ev) => {
     if (o && typeof labOpen === "function") { const [m, st] = o.dataset.labopen.split("|"); labOpen(m, st); }
   }
   if (S.view === "WIZ" && ev.target.closest("[data-wizrun]") && !WIZ.busy) wizRun();
+  if (S.view === "WIZ" && ev.target.closest("[data-wizpreset]") && !WIZ.presetBusy) wizPreset();
 });
 document.addEventListener("change", (ev) => {
   const c = ev.target.closest("[data-chm]");
