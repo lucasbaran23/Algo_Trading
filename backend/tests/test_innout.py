@@ -81,3 +81,53 @@ def test_innout_api_refuses_simulated_data():
     with TestClient(app) as c:
         r = c.post("/api/lab/innout", json={"market": "CL", "params": {}})
         assert r.status_code in (409, 200)
+
+
+def _plan_book(n=2000):
+    from app.lab import innout2 as I2
+    idx = pd.date_range("2025-03-03 00:00", periods=n, freq="1min")
+    c = np.full(n, 80.0)
+    m1 = pd.DataFrame({"o": c, "h": c + 0.004, "l": c - 0.004, "c": c}, index=idx)
+    S_ = IO.Series(m1, "CL")
+    htf = pd.DataFrame({f"{tf}_{ma}": 79.95 for tf, ma in I2.HTF}, index=idx[:1])
+    S_._rsi[14] = np.full(n, 50.0)
+    S_._rsi[14][500] = 20.0                                   # one long signal at bar 500
+    S_._sd[14] = (np.full(n, 2.0), np.zeros(n))
+    b = I2.Book(S_, m1, htf, I2.SIGNALS["A script"], 0.01)
+    b.L = np.maximum(b.L, 80.0).astype(np.float32)             # no dip to the entry unless a test adds one
+    return I2, b
+
+
+PLAN = {"signal": "A script", "entry": "market", "stop": 20, "tp1": 10, "runner": "rsi extreme", "filter": "none"}
+
+
+def test_plan_tp1_then_runner_to_rsi_extreme():
+    I2, b = _plan_book()
+    b.L[0, 1:] = 80.02                                         # price stays above the entry (80.00) after the fill
+    b.H[0, 5] = 80.11                                          # TP1 +10 needs a trade at +11
+    b.R[0, 30] = 75.0                                          # overbought at the close of minute 30
+    b.O[0, 31] = 80.25                                         # the runner leaves at the next open
+    r = I2.simulate(b, PLAN)
+    assert r["t1"][0] == pytest.approx(10, abs=1e-3) and r["t2"][0] == pytest.approx(25, abs=1e-3) and r["x"][0] == 31
+
+
+def test_plan_breakeven_and_same_minute_rule():
+    I2, b = _plan_book()
+    b.H[0, 5] = 80.11
+    b.L[0, 9] = 79.99                                          # back to the entry after TP1
+    r = I2.simulate(b, PLAN)
+    assert r["t1"][0] == pytest.approx(10, abs=1e-3) and r["t2"][0] == pytest.approx(0, abs=1e-3)
+    I2, b = _plan_book()
+    b.H[0, 3], b.L[0, 3] = 80.2, 79.7                          # stop and target in the same minute: the stop
+    r = I2.simulate(b, PLAN)
+    assert r["t1"][0] == pytest.approx(-20, abs=1e-3) and r["t2"][0] == pytest.approx(-20, abs=1e-3)
+
+
+def test_plan_limit_needs_a_trade_through():
+    I2, b = _plan_book()
+    b.L[0, 2] = 79.97                                          # touches a 3-tick limit (79.97) but does not trade through
+    r = I2.simulate(b, {**PLAN, "entry": "limit 3"})
+    assert not r["keep"][0] or r["e"][0] != 2
+    b.L[0, 4] = 79.96                                          # trades through by a tick: filled at 79.97 in minute 4
+    r = I2.simulate(b, {**PLAN, "entry": "limit 3"})
+    assert r["keep"][0] and r["e"][0] == 4

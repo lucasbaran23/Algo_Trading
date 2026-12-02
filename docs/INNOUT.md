@@ -76,3 +76,42 @@ trade: still under a tick, so it needs passive (limit) entries to be worth anyth
 ## Verdict
 None of the settings has a tradeable edge on CL, the market the script was built on. The only statistically real
 effect is a 1-minute mean reversion in NG, ES and YM (and NG's 3-sigma family) worth well under one tick per trade.
+
+## 5. Deeper: entry in ticks, two contracts, break-even and a runner, higher-timeframe EMAs (2026-12-02)
+`backend/app/lab/innout2.py`, pre-registered before the results; `backend/data/lab/innout2_results.json`. Four signal
+sets (the script; RSI 14 30/70 with a 3-sigma move; with a 3x standard-deviation spike; RSI 7 20/80 with a 3-sigma
+move) x entry (market at the next open; a limit 1 / 3 / 6 / 10 ticks better, live 10 minutes; a limit at the nearest
+15m / 1h / 4h / daily EMA 50 or 200 within 30 ticks, live 30 minutes; limits fill only on a trade-through) x stop
+10 / 20 / 40 ticks x contract 1 out at 5 / 10 / 20 / 40 ticks (trade-through) x contract 2 after break-even until RSI
+reaches the opposite extreme (the trader's rule) or crosses 50 x higher-timeframe filter (none; an EMA within 20 ticks
+behind the entry; with the 1-hour EMA 200 trend). 1,728 settings per market, 2 contracts, out after 240 minutes, stop
+first when stop and target share a minute, one position at a time, before costs.
+
+What each choice does (median over the other choices, CL; the same order on every market):
+
+| Choice | Best | Worst |
+|---|---|---|
+| Entry | market at the next open (t +0.11) | any limit 1-10 ticks better (t -3.0 to -4.0): it fills mainly when price keeps going |
+| Contract 1 target | 40 ticks (t -1.5) | 5 ticks (t -4.6) |
+| Stop | 40 ticks by t, 10 ticks in the best settings | - |
+| Runner | RSI to the opposite extreme (the trader's rule) beats RSI 50 on 5 of 6 markets | - |
+| Higher-timeframe EMA | an EMA 50 / 200 within 20 ticks behind the entry: better average trade on all 6 markets (+0.1 to +0.6 tick) | no filter |
+
+| Market | Settings positive | Walk-forward net (2 contracts) | t | Half-years up | Best in hindsight | PBO | SPA p |
+|---|---|---|---|---|---|---|---|
+| CL | 11% | +$119,070 | 2.1 | 9 / 12 | script, market, stop 10, TP1 40, runner to RSI 50: 34,533 trades, +0.42 tick per contract, 22% winners | 0.01 | 0.13 |
+| NG | 18% | +$53,750 | 1.3 | 9 / 12 | 3-sigma move, EMA support filter, market, stop 10, TP1 40: 3,007 trades, +1.43 ticks, 30% winners | 0.01 | 0.02 |
+| GC | 5% | -$36,060 | -1.4 | 5 / 12 | - | 0.03 | 1.00 |
+| ES | 4% | -$37,650 | -1.3 | 5 / 12 | - | 0.05 | 1.00 |
+| NQ | 1% | +$18,455 | 0.3 | 6 / 12 | - | 0.03 | 0.98 |
+| YM | 5% | -$24,920 | -0.9 | 5 / 12 | 3x spike, stop 10, TP1 40: 1,122 trades, +2.03 ticks | 0.07 | 0.81 |
+
+- Most combinations of the trade plan lose before costs (only 1-18% of settings are positive); a quick first target
+  (5-10 ticks) is the main reason. The settings that work have the opposite shape: a tight stop and a far first
+  target, 20-30% winners.
+- CL: the best walk-forward result of all the In-N-Out tests (t 2.1), but +0.42 tick per contract, less than the
+  one-tick spread a market entry and a stop exit cross, and not significant after the 1,728-setting search (SPA p 0.13).
+- NG: the best setting is significant after the search (SPA p 0.02, PBO 0.01) at +1.43 ticks per contract, but the
+  walk-forward could not find it in time (t 1.3; the last two half-years lost).
+- The deflated Sharpe is 0 everywhere: with 1,728 settings, most of them losing, the bar for "best of the search" is
+  far above any of them.
