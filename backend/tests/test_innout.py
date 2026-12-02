@@ -209,3 +209,29 @@ def test_ngplan_and_preset_endpoints_refuse_simulated_data():
         assert c.get("/api/lab/ngplan").status_code in (409, 200)
         assert c.get("/api/wizard/preset?name=nope").status_code == 404
         assert c.get("/api/wizard/preset?name=innout_ng").status_code in (409, 200)
+
+
+def test_plan_stop_touched_exactly_is_hit():
+    # regression: with 32-bit prices a low exactly on the stop was sometimes not a touch
+    from app.lab import innout2 as I2
+    n = 1200
+    idx = pd.date_range("2025-03-03 00:00", periods=n, freq="1min")
+    c = np.full(n, 3.385)
+    m1 = pd.DataFrame({"o": c, "h": c + 0.001, "l": c, "c": c}, index=idx)
+    m1.iloc[505, m1.columns.get_loc("l")] = 3.375            # exactly 10 ticks under a 3.385 entry
+    S_ = IO.Series(m1, "NG")
+    htf = pd.DataFrame({f"{tf}_{ma}": 3.38 for tf, ma in I2.HTF}, index=idx[:1])
+    S_._rsi[14] = np.full(n, 50.0); S_._rsi[14][500] = 20.0
+    S_._sd[14] = (np.full(n, 2.0), np.zeros(n))
+    b = I2.Book(S_, m1, htf, I2.SIGNALS["A script"], 0.001)
+    r = I2.simulate(b, {"signal": "A script", "entry": "market", "stop": 10, "tp1": 40, "runner": "rsi 50", "filter": "none"})
+    assert r["t1"][0] == pytest.approx(-10, abs=1e-6) and r["t2"][0] == pytest.approx(-10, abs=1e-6)
+
+
+def test_store_writes_are_atomic(tmp_path):
+    from app.data import intraday
+    p = tmp_path / "X_bars.csv.gz"
+    df = pd.DataFrame({"a": range(5)})
+    intraday.save_csv(df, p, compression="gzip")
+    assert pd.read_csv(p)["a"].tolist() == [0, 1, 2, 3, 4]
+    assert not [f for f in tmp_path.iterdir() if f.name.endswith(".tmp")]       # no temporary file left behind

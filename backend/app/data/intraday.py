@@ -27,6 +27,23 @@ import pandas as pd
 from .. import universe
 from ..daytrade.calendar import session_window
 
+
+def save_csv(df: pd.DataFrame, path, **kw) -> None:
+    """Write a CSV atomically (a temporary file in the same folder, then a rename): a reader in another thread or
+    process never sees a half-written file. Half-written stores used to make loads fall back to simulated data."""
+    import os
+    import tempfile
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    os.close(fd)
+    try:
+        df.to_csv(tmp, **kw)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
 DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "intraday"
 SESSION_MIN = 1380            # 18:00 -> 17:00 ET
 _CACHE: dict[str, tuple[str, pd.DataFrame]] = {}
@@ -216,7 +233,7 @@ def save_archive(md, sym: str) -> dict:
         db = db[~db.index.duplicated(keep="last")]
     db = db.sort_index()
     ap.parent.mkdir(parents=True, exist_ok=True)
-    db.to_csv(ap, compression="gzip", float_format="%.10g")
+    save_csv(db, ap, compression="gzip", float_format="%.10g")
     return {"ok": True, "bars": int(len(db)), "from": str(db.index[0]) if len(db) else None, "to": str(db.index[-1]) if len(db) else None}
 
 
@@ -263,7 +280,7 @@ def seed_from_archive(md, sym: str) -> bool:
         return False
     merged = trim(merge_bars(old, arc))
     path.parent.mkdir(parents=True, exist_ok=True)
-    merged.to_csv(path, compression="gzip")
+    save_csv(merged, path, compression="gzip")
     _CACHE.pop(sym, None)
     return True
 
@@ -316,7 +333,7 @@ def live_history(md, sym: str, max_age_s: int = 600) -> pd.DataFrame:
         raise ValueError(f"no Yahoo intraday bars for {sym}")
     out = trim(out)
     path.parent.mkdir(parents=True, exist_ok=True)
-    out.to_csv(path, compression="gzip")
+    save_csv(out, path, compression="gzip")
     return out
 
 

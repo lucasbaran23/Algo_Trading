@@ -11,331 +11,331 @@
   "variants": 1728,
   "days": 1912,
   "walk_forward": {
-   "net_usd": 53750,
-   "t_daily": 1.27,
-   "positive_halves": 9,
+   "net_usd": -25420,
+   "t_daily": -0.77,
+   "positive_halves": 7,
    "halves": 12,
    "picks": [
     {
      "from": "2021-01-01",
      "variant": "B 3-sigma move | market | stop 10t, TP1 40t, runner to rsi 50 | filter htf s/r",
-     "train_t": 3.14,
-     "test_usd": 6730,
-     "avg_ticks": 1.43
+     "train_t": 2.52,
+     "test_usd": 6630,
+     "avg_ticks": 0.8
     },
     {
      "from": "2021-07-01",
      "variant": "B 3-sigma move | market | stop 10t, TP1 40t, runner to rsi 50 | filter htf s/r",
-     "train_t": 3.35,
-     "test_usd": -3000,
-     "avg_ticks": 1.43
+     "train_t": 2.79,
+     "test_usd": -3370,
+     "avg_ticks": 0.8
     },
     {
      "from": "2022-01-01",
-     "variant": "C 3x stdev spike | market | stop 10t, TP1 10t, runner to rsi 50 | filter 1h trend",
-     "train_t": 2.95,
-     "test_usd": 920,
-     "avg_ticks": 0.4
+     "variant": "B 3-sigma move | market | stop 10t, TP1 40t, runner to rsi 50 | filter htf s/r",
+     "train_t": 2.31,
+     "test_usd": 7720,
+     "avg_ticks": 0.8
     },
     {
      "from": "2022-07-01",
      "variant": "B 3-sigma move | market | stop 10t, TP1 40t, runner to rsi 50 | filter htf s/r",
-     "train_t": 3.4,
-     "test_usd": 6430,
-     "avg_ticks": 1.43
+     "train_t": 2.75,
+     "test_usd": 4930,
+     "avg_ticks": 0.8
     },
     {
      "from": "2023-01-01",
-     "variant": "D fast 3-sigma | market | stop 10t, TP1 40t, runner to rsi 50 | filter none",
-     "train_t": 3.98,
-     "test_usd": 14890,
-     "avg_ticks": 0.84
+     "variant": "A script | market | stop 40t, TP1 20t, runner to rsi 50 | filter 1h trend",
+     "train_t": 3.07,
+     "test_usd": 2310,
+     "avg_ticks": 0.16
     },
     {
      "from": "2023-07-01",
-     "variant": "D fast 3-sigma | market | stop 10t, TP1 40t, runner to rsi 50 | filter none",
-     "train_t": 4.27,
-     "test_usd": 12380,
-     "avg_ticks": 0.84
+     "variant": "A script | market | stop 40t, TP1 20t, runner to rsi extreme | filter 1h trend",
+     "train_t": 2.98,
+     "test_usd": -28110,
+     "avg_ticks": 0.17
     },
     {
      "from": "2024-01-01",
      "variant": "B 3-sigma move | market | stop 10t, TP1 40t, runner to rsi 50 | filter none",
-     "train_t": 4.59,
-     "test_usd": 170,
-     "avg_ticks": 0.93
+     "train_t": 2.88,
+     "test_usd": -6340,
+     "avg_ticks": 0.3
     },
     {
      "from": "2024-07-01",
      "variant": "B 3-sigma move | market | stop 10t, TP1 40t, runner to rsi 50 | filter none",
-     "train_t": 4.41,
-     "test_usd": 31500,
-     "avg_ticks": 0.93
+     "train_t": 2.58,
+     "test_usd": 21720,
+     "avg_ticks": 0.3
     },
     {
      "from": "2025-01-01",
      "variant": "B 3-sigma move | market | stop 10t, TP1 40t, runner to rsi 50 | filter none",
-     "train_t": 5.12,
-     "test_usd": 5040,
-     "avg_ticks": 0.93
+     "train_t": 3.08,
+     "test_usd": 1900,
+     "avg_ticks": 0.3
     },
     {
      "from": "2025-07-01",
      "variant": "B 3-sigma move | market | stop 10t, TP1 40t, runner to rsi 50 | filter none",
-     "train_t": 4.95,
-     "test_usd": -19730,
-     "avg_ticks": 0.93
+     "train_t": 2.95,
+     "test_usd": -32900,
+     "avg_ticks": 0.3
     },
     {
      "from": "2026-01-01",
-     "variant": "B 3-sigma move | market | stop 10t, TP1 40t, runner to rsi 50 | filter none",
-     "train_t": 4.26,
-     "test_usd": -8650,
-     "avg_ticks": 0.93
+     "variant": "C 3x stdev spike | market | stop 10t, TP1 40t, runner to rsi 50 | filter none",
+     "train_t": 2.37,
+     "test_usd": -3660,
+     "avg_ticks": 0.78
     },
     {
      "from": "2026-07-01",
-     "variant": "B 3-sigma move | market | stop 10t, TP1 40t, runner to rsi 50 | filter htf s/r",
-     "train_t": 3.65,
-     "test_usd": 7070,
-     "avg_ticks": 1.43
+     "variant": "D fast 3-sigma | market | stop 10t, TP1 40t, runner to rsi extreme | filter htf s/r",
+     "train_t": 2.14,
+     "test_usd": 3750,
+     "avg_ticks": 0.78
     }
    ]
   },
   "top10": [
    {
-    "variant": "B 3-sigma move | market | stop 10t, TP1 40t, runner to rsi 50 | filter htf s/r",
-    "t": 3.85,
-    "net_usd": 85730,
-    "trades": 3007,
-    "avg_ticks_per_contract": 1.43,
-    "win_pct": 30.0
+    "variant": "D fast 3-sigma | market | stop 40t, TP1 5t, runner to rsi 50 | filter htf s/r",
+    "t": 2.57,
+    "net_usd": 44140,
+    "trades": 3809,
+    "avg_ticks_per_contract": 0.58,
+    "win_pct": 84.5
+   },
+   {
+    "variant": "D fast 3-sigma | market | stop 40t, TP1 5t, runner to rsi extreme | filter htf s/r",
+    "t": 2.35,
+    "net_usd": 43600,
+    "trades": 3732,
+    "avg_ticks_per_contract": 0.58,
+    "win_pct": 84.3
+   },
+   {
+    "variant": "B 3-sigma move | market | stop 40t, TP1 5t, runner to rsi 50 | filter htf s/r",
+    "t": 2.3,
+    "net_usd": 36600,
+    "trades": 3209,
+    "avg_ticks_per_contract": 0.57,
+    "win_pct": 84.8
    },
    {
     "variant": "D fast 3-sigma | market | stop 10t, TP1 40t, runner to rsi extreme | filter htf s/r",
-    "t": 3.81,
-    "net_usd": 93840,
-    "trades": 3472,
-    "avg_ticks_per_contract": 1.35,
-    "win_pct": 29.9
+    "t": 2.24,
+    "net_usd": 54610,
+    "trades": 3511,
+    "avg_ticks_per_contract": 0.78,
+    "win_pct": 28.5
    },
    {
-    "variant": "D fast 3-sigma | market | stop 10t, TP1 40t, runner to rsi 50 | filter htf s/r",
-    "t": 3.7,
-    "net_usd": 87950,
-    "trades": 3486,
-    "avg_ticks_per_contract": 1.26,
-    "win_pct": 29.8
-   },
-   {
-    "variant": "B 3-sigma move | market | stop 10t, TP1 40t, runner to rsi extreme | filter htf s/r",
-    "t": 3.59,
-    "net_usd": 79890,
-    "trades": 2989,
-    "avg_ticks_per_contract": 1.34,
-    "win_pct": 30.0
-   },
-   {
-    "variant": "D fast 3-sigma | market | stop 10t, TP1 20t, runner to rsi extreme | filter htf s/r",
-    "t": 3.41,
-    "net_usd": 68390,
-    "trades": 3611,
-    "avg_ticks_per_contract": 0.95,
-    "win_pct": 37.4
-   },
-   {
-    "variant": "B 3-sigma move | market | stop 10t, TP1 40t, runner to rsi 50 | filter none",
-    "t": 3.22,
-    "net_usd": 167490,
-    "trades": 9026,
-    "avg_ticks_per_contract": 0.93,
-    "win_pct": 27.8
-   },
-   {
-    "variant": "B 3-sigma move | market | stop 10t, TP1 40t, runner to rsi extreme | filter none",
-    "t": 3.2,
-    "net_usd": 172560,
-    "trades": 8918,
-    "avg_ticks_per_contract": 0.97,
-    "win_pct": 27.8
-   },
-   {
-    "variant": "D fast 3-sigma | market | stop 10t, TP1 20t, runner to rsi 50 | filter htf s/r",
-    "t": 3.18,
-    "net_usd": 59800,
-    "trades": 3661,
-    "avg_ticks_per_contract": 0.82,
-    "win_pct": 37.3
-   },
-   {
-    "variant": "D fast 3-sigma | market | stop 10t, TP1 40t, runner to rsi 50 | filter none",
-    "t": 3.13,
-    "net_usd": 168510,
-    "trades": 10008,
-    "avg_ticks_per_contract": 0.84,
-    "win_pct": 27.4
+    "variant": "B 3-sigma move | market | stop 10t, TP1 40t, runner to rsi 50 | filter htf s/r",
+    "t": 2.22,
+    "net_usd": 48520,
+    "trades": 3039,
+    "avg_ticks_per_contract": 0.8,
+    "win_pct": 28.4
    },
    {
     "variant": "B 3-sigma move | market | stop 20t, TP1 40t, runner to rsi 50 | filter htf s/r",
-    "t": 3.09,
-    "net_usd": 84220,
-    "trades": 2777,
-    "avg_ticks_per_contract": 1.52,
-    "win_pct": 42.1
+    "t": 2.19,
+    "net_usd": 59850,
+    "trades": 2793,
+    "avg_ticks_per_contract": 1.07,
+    "win_pct": 41.3
+   },
+   {
+    "variant": "D fast 3-sigma | market | stop 40t, TP1 40t, runner to rsi 50 | filter htf s/r",
+    "t": 2.07,
+    "net_usd": 72480,
+    "trades": 3031,
+    "avg_ticks_per_contract": 1.2,
+    "win_pct": 51.2
+   },
+   {
+    "variant": "D fast 3-sigma | market | stop 10t, TP1 40t, runner to rsi 50 | filter htf s/r",
+    "t": 2.06,
+    "net_usd": 48310,
+    "trades": 3528,
+    "avg_ticks_per_contract": 0.68,
+    "win_pct": 28.4
+   },
+   {
+    "variant": "D fast 3-sigma | limit 10 | stop 40t, TP1 10t, runner to rsi 50 | filter htf s/r",
+    "t": 2.04,
+    "net_usd": 23630,
+    "trades": 817,
+    "avg_ticks_per_contract": 1.45,
+    "win_pct": 78.2
+   },
+   {
+    "variant": "D fast 3-sigma | market | stop 20t, TP1 40t, runner to rsi extreme | filter htf s/r",
+    "t": 1.98,
+    "net_usd": 59660,
+    "trades": 3200,
+    "avg_ticks_per_contract": 0.93,
+    "win_pct": 41.0
    }
   ],
   "effects": {
    "signal": {
     "A script": {
-     "median_t": -4.7,
-     "median_avg_ticks": -1.31
+     "median_t": -4.13,
+     "median_avg_ticks": -1.12
     },
     "B 3-sigma move": {
-     "median_t": -2.09,
-     "median_avg_ticks": -1.06
+     "median_t": -1.73,
+     "median_avg_ticks": -0.83
     },
     "C 3x stdev spike": {
-     "median_t": -1.08,
-     "median_avg_ticks": -1.43
+     "median_t": -0.97,
+     "median_avg_ticks": -1.25
     },
     "D fast 3-sigma": {
-     "median_t": -2.34,
-     "median_avg_ticks": -1.07
+     "median_t": -1.88,
+     "median_avg_ticks": -0.8
     }
    },
    "entry": {
     "market": {
-     "median_t": 0.84,
-     "median_avg_ticks": 0.29
+     "median_t": 0.22,
+     "median_avg_ticks": 0.06
     },
     "limit 1": {
-     "median_t": -3.22,
-     "median_avg_ticks": -1.29
+     "median_t": -3.24,
+     "median_avg_ticks": -1.16
     },
     "limit 3": {
-     "median_t": -3.5,
-     "median_avg_ticks": -1.49
+     "median_t": -2.91,
+     "median_avg_ticks": -1.27
     },
     "limit 6": {
-     "median_t": -3.13,
-     "median_avg_ticks": -1.39
+     "median_t": -2.52,
+     "median_avg_ticks": -1.12
     },
     "limit 10": {
-     "median_t": -2.13,
-     "median_avg_ticks": -1.23
+     "median_t": -1.85,
+     "median_avg_ticks": -1.09
     },
     "htf ema": {
-     "median_t": -1.78,
-     "median_avg_ticks": -1.11
+     "median_t": -1.27,
+     "median_avg_ticks": -0.76
     }
    },
    "stop": {
     "10": {
-     "median_t": -3.09,
-     "median_avg_ticks": -1.26
+     "median_t": -2.92,
+     "median_avg_ticks": -1.15
     },
     "20": {
-     "median_t": -2.17,
-     "median_avg_ticks": -1.25
+     "median_t": -1.86,
+     "median_avg_ticks": -1.06
     },
     "40": {
-     "median_t": -1.31,
-     "median_avg_ticks": -1.04
+     "median_t": -1.04,
+     "median_avg_ticks": -0.72
     }
    },
    "tp1": {
     "5": {
-     "median_t": -4.01,
-     "median_avg_ticks": -1.45
+     "median_t": -3.55,
+     "median_avg_ticks": -1.21
     },
     "10": {
-     "median_t": -2.89,
-     "median_avg_ticks": -1.3
+     "median_t": -2.48,
+     "median_avg_ticks": -1.06
     },
     "20": {
-     "median_t": -2.23,
-     "median_avg_ticks": -1.18
+     "median_t": -1.83,
+     "median_avg_ticks": -0.98
     },
     "40": {
-     "median_t": -1.25,
-     "median_avg_ticks": -0.85
+     "median_t": -1.01,
+     "median_avg_ticks": -0.71
     }
    },
    "runner": {
     "rsi extreme": {
-     "median_t": -2.08,
-     "median_avg_ticks": -1.2
+     "median_t": -1.8,
+     "median_avg_ticks": -1.0
     },
     "rsi 50": {
-     "median_t": -2.27,
-     "median_avg_ticks": -1.2
+     "median_t": -1.91,
+     "median_avg_ticks": -0.99
     }
    },
    "filter": {
     "none": {
-     "median_t": -3.12,
-     "median_avg_ticks": -1.34
+     "median_t": -2.77,
+     "median_avg_ticks": -1.15
     },
     "htf s/r": {
-     "median_t": -1.58,
-     "median_avg_ticks": -1.05
+     "median_t": -1.41,
+     "median_avg_ticks": -0.85
     },
     "1h trend": {
-     "median_t": -1.95,
-     "median_avg_ticks": -1.21
+     "median_t": -1.62,
+     "median_avg_ticks": -0.97
     }
    }
   },
-  "share_positive": 17.7,
+  "share_positive": 16.1,
   "pbo": {
-   "pbo": 0.007,
-   "median_logit": 2.723,
+   "pbo": 0.122,
+   "median_logit": 1.372,
    "splits": 12870,
    "blocks": 16
   },
   "spa": {
-   "T": 3.824,
+   "T": 2.313,
    "variants": 1728,
    "days": 1912,
    "bootstrap": 500,
-   "p_spa_c": 0.018,
-   "p_reality_check": 0.038
+   "p_spa_c": 0.702,
+   "p_reality_check": 0.814
   },
   "deflated_sharpe": {
-   "daily_sharpe": 0.0881,
-   "annual_sharpe": 1.4,
-   "expected_max_sharpe_of_trials": 0.2626,
+   "daily_sharpe": 0.0588,
+   "annual_sharpe": 0.93,
+   "expected_max_sharpe_of_trials": 0.2321,
    "dsr": 0.0,
    "trials": 1728
   },
   "reference_plan": {
    "variant": "A script | market | stop 20t, TP1 10t, runner to rsi extreme | filter none",
-   "trades": 24811,
-   "avg_ticks": -0.11,
+   "trades": 25468,
+   "avg_ticks": -0.19,
    "by_htf_ema": [
     {
      "where": "an EMA 0-10 ticks behind the entry",
-     "trades": 3800,
+     "trades": 3928,
      "avg_ticks": -0.54,
-     "win_pct": 62.1
+     "win_pct": 62.8
     },
     {
      "where": "10-30 ticks behind",
-     "trades": 4345,
-     "avg_ticks": -0.07,
-     "win_pct": 64.3
+     "trades": 4468,
+     "avg_ticks": -0.19,
+     "win_pct": 64.5
     },
     {
      "where": "none within 30 ticks behind",
-     "trades": 16666,
-     "avg_ticks": -0.02,
-     "win_pct": 64.1
+     "trades": 17072,
+     "avg_ticks": -0.11,
+     "win_pct": 64.3
     },
     {
      "where": "an EMA 0-10 ticks in front (in the way)",
-     "trades": 4485,
-     "avg_ticks": -0.09,
-     "win_pct": 63.1
+     "trades": 4650,
+     "avg_ticks": -0.2,
+     "win_pct": 63.6
     }
    ]
   }
@@ -352,331 +352,331 @@
   "variants": 1728,
   "days": 1912,
   "walk_forward": {
-   "net_usd": 119070,
-   "t_daily": 2.12,
-   "positive_halves": 9,
+   "net_usd": -11970,
+   "t_daily": -0.97,
+   "positive_halves": 6,
    "halves": 12,
    "picks": [
     {
      "from": "2021-01-01",
      "variant": "D fast 3-sigma | market | stop 20t, TP1 5t, runner to rsi extreme | filter htf s/r",
-     "train_t": 1.73,
-     "test_usd": -130,
-     "avg_ticks": 0.33
+     "train_t": 1.81,
+     "test_usd": -1160,
+     "avg_ticks": 0.36
     },
     {
      "from": "2021-07-01",
-     "variant": "C 3x stdev spike | market | stop 10t, TP1 10t, runner to rsi 50 | filter none",
-     "train_t": 1.59,
-     "test_usd": 340,
-     "avg_ticks": 0.06
+     "variant": "C 3x stdev spike | market | stop 10t, TP1 5t, runner to rsi 50 | filter none",
+     "train_t": 1.51,
+     "test_usd": -200,
+     "avg_ticks": -0.57
     },
     {
      "from": "2022-01-01",
-     "variant": "C 3x stdev spike | htf ema | stop 20t, TP1 40t, runner to rsi extreme | filter 1h trend",
-     "train_t": 1.76,
-     "test_usd": 80,
-     "avg_ticks": 1.76
+     "variant": "C 3x stdev spike | limit 10 | stop 40t, TP1 10t, runner to rsi extreme | filter none",
+     "train_t": 1.47,
+     "test_usd": -9530,
+     "avg_ticks": -1.55
     },
     {
      "from": "2022-07-01",
-     "variant": "A script | market | stop 10t, TP1 20t, runner to rsi 50 | filter 1h trend",
-     "train_t": 2.66,
-     "test_usd": 18540,
-     "avg_ticks": 0.29
+     "variant": "C 3x stdev spike | market | stop 10t, TP1 10t, runner to rsi 50 | filter 1h trend",
+     "train_t": 1.74,
+     "test_usd": -700,
+     "avg_ticks": 0.3
     },
     {
      "from": "2023-01-01",
-     "variant": "A script | market | stop 10t, TP1 20t, runner to rsi 50 | filter 1h trend",
-     "train_t": 3.12,
-     "test_usd": -1470,
-     "avg_ticks": 0.29
+     "variant": "B 3-sigma move | market | stop 20t, TP1 20t, runner to rsi 50 | filter htf s/r",
+     "train_t": 2.0,
+     "test_usd": 2940,
+     "avg_ticks": 0.48
     },
     {
      "from": "2023-07-01",
-     "variant": "A script | market | stop 10t, TP1 40t, runner to rsi 50 | filter none",
-     "train_t": 3.11,
-     "test_usd": 38460,
-     "avg_ticks": 0.42
+     "variant": "B 3-sigma move | market | stop 20t, TP1 5t, runner to rsi 50 | filter htf s/r",
+     "train_t": 2.26,
+     "test_usd": 640,
+     "avg_ticks": 0.37
     },
     {
      "from": "2024-01-01",
-     "variant": "A script | market | stop 10t, TP1 40t, runner to rsi 50 | filter none",
-     "train_t": 3.56,
-     "test_usd": 5010,
-     "avg_ticks": 0.42
+     "variant": "B 3-sigma move | market | stop 20t, TP1 20t, runner to rsi 50 | filter htf s/r",
+     "train_t": 2.4,
+     "test_usd": -6770,
+     "avg_ticks": 0.48
     },
     {
      "from": "2024-07-01",
-     "variant": "A script | market | stop 10t, TP1 40t, runner to rsi 50 | filter none",
-     "train_t": 3.51,
-     "test_usd": 28710,
-     "avg_ticks": 0.42
+     "variant": "B 3-sigma move | market | stop 20t, TP1 5t, runner to rsi 50 | filter htf s/r",
+     "train_t": 2.31,
+     "test_usd": 2460,
+     "avg_ticks": 0.37
     },
     {
      "from": "2025-01-01",
-     "variant": "A script | market | stop 10t, TP1 40t, runner to rsi 50 | filter none",
-     "train_t": 3.81,
-     "test_usd": -4510,
-     "avg_ticks": 0.42
+     "variant": "B 3-sigma move | market | stop 20t, TP1 5t, runner to rsi 50 | filter htf s/r",
+     "train_t": 2.47,
+     "test_usd": -2150,
+     "avg_ticks": 0.37
     },
     {
      "from": "2025-07-01",
-     "variant": "A script | market | stop 10t, TP1 40t, runner to rsi 50 | filter none",
-     "train_t": 3.6,
-     "test_usd": 8920,
-     "avg_ticks": 0.42
+     "variant": "B 3-sigma move | market | stop 20t, TP1 5t, runner to rsi extreme | filter htf s/r",
+     "train_t": 2.25,
+     "test_usd": 1330,
+     "avg_ticks": 0.52
     },
     {
      "from": "2026-01-01",
-     "variant": "A script | market | stop 10t, TP1 40t, runner to rsi 50 | filter none",
-     "train_t": 3.63,
-     "test_usd": 21160,
-     "avg_ticks": 0.42
+     "variant": "B 3-sigma move | market | stop 20t, TP1 5t, runner to rsi extreme | filter htf s/r",
+     "train_t": 2.24,
+     "test_usd": 120,
+     "avg_ticks": 0.52
     },
     {
      "from": "2026-07-01",
-     "variant": "A script | market | stop 10t, TP1 40t, runner to rsi 50 | filter none",
-     "train_t": 3.65,
-     "test_usd": 3960,
-     "avg_ticks": 0.42
+     "variant": "B 3-sigma move | market | stop 20t, TP1 5t, runner to rsi extreme | filter htf s/r",
+     "train_t": 2.11,
+     "test_usd": 1050,
+     "avg_ticks": 0.52
     }
    ]
   },
   "top10": [
    {
-    "variant": "A script | market | stop 10t, TP1 40t, runner to rsi 50 | filter none",
-    "t": 3.57,
-    "net_usd": 287220,
-    "trades": 34533,
-    "avg_ticks_per_contract": 0.42,
-    "win_pct": 22.2
+    "variant": "B 3-sigma move | market | stop 20t, TP1 5t, runner to rsi extreme | filter htf s/r",
+    "t": 2.11,
+    "net_usd": 27690,
+    "trades": 2653,
+    "avg_ticks_per_contract": 0.52,
+    "win_pct": 78.6
    },
    {
-    "variant": "A script | market | stop 10t, TP1 40t, runner to rsi extreme | filter none",
-    "t": 3.28,
-    "net_usd": 269390,
-    "trades": 32672,
-    "avg_ticks_per_contract": 0.41,
-    "win_pct": 22.2
+    "variant": "B 3-sigma move | market | stop 40t, TP1 5t, runner to rsi extreme | filter htf s/r",
+    "t": 1.9,
+    "net_usd": 31110,
+    "trades": 2609,
+    "avg_ticks_per_contract": 0.6,
+    "win_pct": 85.6
+   },
+   {
+    "variant": "B 3-sigma move | market | stop 20t, TP1 5t, runner to rsi 50 | filter htf s/r",
+    "t": 1.75,
+    "net_usd": 19740,
+    "trades": 2688,
+    "avg_ticks_per_contract": 0.37,
+    "win_pct": 78.6
    },
    {
     "variant": "A script | market | stop 20t, TP1 40t, runner to rsi 50 | filter htf s/r",
-    "t": 2.67,
-    "net_usd": 131630,
-    "trades": 8018,
-    "avg_ticks_per_contract": 0.82,
-    "win_pct": 37.4
+    "t": 1.74,
+    "net_usd": 85240,
+    "trades": 8084,
+    "avg_ticks_per_contract": 0.53,
+    "win_pct": 36.9
    },
    {
-    "variant": "A script | market | stop 10t, TP1 20t, runner to rsi 50 | filter 1h trend",
-    "t": 2.61,
-    "net_usd": 111970,
-    "trades": 19128,
-    "avg_ticks_per_contract": 0.29,
-    "win_pct": 33.7
+    "variant": "D fast 3-sigma | market | stop 40t, TP1 5t, runner to rsi extreme | filter htf s/r",
+    "t": 1.73,
+    "net_usd": 29830,
+    "trades": 3047,
+    "avg_ticks_per_contract": 0.49,
+    "win_pct": 85.3
    },
    {
-    "variant": "A script | market | stop 10t, TP1 20t, runner to rsi extreme | filter 1h trend",
-    "t": 2.42,
-    "net_usd": 116970,
-    "trades": 18804,
-    "avg_ticks_per_contract": 0.31,
-    "win_pct": 33.6
+    "variant": "D fast 3-sigma | market | stop 20t, TP1 5t, runner to rsi extreme | filter htf s/r",
+    "t": 1.65,
+    "net_usd": 22600,
+    "trades": 3115,
+    "avg_ticks_per_contract": 0.36,
+    "win_pct": 78.0
    },
    {
-    "variant": "A script | market | stop 10t, TP1 40t, runner to rsi 50 | filter 1h trend",
-    "t": 2.34,
-    "net_usd": 132690,
-    "trades": 18000,
-    "avg_ticks_per_contract": 0.37,
-    "win_pct": 22.6
-   },
-   {
-    "variant": "A script | market | stop 10t, TP1 40t, runner to rsi extreme | filter 1h trend",
-    "t": 2.26,
-    "net_usd": 136310,
-    "trades": 17777,
-    "avg_ticks_per_contract": 0.38,
-    "win_pct": 22.6
-   },
-   {
-    "variant": "A script | market | stop 20t, TP1 40t, runner to rsi extreme | filter htf s/r",
-    "t": 2.21,
-    "net_usd": 110020,
-    "trades": 7869,
-    "avg_ticks_per_contract": 0.7,
-    "win_pct": 37.3
-   },
-   {
-    "variant": "A script | market | stop 10t, TP1 40t, runner to rsi 50 | filter htf s/r",
-    "t": 2.19,
-    "net_usd": 87300,
-    "trades": 9562,
+    "variant": "B 3-sigma move | market | stop 40t, TP1 5t, runner to rsi 50 | filter htf s/r",
+    "t": 1.63,
+    "net_usd": 24390,
+    "trades": 2645,
     "avg_ticks_per_contract": 0.46,
-    "win_pct": 23.5
+    "win_pct": 85.8
    },
    {
-    "variant": "B 3-sigma move | market | stop 10t, TP1 20t, runner to rsi 50 | filter htf s/r",
-    "t": 2.17,
-    "net_usd": 33180,
-    "trades": 2593,
-    "avg_ticks_per_contract": 0.64,
-    "win_pct": 35.2
+    "variant": "C 3x stdev spike | limit 6 | stop 20t, TP1 40t, runner to rsi extreme | filter htf s/r",
+    "t": 1.54,
+    "net_usd": 10170,
+    "trades": 119,
+    "avg_ticks_per_contract": 4.27,
+    "win_pct": 40.3
+   },
+   {
+    "variant": "A script | market | stop 40t, TP1 40t, runner to rsi 50 | filter htf s/r",
+    "t": 1.5,
+    "net_usd": 88540,
+    "trades": 7064,
+    "avg_ticks_per_contract": 0.63,
+    "win_pct": 50.3
+   },
+   {
+    "variant": "D fast 3-sigma | market | stop 40t, TP1 5t, runner to rsi 50 | filter htf s/r",
+    "t": 1.47,
+    "net_usd": 23570,
+    "trades": 3081,
+    "avg_ticks_per_contract": 0.38,
+    "win_pct": 85.5
    }
   ],
   "effects": {
    "signal": {
     "A script": {
-     "median_t": -5.76,
-     "median_avg_ticks": -1.29
+     "median_t": -4.66,
+     "median_avg_ticks": -1.05
     },
     "B 3-sigma move": {
-     "median_t": -2.91,
-     "median_avg_ticks": -1.33
+     "median_t": -2.47,
+     "median_avg_ticks": -1.11
     },
     "C 3x stdev spike": {
-     "median_t": -1.36,
-     "median_avg_ticks": -1.7
+     "median_t": -1.07,
+     "median_avg_ticks": -1.39
     },
     "D fast 3-sigma": {
-     "median_t": -3.04,
-     "median_avg_ticks": -1.35
+     "median_t": -2.53,
+     "median_avg_ticks": -1.09
     }
    },
    "entry": {
     "market": {
-     "median_t": 0.11,
-     "median_avg_ticks": 0.04
+     "median_t": -0.38,
+     "median_avg_ticks": -0.1
     },
     "limit 1": {
-     "median_t": -3.78,
-     "median_avg_ticks": -1.43
+     "median_t": -3.27,
+     "median_avg_ticks": -1.13
     },
     "limit 3": {
-     "median_t": -3.95,
-     "median_avg_ticks": -1.47
+     "median_t": -3.28,
+     "median_avg_ticks": -1.25
     },
     "limit 6": {
-     "median_t": -3.63,
-     "median_avg_ticks": -1.61
+     "median_t": -3.21,
+     "median_avg_ticks": -1.3
     },
     "limit 10": {
-     "median_t": -2.99,
-     "median_avg_ticks": -1.68
+     "median_t": -2.44,
+     "median_avg_ticks": -1.35
     },
     "htf ema": {
-     "median_t": -2.52,
-     "median_avg_ticks": -1.34
+     "median_t": -1.94,
+     "median_avg_ticks": -1.0
     }
    },
    "stop": {
     "10": {
-     "median_t": -3.14,
-     "median_avg_ticks": -1.13
+     "median_t": -3.04,
+     "median_avg_ticks": -1.03
     },
     "20": {
-     "median_t": -2.54,
-     "median_avg_ticks": -1.33
+     "median_t": -2.16,
+     "median_avg_ticks": -1.07
     },
     "40": {
-     "median_t": -2.38,
-     "median_avg_ticks": -1.71
+     "median_t": -1.86,
+     "median_avg_ticks": -1.29
     }
    },
    "tp1": {
     "5": {
-     "median_t": -4.62,
-     "median_avg_ticks": -1.74
+     "median_t": -3.81,
+     "median_avg_ticks": -1.39
     },
     "10": {
-     "median_t": -3.02,
-     "median_avg_ticks": -1.44
+     "median_t": -2.54,
+     "median_avg_ticks": -1.13
     },
     "20": {
-     "median_t": -2.23,
-     "median_avg_ticks": -1.24
+     "median_t": -1.74,
+     "median_avg_ticks": -0.99
     },
     "40": {
-     "median_t": -1.47,
-     "median_avg_ticks": -1.0
+     "median_t": -1.22,
+     "median_avg_ticks": -0.92
     }
    },
    "runner": {
     "rsi extreme": {
-     "median_t": -2.38,
-     "median_avg_ticks": -1.33
+     "median_t": -2.1,
+     "median_avg_ticks": -1.1
     },
     "rsi 50": {
-     "median_t": -2.83,
-     "median_avg_ticks": -1.4
+     "median_t": -2.39,
+     "median_avg_ticks": -1.12
     }
    },
    "filter": {
     "none": {
-     "median_t": -4.03,
-     "median_avg_ticks": -1.52
+     "median_t": -3.48,
+     "median_avg_ticks": -1.27
     },
     "htf s/r": {
-     "median_t": -1.77,
-     "median_avg_ticks": -1.1
+     "median_t": -1.5,
+     "median_avg_ticks": -0.9
     },
     "1h trend": {
-     "median_t": -2.69,
-     "median_avg_ticks": -1.47
+     "median_t": -2.22,
+     "median_avg_ticks": -1.17
     }
    }
   },
-  "share_positive": 11.0,
+  "share_positive": 8.7,
   "pbo": {
-   "pbo": 0.005,
-   "median_logit": 3.114,
+   "pbo": 0.108,
+   "median_logit": 1.616,
    "splits": 12870,
    "blocks": 16
   },
   "spa": {
-   "T": 3.276,
+   "T": 2.027,
    "variants": 1728,
    "days": 1912,
    "bootstrap": 500,
-   "p_spa_c": 0.126,
-   "p_reality_check": 0.19
+   "p_spa_c": 0.85,
+   "p_reality_check": 0.938
   },
   "deflated_sharpe": {
-   "daily_sharpe": 0.0817,
-   "annual_sharpe": 1.3,
-   "expected_max_sharpe_of_trials": 0.3045,
+   "daily_sharpe": 0.0483,
+   "annual_sharpe": 0.77,
+   "expected_max_sharpe_of_trials": 0.2639,
    "dsr": 0.0,
    "trials": 1728
   },
   "reference_plan": {
    "variant": "A script | market | stop 20t, TP1 10t, runner to rsi extreme | filter none",
-   "trades": 33999,
-   "avg_ticks": -0.15,
+   "trades": 34252,
+   "avg_ticks": -0.25,
    "by_htf_ema": [
     {
      "where": "an EMA 0-10 ticks behind the entry",
-     "trades": 4466,
-     "avg_ticks": 0.17,
-     "win_pct": 65.9
+     "trades": 4489,
+     "avg_ticks": 0.01,
+     "win_pct": 65.5
     },
     {
      "where": "10-30 ticks behind",
-     "trades": 5718,
-     "avg_ticks": 0.03,
-     "win_pct": 65.7
+     "trades": 5765,
+     "avg_ticks": -0.08,
+     "win_pct": 65.5
     },
     {
      "where": "none within 30 ticks behind",
-     "trades": 23815,
-     "avg_ticks": -0.25,
-     "win_pct": 64.5
+     "trades": 23998,
+     "avg_ticks": -0.34,
+     "win_pct": 64.2
     },
     {
      "where": "an EMA 0-10 ticks in front (in the way)",
-     "trades": 4951,
-     "avg_ticks": -0.18,
-     "win_pct": 65.2
+     "trades": 5000,
+     "avg_ticks": -0.32,
+     "win_pct": 65.0
     }
    ]
   }
@@ -703,7 +703,7 @@
      "variant": "C 3x stdev spike | htf ema | stop 10t, TP1 40t, runner to rsi 50 | filter htf s/r",
      "train_t": 1.49,
      "test_usd": -700,
-     "avg_ticks": -1.83
+     "avg_ticks": -1.18
     },
     {
      "from": "2021-07-01",
@@ -869,20 +869,20 @@
   "effects": {
    "signal": {
     "A script": {
-     "median_t": -8.99,
-     "median_avg_ticks": -2.71
+     "median_t": -8.81,
+     "median_avg_ticks": -2.67
     },
     "B 3-sigma move": {
-     "median_t": -4.35,
-     "median_avg_ticks": -2.86
+     "median_t": -4.29,
+     "median_avg_ticks": -2.78
     },
     "C 3x stdev spike": {
      "median_t": -4.31,
-     "median_avg_ticks": -6.74
+     "median_avg_ticks": -6.69
     },
     "D fast 3-sigma": {
-     "median_t": -5.11,
-     "median_avg_ticks": -2.98
+     "median_t": -4.94,
+     "median_avg_ticks": -2.9
     }
    },
    "entry": {
@@ -907,71 +907,71 @@
      "median_avg_ticks": -3.75
     },
     "htf ema": {
-     "median_t": -3.38,
-     "median_avg_ticks": -3.68
+     "median_t": -3.05,
+     "median_avg_ticks": -3.33
     }
    },
    "stop": {
     "10": {
-     "median_t": -5.93,
-     "median_avg_ticks": -2.48
+     "median_t": -5.84,
+     "median_avg_ticks": -2.45
     },
     "20": {
-     "median_t": -5.75,
-     "median_avg_ticks": -3.62
+     "median_t": -5.61,
+     "median_avg_ticks": -3.48
     },
     "40": {
-     "median_t": -4.61,
-     "median_avg_ticks": -4.14
+     "median_t": -4.56,
+     "median_avg_ticks": -3.98
     }
    },
    "tp1": {
     "5": {
-     "median_t": -8.32,
-     "median_avg_ticks": -4.35
+     "median_t": -8.11,
+     "median_avg_ticks": -4.23
     },
     "10": {
-     "median_t": -6.75,
-     "median_avg_ticks": -3.73
+     "median_t": -6.68,
+     "median_avg_ticks": -3.66
     },
     "20": {
-     "median_t": -4.92,
-     "median_avg_ticks": -3.05
+     "median_t": -4.88,
+     "median_avg_ticks": -2.97
     },
     "40": {
-     "median_t": -3.44,
+     "median_t": -3.36,
      "median_avg_ticks": -2.33
     }
    },
    "runner": {
     "rsi extreme": {
-     "median_t": -4.73,
-     "median_avg_ticks": -3.27
+     "median_t": -4.63,
+     "median_avg_ticks": -3.2
     },
     "rsi 50": {
-     "median_t": -6.33,
-     "median_avg_ticks": -3.34
+     "median_t": -6.28,
+     "median_avg_ticks": -3.26
     }
    },
    "filter": {
     "none": {
      "median_t": -8.56,
-     "median_avg_ticks": -3.51
+     "median_avg_ticks": -3.43
     },
     "htf s/r": {
-     "median_t": -3.03,
-     "median_avg_ticks": -3.02
+     "median_t": -2.95,
+     "median_avg_ticks": -2.94
     },
     "1h trend": {
      "median_t": -6.48,
-     "median_avg_ticks": -3.44
+     "median_avg_ticks": -3.34
     }
    }
   },
   "share_positive": 0.8,
   "pbo": {
-   "pbo": 0.025,
-   "median_logit": 2.409,
+   "pbo": 0.02,
+   "median_logit": 2.307,
    "splits": 12870,
    "blocks": 16
   },
@@ -986,7 +986,7 @@
   "deflated_sharpe": {
    "daily_sharpe": 0.0296,
    "annual_sharpe": 0.47,
-   "expected_max_sharpe_of_trials": 0.4887,
+   "expected_max_sharpe_of_trials": 0.491,
    "dsr": 0.0,
    "trials": 1728
   },
@@ -1022,347 +1022,6 @@
    ]
   }
  },
- "GC": {
-  "market": "GC",
-  "tick_usd": 10.0,
-  "signals": {
-   "A script": 56016,
-   "B 3-sigma move": 8757,
-   "C 3x stdev spike": 756,
-   "D fast 3-sigma": 9992
-  },
-  "variants": 1728,
-  "days": 1912,
-  "walk_forward": {
-   "net_usd": -36060,
-   "t_daily": -1.38,
-   "positive_halves": 5,
-   "halves": 12,
-   "picks": [
-    {
-     "from": "2021-01-01",
-     "variant": "D fast 3-sigma | limit 10 | stop 40t, TP1 20t, runner to rsi 50 | filter htf s/r",
-     "train_t": 3.12,
-     "test_usd": -3190,
-     "avg_ticks": 1.04
-    },
-    {
-     "from": "2021-07-01",
-     "variant": "D fast 3-sigma | limit 10 | stop 40t, TP1 20t, runner to rsi 50 | filter htf s/r",
-     "train_t": 2.21,
-     "test_usd": 2230,
-     "avg_ticks": 1.04
-    },
-    {
-     "from": "2022-01-01",
-     "variant": "D fast 3-sigma | limit 10 | stop 40t, TP1 20t, runner to rsi 50 | filter htf s/r",
-     "train_t": 2.18,
-     "test_usd": 560,
-     "avg_ticks": 1.04
-    },
-    {
-     "from": "2022-07-01",
-     "variant": "D fast 3-sigma | market | stop 40t, TP1 10t, runner to rsi 50 | filter htf s/r",
-     "train_t": 2.51,
-     "test_usd": 1450,
-     "avg_ticks": 0.56
-    },
-    {
-     "from": "2023-01-01",
-     "variant": "D fast 3-sigma | market | stop 40t, TP1 10t, runner to rsi 50 | filter htf s/r",
-     "train_t": 2.44,
-     "test_usd": 3200,
-     "avg_ticks": 0.56
-    },
-    {
-     "from": "2023-07-01",
-     "variant": "B 3-sigma move | market | stop 40t, TP1 40t, runner to rsi 50 | filter 1h trend",
-     "train_t": 2.62,
-     "test_usd": 5470,
-     "avg_ticks": 0.68
-    },
-    {
-     "from": "2024-01-01",
-     "variant": "D fast 3-sigma | market | stop 40t, TP1 10t, runner to rsi 50 | filter htf s/r",
-     "train_t": 2.67,
-     "test_usd": -12830,
-     "avg_ticks": 0.56
-    },
-    {
-     "from": "2024-07-01",
-     "variant": "B 3-sigma move | market | stop 40t, TP1 40t, runner to rsi 50 | filter 1h trend",
-     "train_t": 2.27,
-     "test_usd": -14030,
-     "avg_ticks": 0.68
-    },
-    {
-     "from": "2025-01-01",
-     "variant": "B 3-sigma move | market | stop 40t, TP1 40t, runner to rsi 50 | filter 1h trend",
-     "train_t": 1.82,
-     "test_usd": -7230,
-     "avg_ticks": 0.68
-    },
-    {
-     "from": "2025-07-01",
-     "variant": "B 3-sigma move | market | stop 40t, TP1 40t, runner to rsi 50 | filter 1h trend",
-     "train_t": 1.55,
-     "test_usd": -4930,
-     "avg_ticks": 0.68
-    },
-    {
-     "from": "2026-01-01",
-     "variant": "D fast 3-sigma | limit 10 | stop 40t, TP1 20t, runner to rsi extreme | filter htf s/r",
-     "train_t": 1.67,
-     "test_usd": -5930,
-     "avg_ticks": 1.42
-    },
-    {
-     "from": "2026-07-01",
-     "variant": "D fast 3-sigma | market | stop 40t, TP1 10t, runner to rsi 50 | filter htf s/r",
-     "train_t": 1.26,
-     "test_usd": -830,
-     "avg_ticks": 0.56
-    }
-   ]
-  },
-  "top10": [
-   {
-    "variant": "D fast 3-sigma | limit 10 | stop 40t, TP1 20t, runner to rsi extreme | filter htf s/r",
-    "t": 1.23,
-    "net_usd": 21330,
-    "trades": 752,
-    "avg_ticks_per_contract": 1.42,
-    "win_pct": 66.2
-   },
-   {
-    "variant": "D fast 3-sigma | market | stop 40t, TP1 10t, runner to rsi 50 | filter htf s/r",
-    "t": 1.21,
-    "net_usd": 21800,
-    "trades": 1933,
-    "avg_ticks_per_contract": 0.56,
-    "win_pct": 77.9
-   },
-   {
-    "variant": "D fast 3-sigma | limit 10 | stop 40t, TP1 40t, runner to rsi extreme | filter htf s/r",
-    "t": 1.16,
-    "net_usd": 25860,
-    "trades": 746,
-    "avg_ticks_per_contract": 1.73,
-    "win_pct": 51.6
-   },
-   {
-    "variant": "D fast 3-sigma | market | stop 40t, TP1 10t, runner to rsi extreme | filter htf s/r",
-    "t": 1.13,
-    "net_usd": 22500,
-    "trades": 1912,
-    "avg_ticks_per_contract": 0.59,
-    "win_pct": 77.8
-   },
-   {
-    "variant": "D fast 3-sigma | limit 10 | stop 40t, TP1 40t, runner to rsi 50 | filter htf s/r",
-    "t": 1.05,
-    "net_usd": 22100,
-    "trades": 748,
-    "avg_ticks_per_contract": 1.48,
-    "win_pct": 51.6
-   },
-   {
-    "variant": "B 3-sigma move | market | stop 40t, TP1 40t, runner to rsi extreme | filter none",
-    "t": 1.01,
-    "net_usd": 75891,
-    "trades": 7092,
-    "avg_ticks_per_contract": 0.54,
-    "win_pct": 49.8
-   },
-   {
-    "variant": "D fast 3-sigma | limit 10 | stop 40t, TP1 20t, runner to rsi 50 | filter htf s/r",
-    "t": 1.0,
-    "net_usd": 15740,
-    "trades": 754,
-    "avg_ticks_per_contract": 1.04,
-    "win_pct": 66.2
-   },
-   {
-    "variant": "B 3-sigma move | market | stop 40t, TP1 40t, runner to rsi 50 | filter 1h trend",
-    "t": 0.97,
-    "net_usd": 47560,
-    "trades": 3494,
-    "avg_ticks_per_contract": 0.68,
-    "win_pct": 50.7
-   },
-   {
-    "variant": "C 3x stdev spike | htf ema | stop 10t, TP1 20t, runner to rsi extreme | filter none",
-    "t": 0.96,
-    "net_usd": 3881,
-    "trades": 82,
-    "avg_ticks_per_contract": 2.37,
-    "win_pct": 35.4
-   },
-   {
-    "variant": "B 3-sigma move | market | stop 40t, TP1 40t, runner to rsi extreme | filter 1h trend",
-    "t": 0.92,
-    "net_usd": 48140,
-    "trades": 3477,
-    "avg_ticks_per_contract": 0.69,
-    "win_pct": 50.7
-   }
-  ],
-  "effects": {
-   "signal": {
-    "A script": {
-     "median_t": -6.75,
-     "median_avg_ticks": -1.56
-    },
-    "B 3-sigma move": {
-     "median_t": -2.93,
-     "median_avg_ticks": -1.55
-    },
-    "C 3x stdev spike": {
-     "median_t": -2.19,
-     "median_avg_ticks": -3.68
-    },
-    "D fast 3-sigma": {
-     "median_t": -2.96,
-     "median_avg_ticks": -1.31
-    }
-   },
-   "entry": {
-    "market": {
-     "median_t": -1.4,
-     "median_avg_ticks": -0.4
-    },
-    "limit 1": {
-     "median_t": -4.14,
-     "median_avg_ticks": -1.57
-    },
-    "limit 3": {
-     "median_t": -3.99,
-     "median_avg_ticks": -1.74
-    },
-    "limit 6": {
-     "median_t": -4.07,
-     "median_avg_ticks": -1.84
-    },
-    "limit 10": {
-     "median_t": -3.49,
-     "median_avg_ticks": -1.87
-    },
-    "htf ema": {
-     "median_t": -3.14,
-     "median_avg_ticks": -1.83
-    }
-   },
-   "stop": {
-    "10": {
-     "median_t": -3.97,
-     "median_avg_ticks": -1.42
-    },
-    "20": {
-     "median_t": -3.46,
-     "median_avg_ticks": -1.75
-    },
-    "40": {
-     "median_t": -2.58,
-     "median_avg_ticks": -1.83
-    }
-   },
-   "tp1": {
-    "5": {
-     "median_t": -5.13,
-     "median_avg_ticks": -2.01
-    },
-    "10": {
-     "median_t": -3.89,
-     "median_avg_ticks": -1.74
-    },
-    "20": {
-     "median_t": -2.94,
-     "median_avg_ticks": -1.56
-    },
-    "40": {
-     "median_t": -2.08,
-     "median_avg_ticks": -1.37
-    }
-   },
-   "runner": {
-    "rsi extreme": {
-     "median_t": -3.0,
-     "median_avg_ticks": -1.65
-    },
-    "rsi 50": {
-     "median_t": -3.5,
-     "median_avg_ticks": -1.68
-    }
-   },
-   "filter": {
-    "none": {
-     "median_t": -4.55,
-     "median_avg_ticks": -1.72
-    },
-    "htf s/r": {
-     "median_t": -2.01,
-     "median_avg_ticks": -1.34
-    },
-    "1h trend": {
-     "median_t": -3.65,
-     "median_avg_ticks": -1.91
-    }
-   }
-  },
-  "share_positive": 4.9,
-  "pbo": {
-   "pbo": 0.033,
-   "median_logit": 1.784,
-   "splits": 12870,
-   "blocks": 16
-  },
-  "spa": {
-   "T": 1.178,
-   "variants": 1728,
-   "days": 1912,
-   "bootstrap": 500,
-   "p_spa_c": 0.998,
-   "p_reality_check": 1.0
-  },
-  "deflated_sharpe": {
-   "daily_sharpe": 0.0282,
-   "annual_sharpe": 0.45,
-   "expected_max_sharpe_of_trials": 0.3043,
-   "dsr": 0.0,
-   "trials": 1728
-  },
-  "reference_plan": {
-   "variant": "A script | market | stop 20t, TP1 10t, runner to rsi extreme | filter none",
-   "trades": 38645,
-   "avg_ticks": -0.63,
-   "by_htf_ema": [
-    {
-     "where": "an EMA 0-10 ticks behind the entry",
-     "trades": 4002,
-     "avg_ticks": -0.92,
-     "win_pct": 62.0
-    },
-    {
-     "where": "10-30 ticks behind",
-     "trades": 5076,
-     "avg_ticks": -0.21,
-     "win_pct": 64.5
-    },
-    {
-     "where": "none within 30 ticks behind",
-     "trades": 29567,
-     "avg_ticks": -0.66,
-     "win_pct": 61.6
-    },
-    {
-     "where": "an EMA 0-10 ticks in front (in the way)",
-     "trades": 4315,
-     "avg_ticks": -0.89,
-     "win_pct": 61.9
-    }
-   ]
-  }
- },
  "ES": {
   "market": "ES",
   "tick_usd": 12.5,
@@ -1375,17 +1034,17 @@
   "variants": 1728,
   "days": 1915,
   "walk_forward": {
-   "net_usd": -37650,
-   "t_daily": -1.28,
-   "positive_halves": 5,
+   "net_usd": -42238,
+   "t_daily": -1.6,
+   "positive_halves": 4,
    "halves": 12,
    "picks": [
     {
      "from": "2021-01-01",
-     "variant": "A script | market | stop 20t, TP1 10t, runner to rsi 50 | filter 1h trend",
-     "train_t": 0.84,
-     "test_usd": 4475,
-     "avg_ticks": -0.25
+     "variant": "C 3x stdev spike | htf ema | stop 10t, TP1 10t, runner to rsi 50 | filter htf s/r",
+     "train_t": 0.92,
+     "test_usd": -225,
+     "avg_ticks": 0.25
     },
     {
      "from": "2021-07-01",
@@ -1396,10 +1055,10 @@
     },
     {
      "from": "2022-01-01",
-     "variant": "C 3x stdev spike | limit 6 | stop 10t, TP1 10t, runner to rsi 50 | filter htf s/r",
-     "train_t": 1.02,
-     "test_usd": -750,
-     "avg_ticks": -0.49
+     "variant": "C 3x stdev spike | htf ema | stop 20t, TP1 40t, runner to rsi extreme | filter 1h trend",
+     "train_t": 1.11,
+     "test_usd": -1000,
+     "avg_ticks": -1.57
     },
     {
      "from": "2022-07-01",
@@ -1417,17 +1076,17 @@
     },
     {
      "from": "2023-07-01",
-     "variant": "C 3x stdev spike | limit 10 | stop 40t, TP1 40t, runner to rsi 50 | filter htf s/r",
-     "train_t": 1.4,
-     "test_usd": 2362,
-     "avg_ticks": 2.39
+     "variant": "C 3x stdev spike | htf ema | stop 40t, TP1 10t, runner to rsi 50 | filter none",
+     "train_t": 1.55,
+     "test_usd": 2238,
+     "avg_ticks": 1.47
     },
     {
      "from": "2024-01-01",
-     "variant": "C 3x stdev spike | limit 10 | stop 40t, TP1 40t, runner to rsi extreme | filter htf s/r",
-     "train_t": 1.66,
-     "test_usd": 1325,
-     "avg_ticks": 3.04
+     "variant": "C 3x stdev spike | htf ema | stop 40t, TP1 10t, runner to rsi 50 | filter none",
+     "train_t": 2.03,
+     "test_usd": -1562,
+     "avg_ticks": 1.47
     },
     {
      "from": "2024-07-01",
@@ -1438,10 +1097,10 @@
     },
     {
      "from": "2025-01-01",
-     "variant": "C 3x stdev spike | limit 10 | stop 40t, TP1 40t, runner to rsi extreme | filter htf s/r",
-     "train_t": 1.23,
-     "test_usd": -2088,
-     "avg_ticks": 3.04
+     "variant": "C 3x stdev spike | htf ema | stop 20t, TP1 10t, runner to rsi 50 | filter htf s/r",
+     "train_t": 1.29,
+     "test_usd": -788,
+     "avg_ticks": 1.64
     },
     {
      "from": "2025-07-01",
@@ -1452,21 +1111,45 @@
     },
     {
      "from": "2026-01-01",
-     "variant": "C 3x stdev spike | market | stop 10t, TP1 40t, runner to rsi extreme | filter 1h trend",
-     "train_t": 0.98,
-     "test_usd": -2300,
-     "avg_ticks": 1.05
+     "variant": "C 3x stdev spike | htf ema | stop 20t, TP1 10t, runner to rsi 50 | filter htf s/r",
+     "train_t": 1.01,
+     "test_usd": 462,
+     "avg_ticks": 1.64
     },
     {
      "from": "2026-07-01",
-     "variant": "C 3x stdev spike | market | stop 10t, TP1 40t, runner to rsi extreme | filter 1h trend",
-     "train_t": 0.78,
-     "test_usd": 1075,
-     "avg_ticks": 1.05
+     "variant": "C 3x stdev spike | htf ema | stop 20t, TP1 10t, runner to rsi 50 | filter htf s/r",
+     "train_t": 1.07,
+     "test_usd": 388,
+     "avg_ticks": 1.64
     }
    ]
   },
   "top10": [
+   {
+    "variant": "C 3x stdev spike | htf ema | stop 20t, TP1 10t, runner to rsi 50 | filter htf s/r",
+    "t": 1.12,
+    "net_usd": 5050,
+    "trades": 123,
+    "avg_ticks_per_contract": 1.64,
+    "win_pct": 69.9
+   },
+   {
+    "variant": "C 3x stdev spike | htf ema | stop 40t, TP1 10t, runner to rsi 50 | filter htf s/r",
+    "t": 0.95,
+    "net_usd": 5662,
+    "trades": 123,
+    "avg_ticks_per_contract": 1.84,
+    "win_pct": 80.5
+   },
+   {
+    "variant": "C 3x stdev spike | htf ema | stop 20t, TP1 10t, runner to rsi 50 | filter none",
+    "t": 0.93,
+    "net_usd": 5175,
+    "trades": 148,
+    "avg_ticks_per_contract": 1.4,
+    "win_pct": 68.2
+   },
    {
     "variant": "C 3x stdev spike | market | stop 10t, TP1 40t, runner to rsi extreme | filter 1h trend",
     "t": 0.84,
@@ -1476,20 +1159,20 @@
     "win_pct": 22.5
    },
    {
-    "variant": "C 3x stdev spike | htf ema | stop 20t, TP1 10t, runner to rsi 50 | filter htf s/r",
-    "t": 0.8,
-    "net_usd": 3619,
-    "trades": 118,
-    "avg_ticks_per_contract": 1.23,
-    "win_pct": 67.8
-   },
-   {
     "variant": "C 3x stdev spike | market | stop 10t, TP1 40t, runner to rsi 50 | filter 1h trend",
     "t": 0.76,
     "net_usd": 9000,
     "trades": 413,
     "avg_ticks_per_contract": 0.87,
     "win_pct": 22.5
+   },
+   {
+    "variant": "C 3x stdev spike | htf ema | stop 40t, TP1 10t, runner to rsi 50 | filter none",
+    "t": 0.76,
+    "net_usd": 5450,
+    "trades": 148,
+    "avg_ticks_per_contract": 1.47,
+    "win_pct": 79.7
    },
    {
     "variant": "C 3x stdev spike | limit 1 | stop 20t, TP1 10t, runner to rsi extreme | filter htf s/r",
@@ -1522,49 +1205,25 @@
     "trades": 992,
     "avg_ticks_per_contract": 0.51,
     "win_pct": 22.3
-   },
-   {
-    "variant": "C 3x stdev spike | limit 10 | stop 40t, TP1 40t, runner to rsi extreme | filter htf s/r",
-    "t": 0.69,
-    "net_usd": 6762,
-    "trades": 89,
-    "avg_ticks_per_contract": 3.04,
-    "win_pct": 51.7
-   },
-   {
-    "variant": "C 3x stdev spike | htf ema | stop 20t, TP1 10t, runner to rsi 50 | filter none",
-    "t": 0.64,
-    "net_usd": 3607,
-    "trades": 143,
-    "avg_ticks_per_contract": 1.01,
-    "win_pct": 66.4
-   },
-   {
-    "variant": "C 3x stdev spike | limit 1 | stop 40t, TP1 20t, runner to rsi extreme | filter htf s/r",
-    "t": 0.63,
-    "net_usd": 6250,
-    "trades": 165,
-    "avg_ticks_per_contract": 1.52,
-    "win_pct": 64.8
    }
   ],
   "effects": {
    "signal": {
     "A script": {
-     "median_t": -6.1,
-     "median_avg_ticks": -1.3
+     "median_t": -5.86,
+     "median_avg_ticks": -1.28
     },
     "B 3-sigma move": {
-     "median_t": -3.52,
-     "median_avg_ticks": -1.57
+     "median_t": -3.33,
+     "median_avg_ticks": -1.55
     },
     "C 3x stdev spike": {
-     "median_t": -1.13,
-     "median_avg_ticks": -1.41
+     "median_t": -1.05,
+     "median_avg_ticks": -1.31
     },
     "D fast 3-sigma": {
-     "median_t": -3.42,
-     "median_avg_ticks": -1.45
+     "median_t": -3.27,
+     "median_avg_ticks": -1.37
     }
    },
    "entry": {
@@ -1589,86 +1248,86 @@
      "median_avg_ticks": -1.47
     },
     "htf ema": {
-     "median_t": -3.77,
-     "median_avg_ticks": -1.9
+     "median_t": -3.04,
+     "median_avg_ticks": -1.51
     }
    },
    "stop": {
     "10": {
-     "median_t": -4.14,
-     "median_avg_ticks": -1.31
+     "median_t": -3.86,
+     "median_avg_ticks": -1.26
     },
     "20": {
-     "median_t": -3.15,
-     "median_avg_ticks": -1.4
+     "median_t": -3.04,
+     "median_avg_ticks": -1.36
     },
     "40": {
-     "median_t": -2.64,
-     "median_avg_ticks": -1.6
+     "median_t": -2.57,
+     "median_avg_ticks": -1.52
     }
    },
    "tp1": {
     "5": {
-     "median_t": -5.35,
-     "median_avg_ticks": -1.57
+     "median_t": -5.09,
+     "median_avg_ticks": -1.53
     },
     "10": {
-     "median_t": -3.84,
-     "median_avg_ticks": -1.41
+     "median_t": -3.79,
+     "median_avg_ticks": -1.36
     },
     "20": {
-     "median_t": -2.75,
-     "median_avg_ticks": -1.32
+     "median_t": -2.7,
+     "median_avg_ticks": -1.26
     },
     "40": {
-     "median_t": -2.21,
-     "median_avg_ticks": -1.34
+     "median_t": -2.15,
+     "median_avg_ticks": -1.28
     }
    },
    "runner": {
     "rsi extreme": {
-     "median_t": -2.99,
-     "median_avg_ticks": -1.41
+     "median_t": -2.87,
+     "median_avg_ticks": -1.35
     },
     "rsi 50": {
-     "median_t": -3.37,
-     "median_avg_ticks": -1.44
+     "median_t": -3.23,
+     "median_avg_ticks": -1.41
     }
    },
    "filter": {
     "none": {
-     "median_t": -4.36,
-     "median_avg_ticks": -1.44
+     "median_t": -4.15,
+     "median_avg_ticks": -1.41
     },
     "htf s/r": {
-     "median_t": -2.6,
-     "median_avg_ticks": -1.35
+     "median_t": -2.55,
+     "median_avg_ticks": -1.31
     },
     "1h trend": {
-     "median_t": -2.98,
-     "median_avg_ticks": -1.47
+     "median_t": -2.9,
+     "median_avg_ticks": -1.42
     }
    }
   },
-  "share_positive": 3.9,
+  "share_positive": 4.9,
   "pbo": {
-   "pbo": 0.052,
-   "median_logit": 1.34,
+   "pbo": 0.056,
+   "median_logit": 1.376,
    "splits": 12870,
    "blocks": 16
   },
   "spa": {
-   "T": 0.879,
+   "T": 1.206,
    "variants": 1728,
    "days": 1915,
    "bootstrap": 500,
-   "p_spa_c": 0.998,
+   "p_spa_c": 0.99,
    "p_reality_check": 1.0
   },
   "deflated_sharpe": {
-   "daily_sharpe": 0.0193,
-   "annual_sharpe": 0.31,
-   "expected_max_sharpe_of_trials": 0.2741,
+   "daily_sharpe": 0.0256,
+   "annual_sharpe": 0.41,
+   "expected_max_sharpe_of_trials": 0.2729,
    "dsr": 0.0,
    "trials": 1728
   },
@@ -1700,6 +1359,347 @@
      "trades": 4621,
      "avg_ticks": -0.43,
      "win_pct": 63.8
+    }
+   ]
+  }
+ },
+ "GC": {
+  "market": "GC",
+  "tick_usd": 10.0,
+  "signals": {
+   "A script": 56016,
+   "B 3-sigma move": 8757,
+   "C 3x stdev spike": 756,
+   "D fast 3-sigma": 9992
+  },
+  "variants": 1728,
+  "days": 1912,
+  "walk_forward": {
+   "net_usd": -23140,
+   "t_daily": -0.93,
+   "positive_halves": 6,
+   "halves": 12,
+   "picks": [
+    {
+     "from": "2021-01-01",
+     "variant": "D fast 3-sigma | limit 10 | stop 40t, TP1 20t, runner to rsi 50 | filter htf s/r",
+     "train_t": 3.15,
+     "test_usd": -2770,
+     "avg_ticks": 1.57
+    },
+    {
+     "from": "2021-07-01",
+     "variant": "D fast 3-sigma | market | stop 40t, TP1 10t, runner to rsi 50 | filter htf s/r",
+     "train_t": 2.65,
+     "test_usd": 2750,
+     "avg_ticks": 0.74
+    },
+    {
+     "from": "2022-01-01",
+     "variant": "D fast 3-sigma | market | stop 40t, TP1 10t, runner to rsi 50 | filter htf s/r",
+     "train_t": 2.59,
+     "test_usd": 7470,
+     "avg_ticks": 0.74
+    },
+    {
+     "from": "2022-07-01",
+     "variant": "D fast 3-sigma | market | stop 40t, TP1 10t, runner to rsi 50 | filter htf s/r",
+     "train_t": 2.91,
+     "test_usd": 3150,
+     "avg_ticks": 0.74
+    },
+    {
+     "from": "2023-01-01",
+     "variant": "D fast 3-sigma | market | stop 40t, TP1 10t, runner to rsi 50 | filter htf s/r",
+     "train_t": 2.99,
+     "test_usd": 2880,
+     "avg_ticks": 0.74
+    },
+    {
+     "from": "2023-07-01",
+     "variant": "D fast 3-sigma | market | stop 40t, TP1 10t, runner to rsi 50 | filter htf s/r",
+     "train_t": 3.06,
+     "test_usd": 3560,
+     "avg_ticks": 0.74
+    },
+    {
+     "from": "2024-01-01",
+     "variant": "D fast 3-sigma | market | stop 40t, TP1 10t, runner to rsi 50 | filter htf s/r",
+     "train_t": 3.15,
+     "test_usd": -12050,
+     "avg_ticks": 0.74
+    },
+    {
+     "from": "2024-07-01",
+     "variant": "B 3-sigma move | market | stop 40t, TP1 40t, runner to rsi 50 | filter 1h trend",
+     "train_t": 2.41,
+     "test_usd": -12490,
+     "avg_ticks": 0.79
+    },
+    {
+     "from": "2025-01-01",
+     "variant": "B 3-sigma move | market | stop 40t, TP1 40t, runner to rsi 50 | filter 1h trend",
+     "train_t": 1.99,
+     "test_usd": -5630,
+     "avg_ticks": 0.79
+    },
+    {
+     "from": "2025-07-01",
+     "variant": "B 3-sigma move | market | stop 40t, TP1 40t, runner to rsi 50 | filter 1h trend",
+     "train_t": 1.76,
+     "test_usd": -5310,
+     "avg_ticks": 0.79
+    },
+    {
+     "from": "2026-01-01",
+     "variant": "D fast 3-sigma | limit 10 | stop 40t, TP1 20t, runner to rsi extreme | filter htf s/r",
+     "train_t": 2.19,
+     "test_usd": -4930,
+     "avg_ticks": 2.05
+    },
+    {
+     "from": "2026-07-01",
+     "variant": "D fast 3-sigma | limit 10 | stop 40t, TP1 20t, runner to rsi extreme | filter htf s/r",
+     "train_t": 1.82,
+     "test_usd": 230,
+     "avg_ticks": 2.05
+    }
+   ]
+  },
+  "top10": [
+   {
+    "variant": "D fast 3-sigma | limit 10 | stop 40t, TP1 20t, runner to rsi extreme | filter htf s/r",
+    "t": 1.8,
+    "net_usd": 31690,
+    "trades": 774,
+    "avg_ticks_per_contract": 2.05,
+    "win_pct": 67.4
+   },
+   {
+    "variant": "D fast 3-sigma | market | stop 40t, TP1 10t, runner to rsi 50 | filter htf s/r",
+    "t": 1.6,
+    "net_usd": 28550,
+    "trades": 1939,
+    "avg_ticks_per_contract": 0.74,
+    "win_pct": 78.8
+   },
+   {
+    "variant": "D fast 3-sigma | limit 10 | stop 40t, TP1 20t, runner to rsi 50 | filter htf s/r",
+    "t": 1.52,
+    "net_usd": 24290,
+    "trades": 776,
+    "avg_ticks_per_contract": 1.57,
+    "win_pct": 67.4
+   },
+   {
+    "variant": "D fast 3-sigma | market | stop 40t, TP1 10t, runner to rsi extreme | filter htf s/r",
+    "t": 1.42,
+    "net_usd": 27980,
+    "trades": 1919,
+    "avg_ticks_per_contract": 0.73,
+    "win_pct": 78.7
+   },
+   {
+    "variant": "D fast 3-sigma | limit 10 | stop 40t, TP1 40t, runner to rsi extreme | filter htf s/r",
+    "t": 1.38,
+    "net_usd": 31280,
+    "trades": 767,
+    "avg_ticks_per_contract": 2.04,
+    "win_pct": 51.9
+   },
+   {
+    "variant": "B 3-sigma move | market | stop 40t, TP1 40t, runner to rsi extreme | filter none",
+    "t": 1.27,
+    "net_usd": 95490,
+    "trades": 7104,
+    "avg_ticks_per_contract": 0.67,
+    "win_pct": 50.1
+   },
+   {
+    "variant": "D fast 3-sigma | limit 10 | stop 40t, TP1 40t, runner to rsi 50 | filter htf s/r",
+    "t": 1.23,
+    "net_usd": 26470,
+    "trades": 769,
+    "avg_ticks_per_contract": 1.72,
+    "win_pct": 51.9
+   },
+   {
+    "variant": "D fast 3-sigma | market | stop 40t, TP1 5t, runner to rsi 50 | filter htf s/r",
+    "t": 1.18,
+    "net_usd": 16260,
+    "trades": 1985,
+    "avg_ticks_per_contract": 0.41,
+    "win_pct": 85.6
+   },
+   {
+    "variant": "B 3-sigma move | market | stop 40t, TP1 40t, runner to rsi 50 | filter 1h trend",
+    "t": 1.13,
+    "net_usd": 55020,
+    "trades": 3497,
+    "avg_ticks_per_contract": 0.79,
+    "win_pct": 51.0
+   },
+   {
+    "variant": "B 3-sigma move | market | stop 10t, TP1 40t, runner to rsi extreme | filter 1h trend",
+    "t": 1.1,
+    "net_usd": 32050,
+    "trades": 3793,
+    "avg_ticks_per_contract": 0.42,
+    "win_pct": 21.6
+   }
+  ],
+  "effects": {
+   "signal": {
+    "A script": {
+     "median_t": -5.68,
+     "median_avg_ticks": -1.29
+    },
+    "B 3-sigma move": {
+     "median_t": -2.41,
+     "median_avg_ticks": -1.24
+    },
+    "C 3x stdev spike": {
+     "median_t": -2.11,
+     "median_avg_ticks": -3.45
+    },
+    "D fast 3-sigma": {
+     "median_t": -2.34,
+     "median_avg_ticks": -1.1
+    }
+   },
+   "entry": {
+    "market": {
+     "median_t": -0.88,
+     "median_avg_ticks": -0.24
+    },
+    "limit 1": {
+     "median_t": -3.47,
+     "median_avg_ticks": -1.25
+    },
+    "limit 3": {
+     "median_t": -3.65,
+     "median_avg_ticks": -1.48
+    },
+    "limit 6": {
+     "median_t": -3.61,
+     "median_avg_ticks": -1.58
+    },
+    "limit 10": {
+     "median_t": -3.19,
+     "median_avg_ticks": -1.63
+    },
+    "htf ema": {
+     "median_t": -2.49,
+     "median_avg_ticks": -1.45
+    }
+   },
+   "stop": {
+    "10": {
+     "median_t": -3.48,
+     "median_avg_ticks": -1.25
+    },
+    "20": {
+     "median_t": -2.99,
+     "median_avg_ticks": -1.46
+    },
+    "40": {
+     "median_t": -2.16,
+     "median_avg_ticks": -1.41
+    }
+   },
+   "tp1": {
+    "5": {
+     "median_t": -4.59,
+     "median_avg_ticks": -1.71
+    },
+    "10": {
+     "median_t": -3.33,
+     "median_avg_ticks": -1.46
+    },
+    "20": {
+     "median_t": -2.54,
+     "median_avg_ticks": -1.27
+    },
+    "40": {
+     "median_t": -1.95,
+     "median_avg_ticks": -1.21
+    }
+   },
+   "runner": {
+    "rsi extreme": {
+     "median_t": -2.62,
+     "median_avg_ticks": -1.39
+    },
+    "rsi 50": {
+     "median_t": -2.95,
+     "median_avg_ticks": -1.35
+    }
+   },
+   "filter": {
+    "none": {
+     "median_t": -4.02,
+     "median_avg_ticks": -1.44
+    },
+    "htf s/r": {
+     "median_t": -1.66,
+     "median_avg_ticks": -1.08
+    },
+    "1h trend": {
+     "median_t": -3.14,
+     "median_avg_ticks": -1.61
+    }
+   }
+  },
+  "share_positive": 6.5,
+  "pbo": {
+   "pbo": 0.033,
+   "median_logit": 1.784,
+   "splits": 12870,
+   "blocks": 16
+  },
+  "spa": {
+   "T": 1.717,
+   "variants": 1728,
+   "days": 1912,
+   "bootstrap": 500,
+   "p_spa_c": 0.952,
+   "p_reality_check": 0.982
+  },
+  "deflated_sharpe": {
+   "daily_sharpe": 0.0412,
+   "annual_sharpe": 0.65,
+   "expected_max_sharpe_of_trials": 0.2795,
+   "dsr": 0.0,
+   "trials": 1728
+  },
+  "reference_plan": {
+   "variant": "A script | market | stop 20t, TP1 10t, runner to rsi extreme | filter none",
+   "trades": 39058,
+   "avg_ticks": -0.42,
+   "by_htf_ema": [
+    {
+     "where": "an EMA 0-10 ticks behind the entry",
+     "trades": 4058,
+     "avg_ticks": -0.69,
+     "win_pct": 63.4
+    },
+    {
+     "where": "10-30 ticks behind",
+     "trades": 5143,
+     "avg_ticks": -0.01,
+     "win_pct": 65.9
+    },
+    {
+     "where": "none within 30 ticks behind",
+     "trades": 29857,
+     "avg_ticks": -0.46,
+     "win_pct": 62.7
+    },
+    {
+     "where": "an EMA 0-10 ticks in front (in the way)",
+     "trades": 4388,
+     "avg_ticks": -0.63,
+     "win_pct": 63.4
     }
    ]
   }
@@ -1892,20 +1892,20 @@
   "effects": {
    "signal": {
     "A script": {
-     "median_t": -5.25,
-     "median_avg_ticks": -1.24
+     "median_t": -4.98,
+     "median_avg_ticks": -1.14
     },
     "B 3-sigma move": {
-     "median_t": -3.49,
-     "median_avg_ticks": -1.61
+     "median_t": -3.5,
+     "median_avg_ticks": -1.63
     },
     "C 3x stdev spike": {
-     "median_t": -1.32,
-     "median_avg_ticks": -2.54
+     "median_t": -1.37,
+     "median_avg_ticks": -2.55
     },
     "D fast 3-sigma": {
-     "median_t": -3.02,
-     "median_avg_ticks": -1.37
+     "median_t": -3.05,
+     "median_avg_ticks": -1.36
     }
    },
    "entry": {
@@ -1930,71 +1930,71 @@
      "median_avg_ticks": -1.84
     },
     "htf ema": {
-     "median_t": -1.84,
-     "median_avg_ticks": -1.36
+     "median_t": -1.88,
+     "median_avg_ticks": -1.21
     }
    },
    "stop": {
     "10": {
-     "median_t": -3.44,
-     "median_avg_ticks": -1.29
+     "median_t": -3.56,
+     "median_avg_ticks": -1.31
     },
     "20": {
-     "median_t": -2.95,
-     "median_avg_ticks": -1.58
+     "median_t": -2.87,
+     "median_avg_ticks": -1.56
     },
     "40": {
-     "median_t": -2.52,
-     "median_avg_ticks": -1.74
+     "median_t": -2.38,
+     "median_avg_ticks": -1.66
     }
    },
    "tp1": {
     "5": {
-     "median_t": -5.23,
-     "median_avg_ticks": -2.04
+     "median_t": -5.21,
+     "median_avg_ticks": -2.01
     },
     "10": {
-     "median_t": -3.72,
-     "median_avg_ticks": -1.69
+     "median_t": -3.58,
+     "median_avg_ticks": -1.66
     },
     "20": {
-     "median_t": -2.27,
-     "median_avg_ticks": -1.29
+     "median_t": -2.23,
+     "median_avg_ticks": -1.22
     },
     "40": {
      "median_t": -1.51,
-     "median_avg_ticks": -0.92
+     "median_avg_ticks": -0.93
     }
    },
    "runner": {
     "rsi extreme": {
-     "median_t": -2.33,
-     "median_avg_ticks": -1.3
+     "median_t": -2.34,
+     "median_avg_ticks": -1.29
     },
     "rsi 50": {
-     "median_t": -3.46,
-     "median_avg_ticks": -1.68
+     "median_t": -3.42,
+     "median_avg_ticks": -1.64
     }
    },
    "filter": {
     "none": {
-     "median_t": -5.28,
-     "median_avg_ticks": -1.8
+     "median_t": -5.25,
+     "median_avg_ticks": -1.79
     },
     "htf s/r": {
-     "median_t": -1.63,
-     "median_avg_ticks": -1.2
+     "median_t": -1.57,
+     "median_avg_ticks": -1.16
     },
     "1h trend": {
      "median_t": -3.01,
-     "median_avg_ticks": -1.53
+     "median_avg_ticks": -1.51
     }
    }
   },
-  "share_positive": 5.4,
+  "share_positive": 5.5,
   "pbo": {
-   "pbo": 0.073,
-   "median_logit": 1.457,
+   "pbo": 0.078,
+   "median_logit": 1.449,
    "splits": 12870,
    "blocks": 16
   },
@@ -2003,13 +2003,13 @@
    "variants": 1728,
    "days": 1915,
    "bootstrap": 500,
-   "p_spa_c": 0.812,
-   "p_reality_check": 0.928
+   "p_spa_c": 0.828,
+   "p_reality_check": 0.93
   },
   "deflated_sharpe": {
    "daily_sharpe": 0.0451,
    "annual_sharpe": 0.72,
-   "expected_max_sharpe_of_trials": 0.3511,
+   "expected_max_sharpe_of_trials": 0.3504,
    "dsr": 0.0,
    "trials": 1728
   },

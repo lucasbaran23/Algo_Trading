@@ -166,7 +166,7 @@ function wizPresetBox() {
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>SIZE</th><th>RISK / TRADE</th><th>PASS</th><th>FAIL</th><th>STILL OPEN</th><th>DAYS TO PASS</th></tr></thead><tbody>
     ${e.rows.map((r) => `<tr><td class="sym">${esc(r.label)}</td><td>${money(r.risk_per_trade_usd)}</td><td class="up">${fx(r.pass_pct, 1)}%</td><td class="down">${fx(r.fail_pct, 1)}%</td>
       <td>${fx(r.open_pct, 1)}%</td><td>${r.median_days ?? "—"}</td></tr>`).join("")}</tbody></table></div>
-    <div class="muted">${esc(p.note)} Day rules: stop at +$1,200 or after 5 trades. One tick per leg against every trade lowers the pass rate by about a third.</div></div>`;
+    <div class="muted">${esc(p.note)} Day rules: stop at +$1,200 or after 5 trades.</div></div>`;
 }
 
 async function wizPreset() {

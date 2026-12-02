@@ -1,5 +1,7 @@
-"""NG PROP PLAN: the In-N-Out version that held up best under prop rules (docs/INNOUT.md sections 5-6), frozen as a
-preset with its history, a live state, a forward paper log and the inputs WIZARD needs.
+"""NG PROP PLAN: the In-N-Out version picked for prop rules on 2026-12-02 (docs/INNOUT.md sections 5-6), frozen as a
+preset with its history, a live state, a forward paper log and the inputs WIZARD needs. Its history was re-measured the
+same day after the exact-price fix (docs/INNOUT.md section 8): it is much weaker than first reported, and the forward
+record is the real test.
 
 THE PLAN (frozen 2026-12-02; changing it restarts the forward record)
   Signal on NG 1-minute bars: RSI 14 <= 30 with the close at least 3 standard deviations (20 bars) below its average
@@ -230,12 +232,7 @@ def view(md) -> dict:
     for y, g in tr.groupby(tr["day"].dt.year):
         by_year.append({"year": int(y), "trades": int(len(g)), "avg_ticks_per_leg": round(float(g["ticks"].mean() / 2), 2),
                         "net_usd_full": round(float(g["ticks"].sum() * usd)), "win_pct": round(100 * float((g["ticks"] > 0).mean()), 1)})
-    prop = {}
-    pf = IO.OUT / "innout_prop_results.json"
-    if pf.exists():
-        j = json.loads(pf.read_text()).get("NG walk-forward", {}).get("firms", {})
-        prop = {k: {"chosen": f["chosen_on_2021_2023"], "pass_2024_26": f["chosen_late"]["pass_pct"], "fail_2024_26": f["chosen_late"]["fail_pct"],
-                    "minus_1_tick": f["chosen_late_minus_1_tick"]["pass_pct"], "coin_flip": f["coin_flip_late"]["pass_pct"]} for k, f in j.items()}
+    prop = prop_table()
     sd = per_leg.std(ddof=1)
     return {"plan": KEY, "rules_text": [l.strip() for l in __doc__.split("THE PLAN (frozen 2026-12-02; changing it restarts the forward record)")[1]
                                        .split("FORWARD PAPER RECORD")[0].strip().split("\n")],
@@ -245,10 +242,46 @@ def view(md) -> dict:
                         "win_pct": round(100 * float((tr["ticks"] > 0).mean()), 1), "net_usd_full": round(float(tr["ticks"].sum() * usd)),
                         "stopped_pct": round(100 * float((tr["leg1"] <= -9.99).mean()), 1)},
             "by_year": by_year, "equity": eq, "prop": prop, "live": live(md), "forward": summary_log(_load()),
-            "notes": ["Before costs (the trader's request): fills at the next minute's open and exact stop / target prices. One tick per leg "
-                      "against every trade lowers the prop pass rate from about 44% to about 29% (Topstep 50K).",
+            "notes": ["Before costs (the trader's request): fills at the next minute's open and exact stop / target prices. " + cost_note(prop),
+                      "Held-out years: the plan made " + held_out_note() + ".",
                       "The plan was chosen after many tests on this history; the forward record is the honest check.",
                       "Paper information only: no orders are sent; trading futures involves substantial risk of loss."]}
+
+
+def _volume_results() -> dict:
+    f = IO.OUT / "ngvolume_results.json"
+    try:
+        return json.loads(f.read_text()) if f.exists() else {}
+    except (ValueError, OSError):
+        return {}
+
+
+def prop_table() -> dict:
+    """The plan's own trades replayed under each 50K template, evaluations started 2024-2026 (app/lab/ngvolume.py)."""
+    j = _volume_results().get("prop", {}).get("B0 the plan", {})
+    return {k: {"pass_2024_26": f["before_costs"]["pass_pct"], "fail_2024_26": f["before_costs"]["fail_pct"],
+                "minus_1_tick": f["one_tick_per_leg"]["pass_pct"], "coin_flip": (f.get("coin_flip") or {}).get("pass_pct")}
+            for k, f in j.items()}
+
+
+def cost_note(prop: dict) -> str:
+    x = prop.get("Topstep 50K")
+    if not x:
+        return "One tick per leg against every trade lowers the prop pass rate a lot (run app.lab.ngvolume for the numbers)."
+    s = (f"One tick per leg against every trade lowers the Topstep 50K pass rate from {x['pass_2024_26']:.0f}% to "
+         f"{x['minus_1_tick']:.0f}%")
+    if x.get("coin_flip") is not None:
+        s += f"; random trade direction with the same sizes passes {x['coin_flip']:.0f}%"
+    return s + "."
+
+
+def held_out_note() -> str:
+    b = _volume_results().get("baseline", {})
+    e, l = b.get("early"), b.get("late")
+    if not (e and l):
+        return "no measured result yet (run app.lab.ngvolume)"
+    return (f"{e['avg_ticks_per_leg']:+.2f} ticks per leg in 2019-2023 (t {e['t_daily']:.2f}) and {l['avg_ticks_per_leg']:+.2f} in "
+            f"2024-2026 (t {l['t_daily']:.2f}, not significant)")
 
 
 def wizard_inputs(md, firm: str, plan: str, days: int = 60, paths: int = 3000, seed: int = 11) -> dict:
@@ -277,7 +310,7 @@ def wizard_inputs(md, firm: str, plan: str, days: int = 60, paths: int = 3000, s
                                                      "avg_loss_r": round(loss_r, 2)},
             "empirical": {"firm": rules.name, "days": inputs["days"], "paths": paths, "rows": grid},
             "note": "The simulator's inputs are the plan's own numbers before costs (1R = both legs stopped). The table replays random "
-                    "trading days of the plan's real 2021-2026 trades with its day rules under the firm's rules."}
+                    "trading days of the plan's real 2021-2026 trades with its day rules under the firm's rules. " + cost_note(prop_table())}
 
 
 def _bootstrap(Pb: np.ndarray, rules) -> dict:

@@ -77,7 +77,11 @@ trade: still under a tick, so it needs passive (limit) entries to be worth anyth
 None of the settings has a tradeable edge on CL, the market the script was built on. The only statistically real
 effect is a 1-minute mean reversion in NG, ES and YM (and NG's 3-sigma family) worth well under one tick per trade.
 
-## 5. Deeper: entry in ticks, two contracts, break-even and a runner, higher-timeframe EMAs (2026-12-02)
+## 5. Deeper: entry in ticks, two contracts, break-even and a runner, higher-timeframe EMAs (2026-12-02, corrected)
+> **Corrected the same day.** The first run of this study compared prices in 32-bit floats, so a 1-minute low or high
+> exactly at the stop was often not counted as a touch. Tight stops looked much better than they are. The numbers
+> below are from the fixed simulator (prices and levels snapped to the tick grid in 64-bit; see section 8).
+
 `backend/app/lab/innout2.py`, pre-registered before the results; `backend/data/lab/innout2_results.json`. Four signal
 sets (the script; RSI 14 30/70 with a 3-sigma move; with a 3x standard-deviation spike; RSI 7 20/80 with a 3-sigma
 move) x entry (market at the next open; a limit 1 / 3 / 6 / 10 ticks better, live 10 minutes; a limit at the nearest
@@ -87,75 +91,127 @@ reaches the opposite extreme (the trader's rule) or crosses 50 x higher-timefram
 behind the entry; with the 1-hour EMA 200 trend). 1,728 settings per market, 2 contracts, out after 240 minutes, stop
 first when stop and target share a minute, one position at a time, before costs.
 
-What each choice does (median over the other choices, CL; the same order on every market):
+What each choice does (median t over the other choices, CL; the same order on every market):
 
 | Choice | Best | Worst |
 |---|---|---|
-| Entry | market at the next open (t +0.11) | any limit 1-10 ticks better (t -3.0 to -4.0): it fills mainly when price keeps going |
-| Contract 1 target | 40 ticks (t -1.5) | 5 ticks (t -4.6) |
-| Stop | 40 ticks by t, 10 ticks in the best settings | - |
-| Runner | RSI to the opposite extreme (the trader's rule) beats RSI 50 on 5 of 6 markets | - |
+| Entry | market at the next open (t -0.38) | any limit 1-10 ticks better (t -2.4 to -3.3): it fills mainly when price keeps going |
+| Contract 1 target | 40 ticks (t -1.2) | 5 ticks (t -3.8) |
+| Stop | 40 ticks (t -1.9) | 10 ticks (t -3.0) |
+| Runner | RSI to the opposite extreme (the trader's rule) beats RSI 50 on all 6 markets | - |
 | Higher-timeframe EMA | an EMA 50 / 200 within 20 ticks behind the entry: better average trade on all 6 markets (+0.1 to +0.6 tick) | no filter |
 
 | Market | Settings positive | Walk-forward net (2 contracts) | t | Half-years up | Best in hindsight | PBO | SPA p |
 |---|---|---|---|---|---|---|---|
-| CL | 11% | +$119,070 | 2.1 | 9 / 12 | script, market, stop 10, TP1 40, runner to RSI 50: 34,533 trades, +0.42 tick per contract, 22% winners | 0.01 | 0.13 |
-| NG | 18% | +$53,750 | 1.3 | 9 / 12 | 3-sigma move, EMA support filter, market, stop 10, TP1 40: 3,007 trades, +1.43 ticks, 30% winners | 0.01 | 0.02 |
-| GC | 5% | -$36,060 | -1.4 | 5 / 12 | - | 0.03 | 1.00 |
-| ES | 4% | -$37,650 | -1.3 | 5 / 12 | - | 0.05 | 1.00 |
-| NQ | 1% | +$18,455 | 0.3 | 6 / 12 | - | 0.03 | 0.98 |
-| YM | 5% | -$24,920 | -0.9 | 5 / 12 | 3x spike, stop 10, TP1 40: 1,122 trades, +2.03 ticks | 0.07 | 0.81 |
+| CL | 9% | -$11,970 | -1.0 | 6 / 12 | 3-sigma move, EMA filter, market, stop 20, TP1 5: 2,653 trades, +0.52 tick per contract, 79% winners | 0.11 | 0.85 |
+| NG | 16% | -$25,420 | -0.8 | 7 / 12 | RSI 7 3-sigma, EMA filter, market, stop 40, TP1 5: 3,809 trades, +0.58 tick, 85% winners | 0.12 | 0.70 |
+| GC | 7% | -$23,140 | -0.9 | 6 / 12 | - | 0.03 | 0.95 |
+| ES | 5% | -$42,238 | -1.6 | 4 / 12 | - | 0.06 | 0.99 |
+| NQ | 1% | +$18,455 | 0.3 | 6 / 12 | - | 0.02 | 0.98 |
+| YM | 6% | -$24,920 | -0.9 | 5 / 12 | 3x spike, stop 10, TP1 40: 1,122 trades, +2.03 ticks | 0.08 | 0.83 |
 
-- Most combinations of the trade plan lose before costs (only 1-18% of settings are positive); a quick first target
-  (5-10 ticks) is the main reason. The settings that work have the opposite shape: a tight stop and a far first
-  target, 20-30% winners.
-- CL: the best walk-forward result of all the In-N-Out tests (t 2.1), but +0.42 tick per contract, less than the
-  one-tick spread a market entry and a stop exit cross, and not significant after the 1,728-setting search (SPA p 0.13).
-- NG: the best setting is significant after the search (SPA p 0.02, PBO 0.01) at +1.43 ticks per contract, but the
-  walk-forward could not find it in time (t 1.3; the last two half-years lost).
-- The deflated Sharpe is 0 everywhere: with 1,728 settings, most of them losing, the bar for "best of the search" is
-  far above any of them.
+- Most combinations of the trade plan lose before costs (only 1-16% of settings are positive); a quick first target
+  (5-10 ticks) and a tight stop are the main reasons.
+- No walk-forward is significantly positive; only NQ is above zero (t 0.3). No best setting survives the 1,728-setting
+  search (SPA p 0.70-0.99), and the deflated Sharpe is 0 everywhere.
+- The best settings in hindsight on CL and NG are now the opposite shape of the first run: a wide stop and a 5-tick
+  first target, 79-85% winners, about half a tick per contract, less than the one-tick spread a market entry and a stop
+  exit cross.
 
-## 6. Prop-firm replay with modifications (2026-12-02)
+## 6. Prop-firm replay with modifications (2026-12-02, corrected)
 `backend/app/lab/innout_prop.py`, pre-registered; `backend/data/lab/innout_prop_results.json`. An evaluation starts on
 every trading day of 2021-2026 and follows the real trade sequence for up to 60 trading days under the 50K rule
 templates (Topstep, Apex, Take Profit Trader, MyFundedFutures; not verified against the firms' current pages). The
 modification (size 1 / 2 / 3 / 5 micros per leg or full size; daily loss stop; daily profit cap at 40% of the target;
 at most 5 trades a day) is chosen on evaluations started 2021-2023 and reported on those started 2024-2026. Before costs;
 the "1 tick" column takes one tick per contract leg off every trade. The coin flip keeps the same trades and sizes with a
-random sign.
+random sign. Re-run with the corrected trades of section 5 (the first run reported NG walk-forward 44% passes).
 
 | Stream (Topstep 50K) | Chosen on 2021-23 | Pass 2024-26 | Fail | Median days | With 1 tick per leg | Coin flip |
 |---|---|---|---|---|---|---|
-| NG walk-forward | full size (1+1 NG), cap $1,200/day, 5 trades/day | 44.4% | 55.6% | 12.5 | 29.3% | 23.5% |
-| NG best (hindsight) | full size, cap $1,200/day | 42.6% | 54.1% | 24 | 29.6% | 25.4% |
-| CL walk-forward | 5+5 MCL, loss stop $1,000, cap $1,200 | 28.2% | 71.8% | 8 | 9.7% | 22.2% |
-| CL best (hindsight) | 2+2 MCL, loss stop $500, cap $1,200 | 27.8% | 46.4% | 32 | 5.6% | 0.4% |
+| NG walk-forward | full size (1+1 NG), cap $1,200/day | 25.8% | 67.8% | 11 | 15.1% | 19.1% |
+| NG best (hindsight) | full size, loss stop $500, cap $1,200 | 29.6% | 65.8% | 26 | 14.1% | 21.5% |
+| CL walk-forward | full size (1+1 CL) | 12.8% | 61.5% | 32.5 | 5.8% | 22.1% |
+| CL best (hindsight) | 5+5 MCL, loss stop $500, cap $1,200 | 22.1% | 77.9% | 11 | 8.0% | 16.7% |
 
-Apex, Take Profit Trader and MyFundedFutures give the same picture (NG walk-forward 42.9-44.4% passes, CL 23.6-28.2%).
+Apex, Take Profit Trader and MyFundedFutures give the same picture (NG walk-forward 25.8-27.9% passes, CL 12.8-14.7%).
 
 - Size is the only modification that matters: 1 micro per leg cannot reach the target in 60 days; larger sizes raise
-  the pass and the fail rate together. The daily loss stop, the profit cap and the trade limit each move the pass
-  rate by 1-2 points.
-- NG passes about twice as often as a coin flip at the same size before costs, and about 1.2 times with one tick per
-  leg; more than half the evaluations still fail.
-- CL is close to a coin flip before costs and below it with one tick per leg.
+  the pass and the fail rate together.
+- NG passes a little more often than a coin flip before costs (26% vs 19%) and below it with one tick per leg (15%);
+  about two thirds of the evaluations fail.
+- CL is below a coin flip.
 
-## 7. The NG prop plan as a preset, its forward record and WIZARD (2026-12-02)
+## 7. The NG prop plan as a preset, its forward record and WIZARD (2026-12-02, corrected)
 `backend/app/lab/ngplan.py`; in the terminal: SIGNAL LAB > NG PROP PLAN, and WIZARD > LOAD THE IN-N-OUT NG PLAN.
-- **Frozen plan**: NG 1-minute; RSI 14 <= 30 / >= 70 with the close 3 standard deviations (20 bars) from its average;
-  a 15m / 1h / 4h / daily EMA 50 or 200 within 20 ticks behind the entry; market entry; two legs; stop 10 ticks; leg 1
-  out at +40 ticks; stop to the entry; leg 2 out when RSI crosses 50; 240 minutes at most; 1+1 NG (or 5+5 MNG); stop for
-  the day at +$1,200 or after 5 trades.
-- **History with the day rules** (Jul 2019 - Dec 2026, before costs): 2,968 trades (1.5 a day), +1.40 ticks per leg
-  (t 3.8), 30% winners, both legs stopped on 67%, +$83,350 on 1+1 NG; every year positive except 2025 (-$6,800).
+- **Frozen plan** (unchanged by the correction; its forward record still starts 2026-12-03): NG 1-minute; RSI 14 <= 30
+  / >= 70 with the close 3 standard deviations (20 bars) from its average; a 15m / 1h / 4h / daily EMA 50 or 200 within
+  20 ticks behind the entry; market entry; two legs; stop 10 ticks; leg 1 out at +40 ticks; stop to the entry; leg 2
+  out when RSI crosses 50; 240 minutes at most; 1+1 NG (or 5+5 MNG); stop for the day at +$1,200 or after 5 trades.
+- **History with the day rules** (Jul 2019 - Dec 2026, before costs): 3,001 trades (1.6 a day), +0.80 ticks per leg
+  (t 2.2), 28% winners, both legs stopped on 69%, +$47,730 on 1+1 NG; 2023 (-$4,430) and 2025 (-$11,500) lost.
+  Split in time (section 9): +1.05 ticks per leg in 2019-2023 (t 2.3), **+0.43 in 2024-2026 (t 0.75, not significant)**.
+  The first run reported +1.40 ticks (t 3.8) and +$83,350.
+- **Prop replay of the plan's own trades** (evaluations started 2024-2026, 1+1 NG with the day rules): Topstep 50K
+  28.1% pass, 70.2% fail; 14.5% with one tick per leg; **a coin flip with the same trades and sizes passes 31.2%**.
+  Apex 32.9% (coin flip 39.7%). Under these rules the plan is no better than random direction at the same size.
 - **Live state**: RSI, distance from the average, nearest higher-timeframe EMA, a setup on the last bar, and the plan's
   latest trade (entry, stop, first target, status), on the delayed data. Paper information only.
 - **Forward paper record** (`backend/data/innout/ng_plan_log.json`, pre-registered): every plan trade of completed
   trading days from 2026-12-03, logged by the evening update and never rewritten. After 250 trades: CONFIRMED if the
   average per leg is above 0 with t >= 2.5 (before costs); TRADEABLE if that still holds after one tick per leg;
   REJECTED if at or below 0; otherwise INCONCLUSIVE. Changing the plan restarts the record.
-- **WIZARD preset**: fills the simulator with the plan's own numbers (27.7% winners, average win 3.03 R with 1 R = both
+- **WIZARD preset**: fills the simulator with the plan's own numbers (26.1% winners, average win 3.02 R with 1 R = both
   legs stopped, about 1 trade a day, costs 0) and replays random trading days of the plan's real 2021-2026 trades with its
-  day rules under the chosen firm for the chosen number of days, per size (Topstep 50K, 60 days, 1+1 NG: about 40% pass,
-  56% fail).
+  day rules under the chosen firm for the chosen number of days, per size (Topstep 50K, 60 days, 1+1 NG: 30% pass,
+  66% fail). The card and WIZARD now read the cost and coin-flip figures from the results files instead of fixed text.
+
+## 8. Correction: exact prices on the tick grid (2026-12-02)
+- **The bug**: `innout2.Book` stored the 1-minute prices as 32-bit floats while stop and target levels were 64-bit, so
+  a low or high exactly at the stop could compare as just beyond it and the stop was skipped. This favoured tight
+  stops: once fixed, the NG plan's both-legs-stopped rate went from 66.5% to 68.7% and its average from +1.43 to +0.81
+  ticks per leg (before the day rules).
+- **The fix**: prices, entry levels, stops, targets and the trade-through thresholds are all rounded to the tick grid
+  in 64-bit before any comparison. A regression test (`test_plan_stop_touched_exactly_is_hit`) checks a stop touched
+  exactly. Sections 5-7 were re-run; section 4 and earlier used the separate `innout.py` engine and are unaffected.
+- **A separate fix found on the way**: the market data files were rewritten in place while the plan card read them,
+  which made it fail now and then with "No real intraday history". All store writes now go to a temporary file in the
+  same folder and replace the old file in one step (`app/data/intraday.save_csv`; test `test_store_writes_are_atomic`).
+
+## 9. Volume: should the runner stay longer when the reversal comes with volume? (2026-12-02)
+`backend/app/lab/ngvolume.py`, pre-registered before any result; `backend/data/lab/ngvolume_results.json`. The NG plan's
+entries; 1-minute volume only (no bid / ask data). RATIO = a window's volume relative to the 20 minutes before the
+signal; SHARE = the part of a window's volume on bars that closed in the trade's direction (an aggression proxy).
+Thresholds chosen on 2019-2023, judged on 2024-2026.
+
+**Part A, description (2019-2023, 1,818 trades, quintiles):**
+
+| Measure | Low quintile | High quintile | Reading |
+|---|---|---|---|
+| Signal bar volume ratio (climax) | P(first target) 14.3%, +0.19 tick/leg | 14.3%, +1.62 | no relation to reaching the first target |
+| Volume of the first 10 minutes after entry | 18.7%, +4.90 | 8.5%, -3.37 | heavy volume right after a fade = the move keeps going against it |
+| Share of that volume in the trade's direction | 3.3%, -4.98 | 24.2%, +8.56 | strong, but mostly the price move itself |
+| Runner after the first target | about +35 to +52 ticks in every quintile of every measure | | volume does not tell how far the runner goes |
+
+**Part B, exit rules (average ticks per leg before costs):**
+
+| Rule | 2019-2023 (choice) | t | 2024-2026 (held out) | t |
+|---|---|---|---|---|
+| B0 the plan (runner to RSI 50) | +1.05 | 2.26 | **+0.43** | 0.75 |
+| B1 hold the runner to RSI 70/30 when the last 10 minutes have share >= 0.65 and ratio >= 1.5 (chosen) | +1.09 | 2.31 | +0.37 | 0.66 |
+| B2 decide at the first target: runner on with volume, both out without | +0.90 to +1.00 | 2.0-2.1 | +0.32 to +0.37 | 0.6 |
+| B3 volume stop: out after 10 minutes if volume pushes against the trade | +0.67 to +0.83 | 1.6-2.1 | +0.25 to +0.47 | 0.5-0.95 |
+| B4 B1 + B3 | +0.84 | 2.11 | +0.41 | 0.83 |
+| B5 both legs out at the first target | +0.95 | 2.09 | +0.25 | 0.46 |
+| B6 runner always to RSI 70/30 | +1.00 | 2.10 | +0.39 | 0.68 |
+
+Prop replay, evaluations started 2024-2026, Topstep 50K: B0 28.1% pass (one tick per leg 14.5%, coin flip 31.2%);
+B1 25.9% (15.5%, coin flip 28.2%). Apex: B0 32.9%, B1 36.5% (coin flips 39.7% and 37.0%).
+
+- **No volume rule beats the plan on the held-out years.** The rule chosen on 2019-2023 (B1) is worse on 2024-2026.
+- **Selling both contracts at the first target (B5) is worse** on both periods: the runner is where the plan's money is.
+- **Holding the runner to the opposite RSI extreme (B6) is a little worse** than the RSI 50 exit held out.
+- **Rising volume right after the signal is a warning, not a reason to hold**: in the first 10 minutes it means the
+  move the trade fades is continuing. The volume stop (B3) at the loosest threshold did best held out (+0.47) but it
+  was not the threshold chosen on the earlier years, and it is not significant.
+- Volume on the signal bar itself (the "climax") says nothing about the outcome.

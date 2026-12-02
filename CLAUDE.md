@@ -8,7 +8,9 @@ MVP markets: ES NQ YM GC CL NG (+ micros). Tests: `cd backend && python -m pytes
   with gates fixed in advance, prop-firm replay (pass/fail per risk level), honest reporting of failures.
 - **Fills (2026-11-29)**: never skip ambiguous bars (resolve same-bar OCO triggers); a gate must pass under both the OHLC
   model and the strict worst case, otherwise validate on bars ~5x finer (1-minute) before shipping; products send live
-  orders only while `status.live` (`app.chameleon.core.product_status`) is true. The old CHAMELEON / WIZARD signals failed
+  orders only while `status.live` (`app.chameleon.core.product_status`) is true. Compare prices on the tick grid in 64-bit
+  (never float32: a touch exactly at the stop must count; see docs/INNOUT.md section 8). Market-store files are written
+  atomically (`app.data.intraday.save_csv`), never with a plain `to_csv` over the live file. The old CHAMELEON / WIZARD signals failed
   revalidation and stay paused.
 - **CHAMELEON and WIZARD today are risk tools, not signals** (`backend/app/risk/`, `frontend/chameleon.js`):
   CHAMELEON = adaptive market playbook (daily regime, noise-based minimum stop, release lockouts, micro sizing);

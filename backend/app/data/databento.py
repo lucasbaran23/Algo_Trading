@@ -144,7 +144,7 @@ def backfill(md, symbol: str = "NG", years: float = 2.0, max_usd: float | None =
         old = pd.read_csv(path, index_col="ts", parse_dates=["ts"]) if path.exists() else None
         merged = intraday.merge_bars(old, new)                           # Databento wins where sources overlap
         path.parent.mkdir(parents=True, exist_ok=True)
-        merged.to_csv(path, compression="gzip")                          # saved per chunk: a later failure loses nothing
+        intraday.save_csv(merged, path, compression="gzip")                          # saved per chunk: a later failure loses nothing
         intraday._CACHE.pop(symbol, None)
         n_bars += len(new)
         if len(new):
@@ -153,7 +153,7 @@ def backfill(md, symbol: str = "NG", years: float = 2.0, max_usd: float | None =
         log.warning("Databento %s chunk %s -> %s: %d bars saved", symbol, a, b, len(new))
     sess = (merged.index + pd.Timedelta(hours=6)).normalize().nunique()
     arc = intraday.save_archive(md, symbol)                           # the years go to the repository archive...
-    intraday.trim(merged).to_csv(path, compression="gzip")            # ...and the live store keeps recent sessions only
+    intraday.save_csv(intraday.trim(merged), path, compression="gzip")            # ...and the live store keeps recent sessions only
     intraday._CACHE.pop(symbol, None)
     return {"ok": True, "bars": int(n_bars), "from": first, "to": last, "cost_usd": round(total, 4), "chunks": len(chunks),
             "sessions_in_store": int(sess), "archive_bars": arc.get("bars")}
@@ -221,7 +221,7 @@ def backfill_flow(md, symbol: str, days: int = 60, max_usd: float | None = None,
     merged = pd.concat([old, new]) if old is not None else new
     merged = merged[~merged.index.duplicated(keep="last")].sort_index()
     path.parent.mkdir(parents=True, exist_ok=True)
-    merged.to_csv(path, compression="gzip")
+    intraday.save_csv(merged, path, compression="gzip")
     return {"ok": True, "minutes": int(len(new)), "cost_usd": round(c, 4)}
 
 
@@ -244,7 +244,7 @@ def append(md, symbol: str, max_usd: float | None = None) -> dict:
         return {"ok": False, "cost_usd": round(c, 4), "reason": f"cost ${c:.2f} above DATABENTO_MAX_USD"}
     new = fetch(symbol, a, b)
     merged = intraday.merge_bars(old, new)
-    merged.to_csv(path, compression="gzip")
+    intraday.save_csv(merged, path, compression="gzip")
     intraday._CACHE.pop(symbol, None)
     return {"ok": True, "bars": int(len(new)), "cost_usd": round(c, 4), "to": str(new.index[-1]) if len(new) else None}
 

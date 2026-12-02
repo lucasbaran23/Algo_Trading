@@ -197,12 +197,13 @@ function labInnout() {
     ${r.notes.filter((_, i) => i !== 1).map((n) => `<div class="muted">· ${esc(n)}</div>`).join("")}</div>`;
 }
 
-/* ---- the NG prop plan: the In-N-Out preset that held up best under prop rules (paper only) ---- */
+/* ---- the NG prop plan: the In-N-Out preset picked for prop rules (paper only; weak after the exact-price fix) ---- */
 function labNgPlan() {
   const g = LAB.ng, r = g.res;
   const head = `<div class="sec">NG PROP PLAN · IN-N-OUT PRESET <span class="muted">paper only · before costs · forward record from 2026-12-03</span></div>`;
-  if (!g.open) return `<div class="box">${head}<div class="muted">The In-N-Out version that held up best under prop-firm rules: NG, 3-sigma move with a higher-timeframe EMA
-    behind the entry, 1+1 contracts, stop 10 ticks, first leg out at +40, runner to RSI 50.</div>
+  if (!g.open) return `<div class="box">${head}<div class="muted">The In-N-Out version picked for prop-firm rules: NG, 3-sigma move with a higher-timeframe EMA
+    behind the entry, 1+1 contracts, stop 10 ticks, first leg out at +40, runner to RSI 50. Re-measured with exact prices it is
+    weak (not significant in 2024-2026); the forward paper record decides.</div>
     <div class="dt-tdrow" style="margin-top:6px"><button class="tbtn" data-ngopen="1">OPEN THE NG PROP PLAN</button></div></div>`;
   if (!r) return `<div class="box">${head}<div class="muted">${g.busy ? "Loading the plan's history and live state… (about 15 s the first time)" : ""}</div>${g.err ? `<div class="notice">${esc(g.err)}</div>` : ""}</div>`;
   const h = r.history, L = r.live, f = r.forward, t = L.last_trade;
@@ -223,10 +224,10 @@ function labNgPlan() {
       <div><div class="sec">BY YEAR</div><table class="tbl"><thead><tr><th>YEAR</th><th>TRADES</th><th>AVG / LEG</th><th>NET</th><th>WINNERS</th></tr></thead><tbody>
         ${r.by_year.map((y) => `<tr><td class="sym">${y.year}</td><td>${y.trades}</td><td class="${cls(y.avg_ticks_per_leg)}">${signed(y.avg_ticks_per_leg, 2)}</td>
           <td class="${cls(y.net_usd_full)}">${money(y.net_usd_full)}</td><td>${fx(y.win_pct, 0)}%</td></tr>`).join("")}</tbody></table></div></div>
-    <div class="sec">PROP EVALUATIONS STARTED 2024-2026 <span class="muted">size and day rules chosen on 2021-2023 · 50K templates</span></div>
+    <div class="sec">PROP EVALUATIONS STARTED 2024-2026 <span class="muted">the plan's own trades · 1+1 NG with the day rules · 50K templates (unverified)</span></div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>FIRM</th><th>PASS</th><th>FAIL</th><th>ONE TICK PER LEG AGAINST</th><th>COIN FLIP, SAME SIZE</th></tr></thead><tbody>
       ${Object.entries(r.prop).map(([k, x]) => `<tr><td class="sym">${esc(k)}</td><td class="up">${fx(x.pass_2024_26, 1)}%</td><td class="down">${fx(x.fail_2024_26, 1)}%</td>
-        <td>${fx(x.minus_1_tick, 1)}%</td><td>${fx(x.coin_flip, 1)}%</td></tr>`).join("")}</tbody></table></div>
+        <td>${fx(x.minus_1_tick, 1)}%</td><td>${x.coin_flip == null ? "—" : `${fx(x.coin_flip, 1)}%`}</td></tr>`).join("")}</tbody></table></div>
     <div class="dt-tdrow" style="margin-top:6px"><button class="tbtn on" data-ngwiz="1">SEE PASS ODDS FOR YOUR FIRM IN WIZARD</button></div>
     <div class="sec" style="margin-top:8px">FORWARD PAPER RECORD <span class="muted">from ${esc(f.start)} · logged after each completed day, never rewritten</span></div>
     <div class="tiles">${tile("Status", esc(f.status), { CONFIRMED: "up", REJECTED: "down" }[f.status.split(" ")[0]] || "warn")}${tile("Trades", `${f.trades} / ${f.needed}`)}

@@ -73,10 +73,13 @@ class Book:
         j = j[j + W + 1 < S_.n]
         self.j, self.side = j, side[j].astype(float)
         cols = j[:, None] + 1 + np.arange(W)[None, :]
-        H, L = m1["h"].to_numpy(np.float32), m1["l"].to_numpy(np.float32)
-        self.O, self.H, self.L, self.C = S_.O.astype(np.float32)[cols], H[cols], L[cols], S_.C.astype(np.float32)[cols]
+        # prices on the tick grid in 64-bit, so a low that touches a stop exactly is a touch (32-bit prices missed
+        # some exact touches and flattered results before 2026-12-02)
+        grid = lambda a: np.round(np.asarray(a, np.float64) / tick) * tick
+        H, L = grid(m1["h"].to_numpy()), grid(m1["l"].to_numpy())
+        self.O, self.H, self.L, self.C = grid(S_.O)[cols], H[cols], L[cols], grid(S_.C)[cols]
         self.R = r.astype(np.float32)[cols]
-        self.c = S_.C[j]
+        self.c = grid(S_.C[j])
         self.lo, self.hi = sig["lo"], sig["hi"]
         self.tick = tick
         t = S_.idx[j]
@@ -124,14 +127,15 @@ def simulate(b: Book, v: dict) -> dict:
             ok = (d >= 0) & (d <= 30 * tk)
             dd = np.where(ok, d, np.inf)
             k = dd.argmin(1)
-            P = b.levels[np.arange(n), k]
+            P = np.round(b.levels[np.arange(n), k] / tk) * tk          # a limit sits on the tick grid
             keep &= np.isfinite(dd.min(1))
             live = 30
         else:
-            P = b.c - s * int(v["entry"].split()[1]) * tk
+            P = np.round((b.c - s * int(v["entry"].split()[1]) * tk) / tk) * tk
             live = 10
         Pc = P[:, None]
-        through = np.where(sc > 0, b.L <= Pc - tk, b.H >= Pc + tk) & (T < live)
+        thr = np.round((P - s * tk) / tk)[:, None] * tk                 # one tick through the limit, on the grid
+        through = np.where(sc > 0, b.L <= thr, b.H >= thr) & (T < live)
         e = _first(through)
         keep &= e < W
         ee = np.minimum(e, W - 1)
@@ -140,12 +144,13 @@ def simulate(b: Book, v: dict) -> dict:
         fill = np.where(gapped, o_e, P)
         at_open = gapped
     fc = fill[:, None]
-    stop = fill - s * v["stop"] * tk
-    tp1 = fill + s * v["tp1"] * tk
+    stop = np.round((fill - s * v["stop"] * tk) / tk) * tk
+    tp1 = np.round((fill + s * v["tp1"] * tk) / tk) * tk
     after = T >= e[:, None]
     hit_stop = np.where(sc > 0, b.L <= stop[:, None], b.H >= stop[:, None]) & after
     tp_from = e + np.where(at_open, 0, 1)
-    hit_tp = np.where(sc > 0, b.H >= tp1[:, None] + tk, b.L <= tp1[:, None] - tk) & (T >= tp_from[:, None])
+    tp_thr = np.round((tp1 + s * tk) / tk) * tk                        # one tick beyond the target, on the grid
+    hit_tp = np.where(sc > 0, b.H >= tp_thr[:, None], b.L <= tp_thr[:, None]) & (T >= tp_from[:, None])
     ks, kt = _first(hit_stop), _first(hit_tp)
     rows = np.arange(n)
     # stop first (also when both fall in the same minute)

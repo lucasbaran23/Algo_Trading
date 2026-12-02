@@ -87,10 +87,11 @@ def history_dir(cache_dir: Path) -> Path:
 def archive(cache_dir: Path, root: str, tf: int, bars: pd.DataFrame) -> Path:
     p = history_dir(cache_dir) / root / f"{tf}m.csv.gz"
     old = pd.read_csv(p, index_col="ts", parse_dates=["ts"]) if p.exists() else None
+    from . import intraday
     from .intraday import merge_bars
     merged = merge_bars(old, bars)
     p.parent.mkdir(parents=True, exist_ok=True)
-    merged.to_csv(p, compression="gzip")
+    intraday.save_csv(merged, p, compression="gzip")
     return p
 
 
@@ -112,7 +113,7 @@ def import_file(md, path: str | Path, symbol: str | None = None, tf: int | None 
         n_old = 0 if old is None else len(old)
         merged = intraday.merge_bars(old, bars)
         store.parent.mkdir(parents=True, exist_ok=True)
-        merged.to_csv(store, compression="gzip")
+        intraday.save_csv(merged, store, compression="gzip")
         intraday._CACHE.pop(root, None)
         added = int(len(merged) - n_old)
     res = {"file": Path(path).name, "market": root, "tf_min": tf, "bars": int(len(bars)), "from": str(bars.index[0]), "to": str(bars.index[-1]),
