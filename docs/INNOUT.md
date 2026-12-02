@@ -1,0 +1,78 @@
+# In-N-Out: the trader's 1-minute RSI + standard-deviation strategy
+
+The trader's TradingView script (Pine v4 "Custom Strategy"): RSI 14 of the close, population standard deviation 14 of
+the close and its 14-bar average; BUY when the standard deviation is above its average and RSI <= 30, SELL when it is
+above its average and RSI >= 70; a signal in the other direction closes the trade and reverses (always in the market,
+no stop, no target); fills at the next bar's open; 1 contract; no commission. The trader's idea: catch 1-minute moves
+of extreme volatility ("3 sigma or more") and fade them (overbought = sell, oversold = buy).
+
+Code: `backend/app/lab/innout.py` (engine, pre-registered grid, walk-forward, panel); results in
+`backend/data/lab/innout_results.json`, `innout_followup.json`, `innout_three_sigma.json`; tests in
+`backend/tests/test_innout.py`. In the terminal: SIGNAL LAB > IN-N-OUT.
+
+## 1. Replication
+On CL 1-minute bars, 2026-11-08 to 2026-12-01 (Databento, with the trader's TradingView export for the last day; the two
+agree on every one of the 888 overlapping minutes):
+
+| | Trades | Net | Winners | Profit factor | Largest win / loss |
+|---|---|---|---|---|---|
+| TradingView report | 172 | +$5,190 | 65.1% | 1.142 | $1,300 / -$2,380 |
+| This engine | 171 (+1 open) | +$6,010 | 64.3% | 1.159 | $1,300 / -$2,380 |
+
+The small difference is the late-November contract roll, which TradingView's CL1! and Databento's continuous series
+make on different days.
+
+## 2. The script on 7 years (before costs, 1 contract, Jul 2019 - Dec 2026)
+Gaps larger than 0.6% across the daily break or a weekend are left out of the P&L (contract rolls hide there).
+
+| Market | Trades (per day) | Net | Avg trade | t |
+|---|---|---|---|---|
+| CL | 17,801 (9.3) | +$48,760 | +$2.74 = 0.27 tick | 0.6 |
+| NG | 15,497 (8.1) | +$64,340 | +$4.15 = 0.42 tick | 0.9 |
+| GC | 17,088 (8.9) | +$103,160 | +$6.04 = 0.60 tick | 0.7 |
+| ES | 17,218 (9.0) | -$181,325 | -$10.53 | -1.6 |
+| NQ | 17,567 (9.2) | -$419,630 | -$23.89 | -2.0 |
+| YM | 17,154 (9.0) | -$41,155 | -$2.40 | -0.5 |
+
+On CL the 7-year average trade is about a quarter of a tick (t 0.6). The +$5,190 of November 2026 was a good stretch.
+
+## 3. Optimisation without hindsight (pre-registered, 504 settings)
+RSI length 7 / 14 / 21 x levels 30-70 / 25-75 / 20-80 x volatility filter (standard deviation at least 1 / 1.5 / 2 / 3
+times its average, or the price at least 2 / 2.5 / 3 standard deviations from its average) x exit (stop-and-reverse,
+or flat at RSI 50) x hours (all, or regular session only). Every half-year from 2021 is traded with the setting that was
+best on the earlier data only.
+
+| Market | Walk-forward net | t | Half-years up | PBO | SPA p | Best in hindsight (avg trade) |
+|---|---|---|---|---|---|---|
+| CL | -$9,240 | -0.1 | 8 / 12 | 0.55 | 0.75 | RSI 7 25/75, out at RSI 50 (0.15 tick) |
+| NG | +$278,810 | 6.0 | 12 / 12 | 0.00 | 0.00 | RSI 7 30/70, out at RSI 50 (0.44 tick, 40 a day) |
+| GC | +$301,800 | 3.2 | 10 / 12 | 0.04 | 0.00 | RSI 7 30/70, 2 sigma, out at RSI 50 (0.44 tick, 48 a day) |
+| ES | +$201,412 | 3.1 | 12 / 12 | 0.05 | 0.00 | RSI 7 30/70, 2 sigma, out at RSI 50 (0.26 tick, 49 a day) |
+| NQ | +$117,540 | 0.6 | 5 / 12 | 0.05 | 0.58 | RSI 21 20/80, 3x volatility, reverse (332 ticks, 0.1 a day) |
+| YM | +$51,310 | 0.9 | 6 / 12 | 0.43 | 0.25 | RSI 7 30/70, out at RSI 50 (0.32 tick, 53 a day) |
+
+**Why NG, GC and ES look strong and are not tradeable:** the winning settings trade 40-50 times a day for a third to
+a half of one tick per trade. Buying at the offer and selling at the bid costs about one tick per round trip before any
+commission, so the effect cannot be captured with market orders. Filling one minute later (a check that removes
+bid-ask bounce): GC falls from 0.44 to 0.18 tick (t 1.7, mostly bounce); NG keeps 0.27 tick (t 4.7), ES 0.29 tick
+(t 5.0), YM 0.31 tick: a real 1-minute mean reversion, but smaller than the tick.
+
+## 4. The "3 sigma" settings only (144 per market, walk-forward inside that family)
+
+| Market | Walk-forward net | t | Half-years up | PBO | SPA p | Best in hindsight |
+|---|---|---|---|---|---|---|
+| CL | -$4,200 | -0.1 | 7 / 12 | 0.75 | 0.77 | RSI 21 20/80, 3x volatility, reverse: 221 trades, +$672 each, t 1.7 |
+| NG | +$173,850 | 2.7 | 8 / 12 | 0.03 | 0.016 | RSI 7 20/80, 3 sigma, out at RSI 50: 12,953 trades, +$8.16 = 0.82 tick, t 3.7 |
+| GC | +$30,800 | 0.8 | 8 / 12 | 0.11 | 0.18 | RSI 14 20/80, 3 sigma, out at RSI 50: 777 trades, +9 ticks, t 2.9 |
+| ES | +$12,700 | 0.3 | 5 / 12 | 0.71 | 0.85 | - |
+| NQ | +$168,280 | 0.9 | 9 / 12 | 0.09 | 0.37 | RSI 21 20/80, 3x volatility, reverse: 272 trades, +$1,661 each, t 2.1 |
+| YM | -$38,365 | -0.6 | 5 / 12 | 0.73 | 0.51 | - |
+
+The 3-sigma settings trade rarely and make more per trade, and they survive the one-minute-later fill, but on CL,
+ES and YM there is nothing, and on GC and NQ the best setting is what the search would find by luck (SPA p 0.18-0.37).
+NG is the one market where the 3-sigma family holds up out of sample (t 2.7, PBO 0.03, SPA p 0.016), at 0.8 tick per
+trade: still under a tick, so it needs passive (limit) entries to be worth anything, which this data cannot test.
+
+## Verdict
+None of the settings has a tradeable edge on CL, the market the script was built on. The only statistically real
+effect is a 1-minute mean reversion in NG, ES and YM (and NG's 3-sigma family) worth well under one tick per trade.

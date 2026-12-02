@@ -840,6 +840,23 @@ def lab_portfolio(rule: str = "wf_positive", members: str = "", firm: str = "top
         raise HTTPException(400, str(e))
 
 
+class InnOutIn(BaseModel):
+    market: str = "CL"
+    params: dict = Field(default_factory=dict)
+
+
+@app.post("/api/lab/innout")
+def lab_innout(body: InnOutIn):
+    """In-N-Out (the trader's TradingView 1-minute RSI + standard-deviation strategy) on the full 1-minute history."""
+    from .lab import innout
+    if not settings.live:
+        raise HTTPException(409, "The In-N-Out backtest runs on the real 1-minute history only (DATA_MODE=live).")
+    try:
+        return _clean(innout.view(hub.md, body.market.upper(), body.params))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 @app.get("/api/agent")
 def agent_view(firm: str = "topstep", plan: str = "50K"):
     """Agentic Trader: market state, today's paper decisions with reasons, what the agent learned, its walk-forward and

@@ -1,0 +1,1517 @@
+{
+ "variants": 504,
+ "markets": {
+  "CL": {
+   "market": "CL",
+   "days": 1912,
+   "from": "2019-07-08",
+   "to": "2026-12-01",
+   "script": {
+    "trades": 17801,
+    "per_day": 9.3,
+    "net_usd": 48760,
+    "avg_usd": 2.74,
+    "avg_ticks": 0.27,
+    "win_pct": 63.3,
+    "pf": 1.015,
+    "t_daily": 0.6,
+    "max_dd_usd": 43170,
+    "by_year": {
+     "2019": {
+      "trades": 1093,
+      "net_usd": 10220,
+      "avg_usd": 9.35,
+      "win_pct": 66.2
+     },
+     "2020": {
+      "trades": 2382,
+      "net_usd": -4530,
+      "avg_usd": -1.9,
+      "win_pct": 63.4
+     },
+     "2021": {
+      "trades": 2400,
+      "net_usd": -2790,
+      "avg_usd": -1.16,
+      "win_pct": 62.3
+     },
+     "2022": {
+      "trades": 2381,
+      "net_usd": 25210,
+      "avg_usd": 10.59,
+      "win_pct": 64.5
+     },
+     "2023": {
+      "trades": 2317,
+      "net_usd": 1790,
+      "avg_usd": 0.77,
+      "win_pct": 63.9
+     },
+     "2024": {
+      "trades": 2470,
+      "net_usd": 180,
+      "avg_usd": 0.07,
+      "win_pct": 62.4
+     },
+     "2025": {
+      "trades": 2484,
+      "net_usd": -8140,
+      "avg_usd": -3.28,
+      "win_pct": 61.8
+     },
+     "2026": {
+      "trades": 2274,
+      "net_usd": 26820,
+      "avg_usd": 11.79,
+      "win_pct": 63.4
+     }
+    }
+   },
+   "walk_forward": {
+    "days": 1527,
+    "net_usd": -9240,
+    "avg_day_usd": -6.05,
+    "t_daily": -0.14,
+    "positive_halves": 8,
+    "halves": 12,
+    "picks": [
+     {
+      "from": "2021-01-01",
+      "variant": "RSI7 30/70, |z20|>=2, reverse, all hours",
+      "train_t": 1.99,
+      "test_usd": -16210,
+      "test_days": 127
+     },
+     {
+      "from": "2021-07-01",
+      "variant": "RSI21 20/80, stdev20>=3x avg, reverse, all hours",
+      "train_t": 2.16,
+      "test_usd": 14380,
+      "test_days": 131
+     },
+     {
+      "from": "2022-01-01",
+      "variant": "RSI21 20/80, stdev20>=3x avg, reverse, all hours",
+      "train_t": 2.23,
+      "test_usd": -24040,
+      "test_days": 128
+     },
+     {
+      "from": "2022-07-01",
+      "variant": "RSI21 20/80, stdev14>=1x avg, reverse, RTH only",
+      "train_t": 2.27,
+      "test_usd": 2340,
+      "test_days": 130
+     },
+     {
+      "from": "2023-01-01",
+      "variant": "RSI7 25/75, |z20|>=2, out at RSI 50, all hours",
+      "train_t": 2.64,
+      "test_usd": 4210,
+      "test_days": 128
+     },
+     {
+      "from": "2023-07-01",
+      "variant": "RSI7 25/75, |z20|>=2, out at RSI 50, all hours",
+      "train_t": 2.6,
+      "test_usd": 35590,
+      "test_days": 129
+     },
+     {
+      "from": "2024-01-01",
+      "variant": "RSI7 25/75, |z20|>=2, out at RSI 50, all hours",
+      "train_t": 3.47,
+      "test_usd": 3400,
+      "test_days": 128
+     },
+     {
+      "from": "2024-07-01",
+      "variant": "RSI7 25/75, |z14|>=2, out at RSI 50, all hours",
+      "train_t": 3.57,
+      "test_usd": 6980,
+      "test_days": 131
+     },
+     {
+      "from": "2025-01-01",
+      "variant": "RSI7 25/75, |z14|>=2, out at RSI 50, all hours",
+      "train_t": 3.66,
+      "test_usd": -12360,
+      "test_days": 127
+     },
+     {
+      "from": "2025-07-01",
+      "variant": "RSI7 25/75, |z14|>=2, out at RSI 50, all hours",
+      "train_t": 3.21,
+      "test_usd": 8140,
+      "test_days": 131
+     },
+     {
+      "from": "2026-01-01",
+      "variant": "RSI7 25/75, |z14|>=2, out at RSI 50, all hours",
+      "train_t": 3.35,
+      "test_usd": -34230,
+      "test_days": 127
+     },
+     {
+      "from": "2026-07-01",
+      "variant": "RSI7 25/75, stdev14>=1x avg, out at RSI 50, all hours",
+      "train_t": 2.03,
+      "test_usd": 2560,
+      "test_days": 110
+     }
+    ]
+   },
+   "best_full_sample": {
+    "variant": "RSI7 25/75, stdev14>=1x avg, out at RSI 50, all hours",
+    "t_daily": 1.96,
+    "net_usd": 108030,
+    "trades": 73680,
+    "avg_trade_usd": 1.47
+   },
+   "top10": [
+    {
+     "variant": "RSI7 25/75, stdev14>=1x avg, out at RSI 50, all hours",
+     "t_daily": 1.96,
+     "net_usd": 108030,
+     "trades": 73680
+    },
+    {
+     "variant": "RSI7 30/70, stdev14>=1x avg, out at RSI 50, all hours",
+     "t_daily": 1.92,
+     "net_usd": 119740,
+     "trades": 101268
+    },
+    {
+     "variant": "RSI21 20/80, stdev14>=1.5x avg, reverse, all hours",
+     "t_daily": 1.87,
+     "net_usd": 172490,
+     "trades": 647
+    },
+    {
+     "variant": "RSI7 25/75, |z14|>=2, out at RSI 50, all hours",
+     "t_daily": 1.78,
+     "net_usd": 97050,
+     "trades": 68763
+    },
+    {
+     "variant": "RSI14 30/70, |z14|>=2, out at RSI 50, all hours",
+     "t_daily": 1.77,
+     "net_usd": 93130,
+     "trades": 29891
+    },
+    {
+     "variant": "RSI21 20/80, stdev14>=2x avg, reverse, all hours",
+     "t_daily": 1.74,
+     "net_usd": 148970,
+     "trades": 449
+    },
+    {
+     "variant": "RSI21 20/80, stdev20>=3x avg, reverse, all hours",
+     "t_daily": 1.68,
+     "net_usd": 148850,
+     "trades": 221
+    },
+    {
+     "variant": "RSI21 20/80, stdev20>=1x avg, reverse, all hours",
+     "t_daily": 1.63,
+     "net_usd": 153230,
+     "trades": 777
+    },
+    {
+     "variant": "RSI21 20/80, stdev14>=1x avg, reverse, all hours",
+     "t_daily": 1.63,
+     "net_usd": 152830,
+     "trades": 757
+    },
+    {
+     "variant": "RSI21 20/80, stdev14>=1x avg, reverse, RTH only",
+     "t_daily": 1.61,
+     "net_usd": 35380,
+     "trades": 366
+    }
+   ],
+   "share_variants_positive": 35.1,
+   "pbo": {
+    "pbo": 0.554,
+    "median_logit": -0.171,
+    "splits": 12870,
+    "blocks": 16
+   },
+   "spa": {
+    "T": 2.107,
+    "variants": 504,
+    "days": 1912,
+    "bootstrap": 500,
+    "p_spa_c": 0.746,
+    "p_reality_check": 0.748
+   },
+   "deflated_sharpe": {
+    "daily_sharpe": 0.0448,
+    "annual_sharpe": 0.71,
+    "expected_max_sharpe_of_trials": 0.056,
+    "dsr": 0.324,
+    "trials": 504
+   }
+  },
+  "NG": {
+   "market": "NG",
+   "days": 1912,
+   "from": "2019-07-08",
+   "to": "2026-12-01",
+   "script": {
+    "trades": 15497,
+    "per_day": 8.1,
+    "net_usd": 64340,
+    "avg_usd": 4.15,
+    "avg_ticks": 0.42,
+    "win_pct": 63.8,
+    "pf": 1.028,
+    "t_daily": 0.9,
+    "max_dd_usd": 60260,
+    "by_year": {
+     "2019": {
+      "trades": 971,
+      "net_usd": 10060,
+      "avg_usd": 10.36,
+      "win_pct": 64.3
+     },
+     "2020": {
+      "trades": 2211,
+      "net_usd": 9780,
+      "avg_usd": 4.42,
+      "win_pct": 66.0
+     },
+     "2021": {
+      "trades": 2000,
+      "net_usd": -15190,
+      "avg_usd": -7.6,
+      "win_pct": 61.8
+     },
+     "2022": {
+      "trades": 2018,
+      "net_usd": 84640,
+      "avg_usd": 41.94,
+      "win_pct": 65.1
+     },
+     "2023": {
+      "trades": 1934,
+      "net_usd": 7970,
+      "avg_usd": 4.12,
+      "win_pct": 63.8
+     },
+     "2024": {
+      "trades": 2086,
+      "net_usd": -2820,
+      "avg_usd": -1.35,
+      "win_pct": 64.5
+     },
+     "2025": {
+      "trades": 2244,
+      "net_usd": -41460,
+      "avg_usd": -18.48,
+      "win_pct": 63.2
+     },
+     "2026": {
+      "trades": 2033,
+      "net_usd": 11360,
+      "avg_usd": 5.59,
+      "win_pct": 62.3
+     }
+    }
+   },
+   "walk_forward": {
+    "days": 1527,
+    "net_usd": 278810,
+    "avg_day_usd": 182.59,
+    "t_daily": 6.0,
+    "positive_halves": 12,
+    "halves": 12,
+    "picks": [
+     {
+      "from": "2021-01-01",
+      "variant": "RSI7 30/70, |z14|>=2, out at RSI 50, all hours",
+      "train_t": 5.68,
+      "test_usd": 11220,
+      "test_days": 127
+     },
+     {
+      "from": "2021-07-01",
+      "variant": "RSI7 30/70, |z14|>=2, out at RSI 50, all hours",
+      "train_t": 5.73,
+      "test_usd": 9810,
+      "test_days": 131
+     },
+     {
+      "from": "2022-01-01",
+      "variant": "RSI7 30/70, stdev20>=1x avg, out at RSI 50, all hours",
+      "train_t": 4.09,
+      "test_usd": 62000,
+      "test_days": 128
+     },
+     {
+      "from": "2022-07-01",
+      "variant": "RSI7 30/70, stdev20>=1x avg, out at RSI 50, all hours",
+      "train_t": 4.3,
+      "test_usd": 53300,
+      "test_days": 130
+     },
+     {
+      "from": "2023-01-01",
+      "variant": "RSI7 25/75, stdev14>=1x avg, out at RSI 50, all hours",
+      "train_t": 4.95,
+      "test_usd": 29240,
+      "test_days": 128
+     },
+     {
+      "from": "2023-07-01",
+      "variant": "RSI7 30/70, stdev20>=1x avg, out at RSI 50, all hours",
+      "train_t": 5.72,
+      "test_usd": 20410,
+      "test_days": 129
+     },
+     {
+      "from": "2024-01-01",
+      "variant": "RSI7 30/70, stdev20>=1x avg, out at RSI 50, all hours",
+      "train_t": 6.17,
+      "test_usd": 13040,
+      "test_days": 128
+     },
+     {
+      "from": "2024-07-01",
+      "variant": "RSI7 30/70, stdev20>=1x avg, out at RSI 50, all hours",
+      "train_t": 6.41,
+      "test_usd": 12410,
+      "test_days": 131
+     },
+     {
+      "from": "2025-01-01",
+      "variant": "RSI7 30/70, stdev20>=1x avg, out at RSI 50, all hours",
+      "train_t": 6.62,
+      "test_usd": 12410,
+      "test_days": 127
+     },
+     {
+      "from": "2025-07-01",
+      "variant": "RSI7 25/75, stdev14>=1x avg, out at RSI 50, all hours",
+      "train_t": 6.72,
+      "test_usd": 1840,
+      "test_days": 131
+     },
+     {
+      "from": "2026-01-01",
+      "variant": "RSI7 30/70, stdev20>=1x avg, out at RSI 50, all hours",
+      "train_t": 6.74,
+      "test_usd": 37040,
+      "test_days": 127
+     },
+     {
+      "from": "2026-07-01",
+      "variant": "RSI7 30/70, stdev20>=1x avg, out at RSI 50, all hours",
+      "train_t": 7.01,
+      "test_usd": 16090,
+      "test_days": 110
+     }
+    ]
+   },
+   "best_full_sample": {
+    "variant": "RSI7 30/70, stdev20>=1x avg, out at RSI 50, all hours",
+    "t_daily": 7.31,
+    "net_usd": 340310,
+    "trades": 76996,
+    "avg_trade_usd": 4.42
+   },
+   "top10": [
+    {
+     "variant": "RSI7 30/70, stdev20>=1x avg, out at RSI 50, all hours",
+     "t_daily": 7.31,
+     "net_usd": 340310,
+     "trades": 76996
+    },
+    {
+     "variant": "RSI7 25/75, stdev14>=1x avg, out at RSI 50, all hours",
+     "t_daily": 7.02,
+     "net_usd": 309870,
+     "trades": 64964
+    },
+    {
+     "variant": "RSI7 25/75, |z14|>=2, out at RSI 50, all hours",
+     "t_daily": 6.82,
+     "net_usd": 300180,
+     "trades": 61789
+    },
+    {
+     "variant": "RSI7 25/75, |z20|>=2, out at RSI 50, all hours",
+     "t_daily": 6.62,
+     "net_usd": 295040,
+     "trades": 62691
+    },
+    {
+     "variant": "RSI7 25/75, stdev20>=1x avg, out at RSI 50, all hours",
+     "t_daily": 6.46,
+     "net_usd": 270680,
+     "trades": 57152
+    },
+    {
+     "variant": "RSI7 30/70, |z20|>=2, out at RSI 50, all hours",
+     "t_daily": 6.43,
+     "net_usd": 315680,
+     "trades": 83742
+    },
+    {
+     "variant": "RSI7 30/70, stdev14>=1x avg, out at RSI 50, all hours",
+     "t_daily": 6.4,
+     "net_usd": 322200,
+     "trades": 89981
+    },
+    {
+     "variant": "RSI7 30/70, |z14|>=2, out at RSI 50, all hours",
+     "t_daily": 6.28,
+     "net_usd": 321250,
+     "trades": 88287
+    },
+    {
+     "variant": "RSI7 20/80, stdev14>=1x avg, out at RSI 50, all hours",
+     "t_daily": 5.92,
+     "net_usd": 227640,
+     "trades": 40449
+    },
+    {
+     "variant": "RSI7 20/80, stdev20>=1x avg, out at RSI 50, all hours",
+     "t_daily": 5.54,
+     "net_usd": 189600,
+     "trades": 37411
+    }
+   ],
+   "share_variants_positive": 53.6,
+   "pbo": {
+    "pbo": 0.0,
+    "median_logit": 5.814,
+    "splits": 12870,
+    "blocks": 16
+   },
+   "spa": {
+    "T": 6.532,
+    "variants": 504,
+    "days": 1912,
+    "bootstrap": 500,
+    "p_spa_c": 0.0,
+    "p_reality_check": 0.0
+   },
+   "deflated_sharpe": {
+    "daily_sharpe": 0.1671,
+    "annual_sharpe": 2.65,
+    "expected_max_sharpe_of_trials": 0.1148,
+    "dsr": 0.9865,
+    "trials": 504
+   }
+  },
+  "GC": {
+   "market": "GC",
+   "days": 1912,
+   "from": "2019-07-08",
+   "to": "2026-12-01",
+   "script": {
+    "trades": 17088,
+    "per_day": 8.9,
+    "net_usd": 103160,
+    "avg_usd": 6.04,
+    "avg_ticks": 0.6,
+    "win_pct": 64.1,
+    "pf": 1.02,
+    "t_daily": 0.71,
+    "max_dd_usd": 94580,
+    "by_year": {
+     "2019": {
+      "trades": 1092,
+      "net_usd": 11540,
+      "avg_usd": 10.57,
+      "win_pct": 63.3
+     },
+     "2020": {
+      "trades": 2374,
+      "net_usd": 12470,
+      "avg_usd": 5.25,
+      "win_pct": 66.1
+     },
+     "2021": {
+      "trades": 2264,
+      "net_usd": -11050,
+      "avg_usd": -4.88,
+      "win_pct": 62.3
+     },
+     "2022": {
+      "trades": 2249,
+      "net_usd": -6490,
+      "avg_usd": -2.89,
+      "win_pct": 62.8
+     },
+     "2023": {
+      "trades": 2261,
+      "net_usd": -7500,
+      "avg_usd": -3.32,
+      "win_pct": 64.4
+     },
+     "2024": {
+      "trades": 2358,
+      "net_usd": 35800,
+      "avg_usd": 15.18,
+      "win_pct": 64.8
+     },
+     "2025": {
+      "trades": 2397,
+      "net_usd": 63660,
+      "avg_usd": 26.56,
+      "win_pct": 64.7
+     },
+     "2026": {
+      "trades": 2093,
+      "net_usd": 4730,
+      "avg_usd": 2.26,
+      "win_pct": 64.0
+     }
+    }
+   },
+   "walk_forward": {
+    "days": 1527,
+    "net_usd": 301800,
+    "avg_day_usd": 197.64,
+    "t_daily": 3.24,
+    "positive_halves": 10,
+    "halves": 12,
+    "picks": [
+     {
+      "from": "2021-01-01",
+      "variant": "RSI7 25/75, stdev14>=1.5x avg, out at RSI 50, all hours",
+      "train_t": 3.88,
+      "test_usd": 11430,
+      "test_days": 127
+     },
+     {
+      "from": "2021-07-01",
+      "variant": "RSI7 30/70, |z14|>=2, out at RSI 50, all hours",
+      "train_t": 4.26,
+      "test_usd": 12810,
+      "test_days": 131
+     },
+     {
+      "from": "2022-01-01",
+      "variant": "RSI7 30/70, |z14|>=2, out at RSI 50, all hours",
+      "train_t": 4.31,
+      "test_usd": 42900,
+      "test_days": 128
+     },
+     {
+      "from": "2022-07-01",
+      "variant": "RSI7 30/70, |z14|>=2, out at RSI 50, all hours",
+      "train_t": 5.14,
+      "test_usd": 19850,
+      "test_days": 130
+     },
+     {
+      "from": "2023-01-01",
+      "variant": "RSI7 30/70, |z14|>=2, out at RSI 50, all hours",
+      "train_t": 5.39,
+      "test_usd": -7820,
+      "test_days": 128
+     },
+     {
+      "from": "2023-07-01",
+      "variant": "RSI7 30/70, |z14|>=2, out at RSI 50, all hours",
+      "train_t": 4.84,
+      "test_usd": 20820,
+      "test_days": 129
+     },
+     {
+      "from": "2024-01-01",
+      "variant": "RSI7 30/70, |z14|>=2, out at RSI 50, all hours",
+      "train_t": 5.1,
+      "test_usd": -10700,
+      "test_days": 128
+     },
+     {
+      "from": "2024-07-01",
+      "variant": "RSI7 30/70, |z14|>=2, out at RSI 50, all hours",
+      "train_t": 4.46,
+      "test_usd": 27070,
+      "test_days": 131
+     },
+     {
+      "from": "2025-01-01",
+      "variant": "RSI7 30/70, |z14|>=2, out at RSI 50, all hours",
+      "train_t": 4.79,
+      "test_usd": 490,
+      "test_days": 127
+     },
+     {
+      "from": "2025-07-01",
+      "variant": "RSI7 30/70, |z14|>=2, out at RSI 50, all hours",
+      "train_t": 4.4,
+      "test_usd": 40130,
+      "test_days": 131
+     },
+     {
+      "from": "2026-01-01",
+      "variant": "RSI7 30/70, |z20|>=2, out at RSI 50, all hours",
+      "train_t": 4.46,
+      "test_usd": 112830,
+      "test_days": 127
+     },
+     {
+      "from": "2026-07-01",
+      "variant": "RSI7 30/70, |z20|>=2, out at RSI 50, all hours",
+      "train_t": 4.27,
+      "test_usd": 31990,
+      "test_days": 110
+     }
+    ]
+   },
+   "best_full_sample": {
+    "variant": "RSI7 30/70, |z20|>=2, out at RSI 50, all hours",
+    "t_daily": 4.26,
+    "net_usd": 406640,
+    "trades": 92135,
+    "avg_trade_usd": 4.41
+   },
+   "top10": [
+    {
+     "variant": "RSI7 30/70, |z20|>=2, out at RSI 50, all hours",
+     "t_daily": 4.26,
+     "net_usd": 406640,
+     "trades": 92135
+    },
+    {
+     "variant": "RSI7 30/70, |z14|>=2, out at RSI 50, all hours",
+     "t_daily": 4.19,
+     "net_usd": 415690,
+     "trades": 95637
+    },
+    {
+     "variant": "RSI7 30/70, stdev14>=1x avg, out at RSI 50, all hours",
+     "t_daily": 3.91,
+     "net_usd": 391500,
+     "trades": 101286
+    },
+    {
+     "variant": "RSI7 30/70, stdev14>=1.5x avg, out at RSI 50, all hours",
+     "t_daily": 3.75,
+     "net_usd": 308450,
+     "trades": 49181
+    },
+    {
+     "variant": "RSI7 30/70, stdev20>=1x avg, out at RSI 50, all hours",
+     "t_daily": 3.62,
+     "net_usd": 341030,
+     "trades": 86020
+    },
+    {
+     "variant": "RSI14 25/75, stdev14>=1x avg, out at RSI 50, all hours",
+     "t_daily": 3.55,
+     "net_usd": 291390,
+     "trades": 15967
+    },
+    {
+     "variant": "RSI14 25/75, |z14|>=2, out at RSI 50, all hours",
+     "t_daily": 3.51,
+     "net_usd": 252250,
+     "trades": 13229
+    },
+    {
+     "variant": "RSI14 25/75, stdev20>=1x avg, out at RSI 50, all hours",
+     "t_daily": 3.34,
+     "net_usd": 274030,
+     "trades": 16080
+    },
+    {
+     "variant": "RSI7 25/75, |z20|>=2, out at RSI 50, all hours",
+     "t_daily": 3.31,
+     "net_usd": 286040,
+     "trades": 68727
+    },
+    {
+     "variant": "RSI14 25/75, |z20|>=2, out at RSI 50, all hours",
+     "t_daily": 3.29,
+     "net_usd": 264790,
+     "trades": 14703
+    }
+   ],
+   "share_variants_positive": 49.8,
+   "pbo": {
+    "pbo": 0.038,
+    "median_logit": 3.213,
+    "splits": 12870,
+    "blocks": 16
+   },
+   "spa": {
+    "T": 4.145,
+    "variants": 504,
+    "days": 1912,
+    "bootstrap": 500,
+    "p_spa_c": 0.002,
+    "p_reality_check": 0.002
+   },
+   "deflated_sharpe": {
+    "daily_sharpe": 0.0975,
+    "annual_sharpe": 1.55,
+    "expected_max_sharpe_of_trials": 0.0877,
+    "dsr": 0.6639,
+    "trials": 504
+   }
+  },
+  "ES": {
+   "market": "ES",
+   "days": 1915,
+   "from": "2019-07-08",
+   "to": "2026-12-01",
+   "script": {
+    "trades": 17218,
+    "per_day": 9.0,
+    "net_usd": -181325,
+    "avg_usd": -10.53,
+    "avg_ticks": -0.84,
+    "win_pct": 63.7,
+    "pf": 0.958,
+    "t_daily": -1.61,
+    "max_dd_usd": 224362,
+    "by_year": {
+     "2019": {
+      "trades": 1018,
+      "net_usd": -375,
+      "avg_usd": -0.37,
+      "win_pct": 63.3
+     },
+     "2020": {
+      "trades": 2314,
+      "net_usd": -19512,
+      "avg_usd": -8.43,
+      "win_pct": 62.4
+     },
+     "2021": {
+      "trades": 2339,
+      "net_usd": -21225,
+      "avg_usd": -9.07,
+      "win_pct": 64.0
+     },
+     "2022": {
+      "trades": 2383,
+      "net_usd": -32388,
+      "avg_usd": -13.59,
+      "win_pct": 64.0
+     },
+     "2023": {
+      "trades": 2236,
+      "net_usd": 14962,
+      "avg_usd": 6.69,
+      "win_pct": 65.6
+     },
+     "2024": {
+      "trades": 2322,
+      "net_usd": -20762,
+      "avg_usd": -8.94,
+      "win_pct": 63.8
+     },
+     "2025": {
+      "trades": 2373,
+      "net_usd": -104400,
+      "avg_usd": -43.99,
+      "win_pct": 62.6
+     },
+     "2026": {
+      "trades": 2233,
+      "net_usd": 2375,
+      "avg_usd": 1.06,
+      "win_pct": 64.1
+     }
+    }
+   },
+   "walk_forward": {
+    "days": 1530,
+    "net_usd": 201412,
+    "avg_day_usd": 131.64,
+    "t_daily": 3.11,
+    "positive_halves": 12,
+    "halves": 12,
+    "picks": [
+     {
+      "from": "2021-01-01",
+      "variant": "RSI7 30/70, |z14|>=2, out at RSI 50, RTH only",
+      "train_t": 3.08,
+      "test_usd": 825,
+      "test_days": 128
+     },
+     {
+      "from": "2021-07-01",
+      "variant": "RSI7 25/75, stdev14>=1x avg, out at RSI 50, RTH only",
+      "train_t": 2.82,
+      "test_usd": 2888,
+      "test_days": 131
+     },
+     {
+      "from": "2022-01-01",
+      "variant": "RSI7 25/75, stdev14>=1x avg, out at RSI 50, all hours",
+      "train_t": 2.76,
+      "test_usd": 9538,
+      "test_days": 128
+     },
+     {
+      "from": "2022-07-01",
+      "variant": "RSI7 30/70, |z14|>=2, out at RSI 50, all hours",
+      "train_t": 2.71,
+      "test_usd": 9700,
+      "test_days": 130
+     },
+     {
+      "from": "2023-01-01",
+      "variant": "RSI7 30/70, |z20|>=2, out at RSI 50, all hours",
+      "train_t": 2.94,
+      "test_usd": 43062,
+      "test_days": 129
+     },
+     {
+      "from": "2023-07-01",
+      "variant": "RSI7 30/70, |z20|>=2, out at RSI 50, all hours",
+      "train_t": 3.82,
+      "test_usd": 28025,
+      "test_days": 129
+     },
+     {
+      "from": "2024-01-01",
+      "variant": "RSI7 30/70, |z20|>=2, out at RSI 50, all hours",
+      "train_t": 4.32,
+      "test_usd": 1612,
+      "test_days": 128
+     },
+     {
+      "from": "2024-07-01",
+      "variant": "RSI7 30/70, |z20|>=2, out at RSI 50, all hours",
+      "train_t": 4.11,
+      "test_usd": 1400,
+      "test_days": 131
+     },
+     {
+      "from": "2025-01-01",
+      "variant": "RSI7 30/70, |z20|>=2, out at RSI 50, all hours",
+      "train_t": 3.89,
+      "test_usd": 14700,
+      "test_days": 127
+     },
+     {
+      "from": "2025-07-01",
+      "variant": "RSI7 30/70, |z20|>=2, out at RSI 50, all hours",
+      "train_t": 3.67,
+      "test_usd": 51988,
+      "test_days": 131
+     },
+     {
+      "from": "2026-01-01",
+      "variant": "RSI7 30/70, |z20|>=2, out at RSI 50, all hours",
+      "train_t": 4.29,
+      "test_usd": 25975,
+      "test_days": 128
+     },
+     {
+      "from": "2026-07-01",
+      "variant": "RSI7 30/70, |z20|>=2, out at RSI 50, all hours",
+      "train_t": 4.39,
+      "test_usd": 11700,
+      "test_days": 110
+     }
+    ]
+   },
+   "best_full_sample": {
+    "variant": "RSI7 30/70, |z20|>=2, out at RSI 50, all hours",
+    "t_daily": 4.26,
+    "net_usd": 300275,
+    "trades": 93520,
+    "avg_trade_usd": 3.21
+   },
+   "top10": [
+    {
+     "variant": "RSI7 30/70, |z20|>=2, out at RSI 50, all hours",
+     "t_daily": 4.26,
+     "net_usd": 300275,
+     "trades": 93520
+    },
+    {
+     "variant": "RSI7 30/70, stdev14>=1x avg, out at RSI 50, all hours",
+     "t_daily": 4.03,
+     "net_usd": 302312,
+     "trades": 102688
+    },
+    {
+     "variant": "RSI7 30/70, |z14|>=2, out at RSI 50, all hours",
+     "t_daily": 3.9,
+     "net_usd": 275650,
+     "trades": 96822
+    },
+    {
+     "variant": "RSI7 25/75, stdev14>=1x avg, out at RSI 50, all hours",
+     "t_daily": 3.27,
+     "net_usd": 209488,
+     "trades": 73554
+    },
+    {
+     "variant": "RSI7 30/70, stdev20>=1x avg, out at RSI 50, all hours",
+     "t_daily": 3.11,
+     "net_usd": 211638,
+     "trades": 87337
+    },
+    {
+     "variant": "RSI7 25/75, |z20|>=2, out at RSI 50, all hours",
+     "t_daily": 3.0,
+     "net_usd": 192250,
+     "trades": 69729
+    },
+    {
+     "variant": "RSI7 25/75, stdev20>=1x avg, out at RSI 50, all hours",
+     "t_daily": 2.49,
+     "net_usd": 153950,
+     "trades": 64977
+    },
+    {
+     "variant": "RSI7 25/75, |z14|>=2, out at RSI 50, all hours",
+     "t_daily": 2.41,
+     "net_usd": 149025,
+     "trades": 67103
+    },
+    {
+     "variant": "RSI7 20/80, stdev14>=1x avg, out at RSI 50, all hours",
+     "t_daily": 2.13,
+     "net_usd": 115925,
+     "trades": 44992
+    },
+    {
+     "variant": "RSI7 30/70, stdev14>=1x avg, reverse, all hours",
+     "t_daily": 2.05,
+     "net_usd": 230500,
+     "trades": 59020
+    }
+   ],
+   "share_variants_positive": 20.6,
+   "pbo": {
+    "pbo": 0.047,
+    "median_logit": 5.301,
+    "splits": 12870,
+    "blocks": 16
+   },
+   "spa": {
+    "T": 4.427,
+    "variants": 504,
+    "days": 1915,
+    "bootstrap": 500,
+    "p_spa_c": 0.002,
+    "p_reality_check": 0.002
+   },
+   "deflated_sharpe": {
+    "daily_sharpe": 0.0973,
+    "annual_sharpe": 1.55,
+    "expected_max_sharpe_of_trials": 0.0793,
+    "dsr": 0.7825,
+    "trials": 504
+   }
+  },
+  "NQ": {
+   "market": "NQ",
+   "days": 1915,
+   "from": "2019-07-08",
+   "to": "2026-12-01",
+   "script": {
+    "trades": 17567,
+    "per_day": 9.2,
+    "net_usd": -419630,
+    "avg_usd": -23.89,
+    "avg_ticks": -4.78,
+    "win_pct": 63.9,
+    "pf": 0.948,
+    "t_daily": -1.99,
+    "max_dd_usd": 473940,
+    "by_year": {
+     "2019": {
+      "trades": 1159,
+      "net_usd": -5110,
+      "avg_usd": -4.41,
+      "win_pct": 64.4
+     },
+     "2020": {
+      "trades": 2316,
+      "net_usd": -120755,
+      "avg_usd": -52.14,
+      "win_pct": 62.4
+     },
+     "2021": {
+      "trades": 2413,
+      "net_usd": -33870,
+      "avg_usd": -14.04,
+      "win_pct": 63.9
+     },
+     "2022": {
+      "trades": 2429,
+      "net_usd": -15230,
+      "avg_usd": -6.27,
+      "win_pct": 64.6
+     },
+     "2023": {
+      "trades": 2384,
+      "net_usd": 69195,
+      "avg_usd": 29.02,
+      "win_pct": 66.8
+     },
+     "2024": {
+      "trades": 2360,
+      "net_usd": -68970,
+      "avg_usd": -29.22,
+      "win_pct": 63.9
+     },
+     "2025": {
+      "trades": 2365,
+      "net_usd": -176865,
+      "avg_usd": -74.78,
+      "win_pct": 62.9
+     },
+     "2026": {
+      "trades": 2141,
+      "net_usd": -68025,
+      "avg_usd": -31.77,
+      "win_pct": 62.1
+     }
+    }
+   },
+   "walk_forward": {
+    "days": 1530,
+    "net_usd": 117540,
+    "avg_day_usd": 76.82,
+    "t_daily": 0.61,
+    "positive_halves": 5,
+    "halves": 12,
+    "picks": [
+     {
+      "from": "2021-01-01",
+      "variant": "RSI7 30/70, |z14|>=2, reverse, RTH only",
+      "train_t": 3.33,
+      "test_usd": 28300,
+      "test_days": 128
+     },
+     {
+      "from": "2021-07-01",
+      "variant": "RSI7 30/70, |z14|>=2, reverse, RTH only",
+      "train_t": 3.39,
+      "test_usd": -7965,
+      "test_days": 131
+     },
+     {
+      "from": "2022-01-01",
+      "variant": "RSI7 30/70, |z14|>=2, reverse, RTH only",
+      "train_t": 2.95,
+      "test_usd": 21550,
+      "test_days": 128
+     },
+     {
+      "from": "2022-07-01",
+      "variant": "RSI7 30/70, |z14|>=2, reverse, RTH only",
+      "train_t": 2.59,
+      "test_usd": -19915,
+      "test_days": 130
+     },
+     {
+      "from": "2023-01-01",
+      "variant": "RSI7 30/70, |z14|>=2, reverse, RTH only",
+      "train_t": 2.19,
+      "test_usd": -27515,
+      "test_days": 129
+     },
+     {
+      "from": "2023-07-01",
+      "variant": "RSI21 20/80, stdev20>=1x avg, reverse, all hours",
+      "train_t": 2.09,
+      "test_usd": -24355,
+      "test_days": 129
+     },
+     {
+      "from": "2024-01-01",
+      "variant": "RSI21 20/80, stdev20>=1.5x avg, reverse, all hours",
+      "train_t": 1.86,
+      "test_usd": -51040,
+      "test_days": 128
+     },
+     {
+      "from": "2024-07-01",
+      "variant": "RSI21 20/80, stdev14>=1x avg, reverse, all hours",
+      "train_t": 1.45,
+      "test_usd": 22165,
+      "test_days": 131
+     },
+     {
+      "from": "2025-01-01",
+      "variant": "RSI21 20/80, stdev14>=1x avg, reverse, all hours",
+      "train_t": 1.48,
+      "test_usd": -5850,
+      "test_days": 127
+     },
+     {
+      "from": "2025-07-01",
+      "variant": "RSI21 20/80, |z20|>=2, reverse, all hours",
+      "train_t": 1.27,
+      "test_usd": 6645,
+      "test_days": 131
+     },
+     {
+      "from": "2026-01-01",
+      "variant": "RSI21 20/80, stdev20>=1x avg, reverse, all hours",
+      "train_t": 1.37,
+      "test_usd": 180205,
+      "test_days": 128
+     },
+     {
+      "from": "2026-07-01",
+      "variant": "RSI21 20/80, stdev20>=1x avg, reverse, all hours",
+      "train_t": 2.16,
+      "test_usd": -4685,
+      "test_days": 110
+     }
+    ]
+   },
+   "best_full_sample": {
+    "variant": "RSI21 20/80, stdev20>=3x avg, reverse, all hours",
+    "t_daily": 2.1,
+    "net_usd": 451735,
+    "trades": 272,
+    "avg_trade_usd": 1660.79
+   },
+   "top10": [
+    {
+     "variant": "RSI21 20/80, stdev20>=3x avg, reverse, all hours",
+     "t_daily": 2.1,
+     "net_usd": 451735,
+     "trades": 272
+    },
+    {
+     "variant": "RSI21 20/80, stdev20>=1x avg, reverse, all hours",
+     "t_daily": 1.95,
+     "net_usd": 418630,
+     "trades": 841
+    },
+    {
+     "variant": "RSI21 20/80, stdev14>=1x avg, reverse, all hours",
+     "t_daily": 1.8,
+     "net_usd": 383320,
+     "trades": 825
+    },
+    {
+     "variant": "RSI21 20/80, stdev20>=1.5x avg, reverse, all hours",
+     "t_daily": 1.54,
+     "net_usd": 332540,
+     "trades": 749
+    },
+    {
+     "variant": "RSI21 20/80, |z20|>=2, reverse, all hours",
+     "t_daily": 1.54,
+     "net_usd": 326725,
+     "trades": 755
+    },
+    {
+     "variant": "RSI21 30/70, stdev14>=3x avg, reverse, all hours",
+     "t_daily": 1.37,
+     "net_usd": 288965,
+     "trades": 662
+    },
+    {
+     "variant": "RSI14 20/80, stdev20>=3x avg, reverse, all hours",
+     "t_daily": 1.3,
+     "net_usd": 274650,
+     "trades": 487
+    },
+    {
+     "variant": "RSI14 25/75, stdev20>=3x avg, reverse, all hours",
+     "t_daily": 1.18,
+     "net_usd": 249985,
+     "trades": 598
+    },
+    {
+     "variant": "RSI7 20/80, stdev20>=3x avg, reverse, all hours",
+     "t_daily": 1.15,
+     "net_usd": 243765,
+     "trades": 606
+    },
+    {
+     "variant": "RSI21 20/80, stdev20>=2x avg, reverse, all hours",
+     "t_daily": 1.1,
+     "net_usd": 231870,
+     "trades": 583
+    }
+   ],
+   "share_variants_positive": 9.7,
+   "pbo": {
+    "pbo": 0.049,
+    "median_logit": 2.852,
+    "splits": 12870,
+    "blocks": 16
+   },
+   "spa": {
+    "T": 2.146,
+    "variants": 504,
+    "days": 1915,
+    "bootstrap": 500,
+    "p_spa_c": 0.578,
+    "p_reality_check": 0.686
+   },
+   "deflated_sharpe": {
+    "daily_sharpe": 0.0481,
+    "annual_sharpe": 0.76,
+    "expected_max_sharpe_of_trials": 0.0849,
+    "dsr": 0.0522,
+    "trials": 504
+   }
+  },
+  "YM": {
+   "market": "YM",
+   "days": 1915,
+   "from": "2019-07-08",
+   "to": "2026-12-01",
+   "script": {
+    "trades": 17154,
+    "per_day": 9.0,
+    "net_usd": -41155,
+    "avg_usd": -2.4,
+    "avg_ticks": -0.48,
+    "win_pct": 64.1,
+    "pf": 0.987,
+    "t_daily": -0.51,
+    "max_dd_usd": 106980,
+    "by_year": {
+     "2019": {
+      "trades": 1124,
+      "net_usd": 9460,
+      "avg_usd": 8.42,
+      "win_pct": 66.7
+     },
+     "2020": {
+      "trades": 2304,
+      "net_usd": -30915,
+      "avg_usd": -13.42,
+      "win_pct": 62.0
+     },
+     "2021": {
+      "trades": 2279,
+      "net_usd": -20580,
+      "avg_usd": -9.03,
+      "win_pct": 63.2
+     },
+     "2022": {
+      "trades": 2323,
+      "net_usd": -25770,
+      "avg_usd": -11.09,
+      "win_pct": 63.5
+     },
+     "2023": {
+      "trades": 2314,
+      "net_usd": 16545,
+      "avg_usd": 7.15,
+      "win_pct": 65.7
+     },
+     "2024": {
+      "trades": 2365,
+      "net_usd": 21510,
+      "avg_usd": 9.1,
+      "win_pct": 65.0
+     },
+     "2025": {
+      "trades": 2250,
+      "net_usd": -23250,
+      "avg_usd": -10.33,
+      "win_pct": 64.0
+     },
+     "2026": {
+      "trades": 2195,
+      "net_usd": 11845,
+      "avg_usd": 5.4,
+      "win_pct": 64.2
+     }
+    }
+   },
+   "walk_forward": {
+    "days": 1530,
+    "net_usd": 51310,
+    "avg_day_usd": 33.54,
+    "t_daily": 0.91,
+    "positive_halves": 6,
+    "halves": 12,
+    "picks": [
+     {
+      "from": "2021-01-01",
+      "variant": "RSI7 30/70, |z14|>=2, reverse, RTH only",
+      "train_t": 2.03,
+      "test_usd": -12310,
+      "test_days": 128
+     },
+     {
+      "from": "2021-07-01",
+      "variant": "RSI7 30/70, |z20|>=2, reverse, RTH only",
+      "train_t": 1.81,
+      "test_usd": -2605,
+      "test_days": 131
+     },
+     {
+      "from": "2022-01-01",
+      "variant": "RSI21 20/80, |z14|>=3, reverse, all hours",
+      "train_t": 1.79,
+      "test_usd": -11125,
+      "test_days": 128
+     },
+     {
+      "from": "2022-07-01",
+      "variant": "RSI21 20/80, stdev20>=1.5x avg, reverse, all hours",
+      "train_t": 2.19,
+      "test_usd": 985,
+      "test_days": 130
+     },
+     {
+      "from": "2023-01-01",
+      "variant": "RSI21 20/80, stdev14>=1.5x avg, reverse, all hours",
+      "train_t": 2.1,
+      "test_usd": 31720,
+      "test_days": 129
+     },
+     {
+      "from": "2023-07-01",
+      "variant": "RSI21 20/80, stdev20>=1.5x avg, reverse, all hours",
+      "train_t": 2.56,
+      "test_usd": -17575,
+      "test_days": 129
+     },
+     {
+      "from": "2024-01-01",
+      "variant": "RSI7 30/70, stdev14>=1x avg, out at RSI 50, all hours",
+      "train_t": 2.58,
+      "test_usd": -510,
+      "test_days": 128
+     },
+     {
+      "from": "2024-07-01",
+      "variant": "RSI7 30/70, stdev14>=1x avg, out at RSI 50, all hours",
+      "train_t": 2.47,
+      "test_usd": 4760,
+      "test_days": 131
+     },
+     {
+      "from": "2025-01-01",
+      "variant": "RSI7 30/70, stdev14>=1x avg, out at RSI 50, all hours",
+      "train_t": 2.44,
+      "test_usd": 9335,
+      "test_days": 127
+     },
+     {
+      "from": "2025-07-01",
+      "variant": "RSI7 30/70, stdev14>=1x avg, out at RSI 50, all hours",
+      "train_t": 2.41,
+      "test_usd": 38540,
+      "test_days": 131
+     },
+     {
+      "from": "2026-01-01",
+      "variant": "RSI7 30/70, stdev14>=1x avg, out at RSI 50, all hours",
+      "train_t": 3.11,
+      "test_usd": 20240,
+      "test_days": 128
+     },
+     {
+      "from": "2026-07-01",
+      "variant": "RSI7 30/70, stdev14>=1x avg, out at RSI 50, all hours",
+      "train_t": 3.35,
+      "test_usd": -10145,
+      "test_days": 110
+     }
+    ]
+   },
+   "best_full_sample": {
+    "variant": "RSI7 30/70, stdev14>=1x avg, out at RSI 50, all hours",
+    "t_daily": 2.95,
+    "net_usd": 160455,
+    "trades": 101389,
+    "avg_trade_usd": 1.58
+   },
+   "top10": [
+    {
+     "variant": "RSI7 30/70, stdev14>=1x avg, out at RSI 50, all hours",
+     "t_daily": 2.95,
+     "net_usd": 160455,
+     "trades": 101389
+    },
+    {
+     "variant": "RSI7 30/70, |z20|>=2, out at RSI 50, all hours",
+     "t_daily": 2.47,
+     "net_usd": 129665,
+     "trades": 92227
+    },
+    {
+     "variant": "RSI7 30/70, stdev14>=1x avg, reverse, all hours",
+     "t_daily": 2.35,
+     "net_usd": 186260,
+     "trades": 58238
+    },
+    {
+     "variant": "RSI7 30/70, stdev20>=1x avg, out at RSI 50, all hours",
+     "t_daily": 2.1,
+     "net_usd": 107475,
+     "trades": 86196
+    },
+    {
+     "variant": "RSI7 30/70, |z14|>=2, out at RSI 50, all hours",
+     "t_daily": 2.03,
+     "net_usd": 107960,
+     "trades": 95711
+    },
+    {
+     "variant": "RSI7 30/70, |z20|>=2, reverse, all hours",
+     "t_daily": 1.93,
+     "net_usd": 154470,
+     "trades": 50178
+    },
+    {
+     "variant": "RSI7 25/75, stdev14>=1x avg, out at RSI 50, all hours",
+     "t_daily": 1.85,
+     "net_usd": 90345,
+     "trades": 72498
+    },
+    {
+     "variant": "RSI21 20/80, |z14|>=3, reverse, all hours",
+     "t_daily": 1.76,
+     "net_usd": 140245,
+     "trades": 168
+    },
+    {
+     "variant": "RSI21 20/80, stdev14>=1x avg, reverse, all hours",
+     "t_daily": 1.68,
+     "net_usd": 142180,
+     "trades": 763
+    },
+    {
+     "variant": "RSI7 25/75, stdev20>=1.5x avg, reverse, all hours",
+     "t_daily": 1.66,
+     "net_usd": 134340,
+     "trades": 16423
+    }
+   ],
+   "share_variants_positive": 41.3,
+   "pbo": {
+    "pbo": 0.434,
+    "median_logit": 0.341,
+    "splits": 12870,
+    "blocks": 16
+   },
+   "spa": {
+    "T": 2.796,
+    "variants": 504,
+    "days": 1915,
+    "bootstrap": 500,
+    "p_spa_c": 0.25,
+    "p_reality_check": 0.25
+   },
+   "deflated_sharpe": {
+    "daily_sharpe": 0.0673,
+    "annual_sharpe": 1.07,
+    "expected_max_sharpe_of_trials": 0.0592,
+    "dsr": 0.638,
+    "trials": 504
+   }
+  }
+ }
+}

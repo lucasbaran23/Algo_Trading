@@ -4,7 +4,9 @@
 "use strict";
 
 const LAB = { schema: null, cfg: null, res: null, opt: null, gaps: null, busy: "", err: "",
-              pf: null, pfRule: "wf_positive", pfCustom: new Set(), pfBusy: false, pfErr: "", pfOpen: false };
+              pf: null, pfRule: "wf_positive", pfCustom: new Set(), pfBusy: false, pfErr: "", pfOpen: false,
+              io: { open: false, market: "CL", params: null, res: null, busy: false, err: "" } };
+const IO_SCRIPT = { rsi: 14, lo: 30, hi: 70, vol: "ratio", n: 14, k: 1, exit: "reverse", hours: "all", delay: 0 };
 
 function labDefaults(name) {
   const t = LAB.schema.templates[name];
@@ -23,14 +25,14 @@ function labField(p, val, scope) {
 const ci = (x) => (x ? `<small>${fx(x[0], 0)}–${fx(x[1], 0)}%</small>` : "");
 const badgeCls = (l) => ({ strong: "up", promising: "up", weak: "warn", none: "down", insufficient: "warn" }[l] || "");
 
-function labEquity(eq) {
+function labEquity(eq, unit = "R") {
   if (!eq?.length) return "";
   const W = 640, H = 150, ys = eq.map((p) => p[1]), mn = Math.min(0, ...ys), mx = Math.max(0, ...ys), rng = mx - mn || 1;
   const x = (i) => 30 + (i / Math.max(1, eq.length - 1)) * (W - 36), y = (v) => H - 16 - ((v - mn) / rng) * (H - 26);
   return `<svg viewBox="0 0 ${W} ${H}" class="opt-svg" role="img" aria-label="Cumulative R">
     <line x1="30" x2="${W}" y1="${y(0)}" y2="${y(0)}" style="stroke:var(--line)"/>
     <path d="${eq.map((p, i) => `${i ? "L" : "M"}${x(i)},${y(p[1])}`).join(" ")}" fill="none" style="stroke:var(--${ys[ys.length - 1] >= 0 ? "up" : "down"});stroke-width:1.6"/>
-    <text x="2" y="12" font-size="9" style="fill:var(--muted)">${fx(mx, 0)}R</text><text x="2" y="${H - 18}" font-size="9" style="fill:var(--muted)">${fx(mn, 0)}R</text>
+    <text x="2" y="12" font-size="9" style="fill:var(--muted)">${unit === "$" ? money(mx) : `${fx(mx, 0)}R`}</text><text x="2" y="${H - 18}" font-size="9" style="fill:var(--muted)">${unit === "$" ? money(mn) : `${fx(mn, 0)}R`}</text>
     <text x="30" y="${H - 2}" font-size="9" style="fill:var(--muted)">${esc(eq[0][0])}</text><text x="${W}" y="${H - 2}" font-size="9" text-anchor="end" style="fill:var(--muted)">${esc(eq[eq.length - 1][0])}</text></svg>`;
 }
 
@@ -148,7 +150,58 @@ function labRender() {
         <button class="tbtn" data-labopt="1">${LAB.busy === "opt" ? "OPTIMISING… (about a minute)" : "OPTIMISE EXITS"}</button>
         <button class="tbtn" data-labreset="1">RESET TO DEFAULTS</button></div>
       ${LAB.err ? `<div class="notice" style="margin-top:4px">${esc(LAB.err)}</div>` : ""}</div>
-    ${labPortfolio()}${labGaps()}${labResults()}</div>`;
+    ${labPortfolio()}${labInnout()}${labGaps()}${labResults()}</div>`;
+}
+
+/* ---- In-N-Out: the trader's TradingView 1-minute RSI + standard-deviation strategy on the full history ---- */
+function labInnout() {
+  const io = LAB.io, p = io.params || (io.params = { ...IO_SCRIPT }), r = io.res;
+  const head = `<div class="sec">IN-N-OUT · 1-MINUTE RSI + STANDARD-DEVIATION SPIKE <span class="muted">your TradingView script on 7 years of 1-minute bars · before costs</span></div>`;
+  if (!io.open) return `<div class="box">${head}<div class="muted">Buy when RSI is oversold during a volatility spike, sell when overbought; stop-and-reverse like the script, or out at RSI 50.</div>
+    <div class="dt-tdrow" style="margin-top:6px"><button class="tbtn" data-ioopen="1">OPEN IN-N-OUT</button></div></div>`;
+  const sel = (key, opts) => `<select data-io="${key}">${opts.map(([v, l]) => `<option value="${v}" ${String(p[key]) === String(v) ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
+  const num = (key, min, max, step) => `<input type="number" data-io="${key}" value="${p[key]}" min="${min}" max="${max}" step="${step}">`;
+  const form = `<div class="form">
+      <label>Market<select data-io="market">${["CL", "NG", "GC", "ES", "NQ", "YM"].map((m) => `<option ${m === io.market ? "selected" : ""}>${m}</option>`).join("")}</select></label>
+      <label>RSI length${num("rsi", 2, 50, 1)}</label><label>Buy when RSI ≤${num("lo", 5, 49, 1)}</label><label>Sell when RSI ≥${num("hi", 51, 95, 1)}</label>
+      <label>Volatility filter${sel("vol", [["ratio", "stdev vs its own average (script)"], ["z", "price ≥ k sigma from its average"]])}</label>
+      <label>Length (bars)${num("n", 5, 100, 1)}</label><label>k (1 = script, 3 = 3 sigma)${num("k", 0.5, 5, 0.5)}</label>
+      <label>Exit${sel("exit", [["reverse", "opposite signal, stop-and-reverse (script)"], ["rsi50", "flat when RSI crosses 50"]])}</label>
+      <label>Hours${sel("hours", [["all", "all hours (script)"], ["rth", "regular session only"]])}</label>
+      <label>Fill${sel("delay", [[0, "next bar's open (TradingView)"], [1, "1 minute later (robustness)"], [2, "2 minutes later"]])}</label></div>
+    <div class="dt-tdrow" style="margin-top:6px"><button class="tbtn on" data-iorun="1">${io.busy ? "RUNNING… (first run of a market loads 7 years)" : "RUN IN-N-OUT"}</button>
+      <button class="tbtn" data-ioreset="1">RESET TO THE SCRIPT</button></div>
+    ${io.err ? `<div class="notice">${esc(io.err)}</div>` : ""}`;
+  if (!r) return `<div class="box">${head}${form}</div>`;
+  const s = r.summary || {}, st = r.study || {};
+  const studyRow = (lab, x) => x ? `<tr><td class="sym">${lab}</td><td class="${cls(x.walk_forward.net_usd)}">${money(x.walk_forward.net_usd)}</td><td>${fx(x.walk_forward.t_daily, 2)}</td>
+      <td>${x.walk_forward.positive_halves}/${x.walk_forward.halves}</td><td>${fx(x.pbo, 2)}</td><td>${fx(x.spa_p, 3)}</td><td><small>${esc(x.best.variant)} · ${money(x.best.avg_trade_usd)}/trade</small></td></tr>` : "";
+  return `<div class="box">${head}${form}
+    <div class="sec" style="margin-top:8px">${esc(r.market)} · ${esc(r.name)}${r.params.delay ? ` · filled ${r.params.delay} min later` : ""} <span class="muted">${esc(r.from)} → ${esc(r.to)} · 1 contract · 1 tick = ${money(r.tick_usd)}</span></div>
+    <div class="tiles">${tile("Trades", s.trades ?? 0)}${tile("Per day", fx(s.per_day, 1))}${tile("Net", money(s.net_usd), cls(s.net_usd))}
+      ${tile("Avg trade", `${signed(s.avg_ticks, 2)} ticks (${money(s.avg_usd)})`, Math.abs(s.avg_ticks || 0) < 1 ? "warn" : cls(s.avg_ticks))}
+      ${tile("Winners", `${fx(s.win_pct, 1)}%`)}${tile("Profit factor", fx(s.pf, 3))}${tile("t (daily)", fx(s.t_daily, 2))}${tile("Max drawdown", money(s.max_dd_usd), "down")}</div>
+    <div class="notice">${esc(r.notes[1])}</div>
+    <div class="dt-row dt-r2b">
+      <div><div class="sec">CUMULATIVE P&amp;L ($, 1 CONTRACT)</div>${labEquity(r.equity, "$")}</div>
+      <div><div class="sec">BY YEAR</div><table class="tbl"><thead><tr><th>YEAR</th><th>TRADES</th><th>NET</th><th>AVG TICKS</th><th>WINNERS</th></tr></thead><tbody>
+        ${r.by_year.map((y) => `<tr><td class="sym">${y.year}</td><td>${y.trades}</td><td class="${cls(y.net_usd)}">${money(y.net_usd)}</td><td class="${cls(y.avg_ticks)}">${signed(y.avg_ticks, 2)}</td><td>${fx(y.win_pct, 0)}%</td></tr>`).join("")}</tbody></table></div></div>
+    ${st.grid || st.three_sigma ? `<div class="sec">OPTIMISED WITHOUT HINDSIGHT · ${esc(r.market)} <span class="muted">each half-year traded with the best setting of the earlier years only</span></div>
+      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>SETTINGS SEARCHED</th><th>WALK-FORWARD NET</th><th>t</th><th>HALF-YEARS UP</th><th>PBO</th><th>SPA p</th><th>BEST IN HINDSIGHT</th></tr></thead><tbody>
+      ${studyRow("all 504 settings", st.grid)}${studyRow("the 144 '3 sigma' settings", st.three_sigma)}</tbody></table></div>
+      <div class="muted">PBO = probability the best setting is overfit (under 0.5 is good); SPA p = chance the best of all settings is luck (under 0.05 is good).</div>` : ""}
+    <div class="sec">NOW · LAST BAR ${esc(r.now.bar)}</div>
+    <div class="muted">RSI ${fx(r.now.rsi, 1)} · stdev ${fx(r.now.stdev_ratio, 2)}x its average · price ${signed(r.now.z, 2)} sigma from its average · signal on this bar: <b>${esc(r.now.signal_on_last_bar)}</b> ·
+      this setting would be <b>${esc(r.now.position)}</b>${r.now.since ? ` since ${esc(r.now.since)}` : ""}. Paper information only; the history ends ${esc(r.to)} (delayed data).</div>
+    ${r.notes.filter((_, i) => i !== 1).map((n) => `<div class="muted">· ${esc(n)}</div>`).join("")}</div>`;
+}
+
+async function labInnoutRun() {
+  const io = LAB.io;
+  io.busy = true; io.err = ""; labRender();
+  try { io.res = await api("/api/lab/innout", { method: "POST", body: { market: io.market, params: io.params }, timeout: 300000 }); }
+  catch (e) { io.err = e.message || String(e); }
+  io.busy = false; labRender();
 }
 
 /* ---- portfolio of strategies: members chosen each year from earlier trades only ---- */
@@ -241,6 +294,9 @@ document.addEventListener("click", (ev) => {
   if (S.view !== "LAB") return;
   if (ev.target.closest("[data-pfopen]")) { LAB.pfOpen = true; labRender(); }            // the portfolio works while a backtest runs
   if (ev.target.closest("[data-pfrun]") && !LAB.pfBusy) labPortfolioRun();
+  if (ev.target.closest("[data-ioopen]")) { LAB.io.open = true; labRender(); }
+  if (ev.target.closest("[data-iorun]") && !LAB.io.busy) labInnoutRun();
+  if (ev.target.closest("[data-ioreset]")) { LAB.io.params = { ...IO_SCRIPT }; LAB.io.res = null; labRender(); }
   if (LAB.busy) return;
   const lo = ev.target.closest("[data-labopen]");
   if (lo) { ev.preventDefault(); const [m, st] = lo.dataset.labopen.split("|"); labOpen(m, st); window.scrollTo(0, 0); return; }
@@ -250,6 +306,13 @@ document.addEventListener("click", (ev) => {
   if (ev.target.closest("[data-labapply]") && LAB.opt?.chosen_on_training) { Object.assign(LAB.cfg.params, LAB.opt.chosen_on_training.params); labRun("run"); }
 });
 document.addEventListener("change", (ev) => {
+  const iof = S.view === "LAB" && ev.target.closest("[data-io]");
+  if (iof) {
+    const k = iof.dataset.io, raw = iof.value;
+    if (k === "market") LAB.io.market = raw;
+    else LAB.io.params[k] = ["vol", "exit", "hours"].includes(k) ? raw : Number(raw);
+    return;
+  }
   if (S.view === "LAB" && ev.target.closest("[data-pfrule]")) { LAB.pfRule = ev.target.value; LAB.pf = null; labRender(); return; }
   const pick = S.view === "LAB" && ev.target.closest("[data-pfpick]");
   if (pick) { const k = pick.dataset.pfpick; if (pick.checked) LAB.pfCustom.add(k); else LAB.pfCustom.delete(k); return; }
