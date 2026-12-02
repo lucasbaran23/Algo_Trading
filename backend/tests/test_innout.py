@@ -131,3 +131,22 @@ def test_plan_limit_needs_a_trade_through():
     b.L[0, 4] = 79.96                                          # trades through by a tick: filled at 79.97 in minute 4
     r = I2.simulate(b, {**PLAN, "entry": "limit 3"})
     assert r["keep"][0] and r["e"][0] == 4
+
+
+def test_prop_replay_rules():
+    from app.lab import innout_prop as IP
+    from app.research.propsim import firm_rules
+    r = firm_rules("topstep", "50K")
+    days = pd.bdate_range("2021-01-04", periods=200)
+    tr = pd.DataFrame({"t_in": days + pd.Timedelta(hours=10), "ticks": 25.0})
+    tr["day"] = (tr["t_in"] + pd.Timedelta(hours=6)).dt.normalize()
+    none = {"loss_stop": None, "profit_cap": None, "max_trades": None}
+    up = IP.replay(IP.day_paths(tr, days, 10, none, r), r, np.arange(50))
+    assert up["pass_pct"] == 100 and up["median_days"] == 12            # +$250 a day reaches $3,000 on day 12
+    down = IP.replay(IP.day_paths(tr.assign(ticks=-35.0), days, 10, none, r), r, np.arange(50))
+    assert down["fail_pct"] == 100
+    big = tr.copy()
+    big.loc[0, "ticks"], big.loc[1:, "ticks"] = 200.0, 5.0             # one $2,000 day: 50% consistency waits for $4,000
+    assert IP.replay(IP.day_paths(big, days, 10, none, r), r, np.array([0]))["median_days"] == 41
+    capped = IP.day_paths(tr.assign(ticks=30.0), days[:1], 10, {**none, "profit_cap": 0.1}, r)   # cap $300: one $300 trade, then stop
+    assert capped[0, 0] == 300

@@ -115,3 +115,28 @@ What each choice does (median over the other choices, CL; the same order on ever
   walk-forward could not find it in time (t 1.3; the last two half-years lost).
 - The deflated Sharpe is 0 everywhere: with 1,728 settings, most of them losing, the bar for "best of the search" is
   far above any of them.
+
+## 6. Prop-firm replay with modifications (2026-12-02)
+`backend/app/lab/innout_prop.py`, pre-registered; `backend/data/lab/innout_prop_results.json`. An evaluation starts on
+every trading day of 2021-2026 and follows the real trade sequence for up to 60 trading days under the 50K rule
+templates (Topstep, Apex, Take Profit Trader, MyFundedFutures; not verified against the firms' current pages). The
+modification (size 1 / 2 / 3 / 5 micros per leg or full size; daily loss stop; daily profit cap at 40% of the target;
+at most 5 trades a day) is chosen on evaluations started 2021-2023 and reported on those started 2024-2026. Before costs;
+the "1 tick" column takes one tick per contract leg off every trade. The coin flip keeps the same trades and sizes with a
+random sign.
+
+| Stream (Topstep 50K) | Chosen on 2021-23 | Pass 2024-26 | Fail | Median days | With 1 tick per leg | Coin flip |
+|---|---|---|---|---|---|---|
+| NG walk-forward | full size (1+1 NG), cap $1,200/day, 5 trades/day | 44.4% | 55.6% | 12.5 | 29.3% | 23.5% |
+| NG best (hindsight) | full size, cap $1,200/day | 42.6% | 54.1% | 24 | 29.6% | 25.4% |
+| CL walk-forward | 5+5 MCL, loss stop $1,000, cap $1,200 | 28.2% | 71.8% | 8 | 9.7% | 22.2% |
+| CL best (hindsight) | 2+2 MCL, loss stop $500, cap $1,200 | 27.8% | 46.4% | 32 | 5.6% | 0.4% |
+
+Apex, Take Profit Trader and MyFundedFutures give the same picture (NG walk-forward 42.9-44.4% passes, CL 23.6-28.2%).
+
+- Size is the only modification that matters: 1 micro per leg cannot reach the target in 60 days; larger sizes raise
+  the pass and the fail rate together. The daily loss stop, the profit cap and the trade limit each move the pass
+  rate by 1-2 points.
+- NG passes about twice as often as a coin flip at the same size before costs, and about 1.2 times with one tick per
+  leg; more than half the evaluations still fail.
+- CL is close to a coin flip before costs and below it with one tick per leg.
