@@ -440,10 +440,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 31.2,
-      "fail_pct": 66.5,
-      "timeout_pct": 2.3,
-      "median_days": 28.0
+      "pass_pct": 25.4,
+      "fail_pct": 71.1,
+      "pass_range_5_95": [
+       11.8,
+       38.7
+      ],
+      "draws": 50
      }
     },
     "Apex Trader Funding 50K": {
@@ -463,10 +466,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 39.7,
-      "fail_pct": 50.6,
-      "timeout_pct": 9.7,
-      "median_days": 31.0
+      "pass_pct": 29.1,
+      "fail_pct": 65.8,
+      "pass_range_5_95": [
+       13.0,
+       43.5
+      ],
+      "draws": 50
      }
     },
     "Take Profit Trader 50K": {
@@ -486,10 +492,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 31.3,
-      "fail_pct": 66.5,
-      "timeout_pct": 2.1,
-      "median_days": 28.0
+      "pass_pct": 25.2,
+      "fail_pct": 71.0,
+      "pass_range_5_95": [
+       12.1,
+       39.1
+      ],
+      "draws": 50
      }
     },
     "MyFundedFutures 50K": {
@@ -509,10 +518,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 31.2,
-      "fail_pct": 66.5,
-      "timeout_pct": 2.3,
-      "median_days": 28.0
+      "pass_pct": 25.4,
+      "fail_pct": 71.1,
+      "pass_range_5_95": [
+       11.8,
+       38.7
+      ],
+      "draws": 50
      }
     }
    },
@@ -534,10 +546,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 12.7,
-      "fail_pct": 29.8,
-      "timeout_pct": 57.5,
-      "median_days": 45.0
+      "pass_pct": 8.9,
+      "fail_pct": 43.8,
+      "pass_range_5_95": [
+       0.3,
+       16.3
+      ],
+      "draws": 50
      }
     },
     "Apex Trader Funding 50K": {
@@ -557,10 +572,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 12.7,
-      "fail_pct": 22.9,
-      "timeout_pct": 64.4,
-      "median_days": 45.0
+      "pass_pct": 9.0,
+      "fail_pct": 30.9,
+      "pass_range_5_95": [
+       0.3,
+       16.4
+      ],
+      "draws": 50
      }
     },
     "Take Profit Trader 50K": {
@@ -580,10 +598,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 12.7,
-      "fail_pct": 29.8,
-      "timeout_pct": 57.5,
-      "median_days": 45.0
+      "pass_pct": 8.9,
+      "fail_pct": 43.8,
+      "pass_range_5_95": [
+       0.3,
+       16.3
+      ],
+      "draws": 50
      }
     },
     "MyFundedFutures 50K": {
@@ -603,10 +624,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 12.7,
-      "fail_pct": 29.8,
-      "timeout_pct": 57.5,
-      "median_days": 45.0
+      "pass_pct": 8.9,
+      "fail_pct": 43.8,
+      "pass_range_5_95": [
+       0.3,
+       16.3
+      ],
+      "draws": 50
      }
     }
    }
@@ -630,10 +654,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 36.6,
-      "fail_pct": 60.1,
-      "timeout_pct": 3.3,
-      "median_days": 27.0
+      "pass_pct": 26.4,
+      "fail_pct": 69.5,
+      "pass_range_5_95": [
+       10.9,
+       40.8
+      ],
+      "draws": 50
      }
     },
     "Apex Trader Funding 50K": {
@@ -653,10 +680,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 41.2,
-      "fail_pct": 54.8,
-      "timeout_pct": 4.0,
-      "median_days": 27.0
+      "pass_pct": 30.2,
+      "fail_pct": 63.9,
+      "pass_range_5_95": [
+       13.1,
+       43.0
+      ],
+      "draws": 50
      }
     },
     "Take Profit Trader 50K": {
@@ -676,10 +706,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 36.6,
-      "fail_pct": 60.1,
-      "timeout_pct": 3.3,
-      "median_days": 27.0
+      "pass_pct": 26.2,
+      "fail_pct": 69.7,
+      "pass_range_5_95": [
+       11.2,
+       39.9
+      ],
+      "draws": 50
      }
     },
     "MyFundedFutures 50K": {
@@ -699,10 +732,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 36.6,
-      "fail_pct": 60.1,
-      "timeout_pct": 3.3,
-      "median_days": 27.0
+      "pass_pct": 26.4,
+      "fail_pct": 69.5,
+      "pass_range_5_95": [
+       10.9,
+       40.8
+      ],
+      "draws": 50
      }
     }
    },
@@ -724,10 +760,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 5.4,
-      "fail_pct": 22.8,
-      "timeout_pct": 71.8,
-      "median_days": 49.0
+      "pass_pct": 8.2,
+      "fail_pct": 40.8,
+      "pass_range_5_95": [
+       1.0,
+       20.4
+      ],
+      "draws": 50
      }
     },
     "Apex Trader Funding 50K": {
@@ -747,10 +786,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 5.4,
-      "fail_pct": 16.0,
-      "timeout_pct": 78.6,
-      "median_days": 49.0
+      "pass_pct": 8.4,
+      "fail_pct": 26.1,
+      "pass_range_5_95": [
+       1.0,
+       20.4
+      ],
+      "draws": 50
      }
     },
     "Take Profit Trader 50K": {
@@ -770,10 +812,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 5.4,
-      "fail_pct": 22.8,
-      "timeout_pct": 71.8,
-      "median_days": 49.0
+      "pass_pct": 8.2,
+      "fail_pct": 40.8,
+      "pass_range_5_95": [
+       1.0,
+       20.4
+      ],
+      "draws": 50
      }
     },
     "MyFundedFutures 50K": {
@@ -793,10 +838,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 5.4,
-      "fail_pct": 22.8,
-      "timeout_pct": 71.8,
-      "median_days": 49.0
+      "pass_pct": 8.2,
+      "fail_pct": 40.8,
+      "pass_range_5_95": [
+       1.0,
+       20.4
+      ],
+      "draws": 50
      }
     }
    }
@@ -820,10 +868,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 29.6,
-      "fail_pct": 68.9,
-      "timeout_pct": 1.4,
-      "median_days": 13.5
+      "pass_pct": 27.9,
+      "fail_pct": 72.0,
+      "pass_range_5_95": [
+       17.6,
+       39.7
+      ],
+      "draws": 50
      }
     },
     "Apex Trader Funding 50K": {
@@ -843,10 +894,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 34.5,
-      "fail_pct": 65.5,
-      "timeout_pct": 0.0,
-      "median_days": 13.0
+      "pass_pct": 33.6,
+      "fail_pct": 66.2,
+      "pass_range_5_95": [
+       21.8,
+       46.8
+      ],
+      "draws": 50
      }
     },
     "Take Profit Trader 50K": {
@@ -866,10 +920,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 26.9,
-      "fail_pct": 71.7,
-      "timeout_pct": 1.4,
-      "median_days": 13.0
+      "pass_pct": 27.5,
+      "fail_pct": 72.4,
+      "pass_range_5_95": [
+       17.1,
+       39.9
+      ],
+      "draws": 50
      }
     },
     "MyFundedFutures 50K": {
@@ -889,10 +946,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 29.6,
-      "fail_pct": 68.9,
-      "timeout_pct": 1.4,
-      "median_days": 13.5
+      "pass_pct": 27.9,
+      "fail_pct": 72.0,
+      "pass_range_5_95": [
+       17.6,
+       39.7
+      ],
+      "draws": 50
      }
     }
    },
@@ -914,10 +974,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 35.3,
-      "fail_pct": 51.7,
-      "timeout_pct": 13.0,
-      "median_days": 36.0
+      "pass_pct": 20.3,
+      "fail_pct": 67.1,
+      "pass_range_5_95": [
+       9.2,
+       35.6
+      ],
+      "draws": 50
      }
     },
     "Apex Trader Funding 50K": {
@@ -937,10 +1000,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 36.3,
-      "fail_pct": 41.0,
-      "timeout_pct": 22.6,
-      "median_days": 34.0
+      "pass_pct": 21.9,
+      "fail_pct": 57.2,
+      "pass_range_5_95": [
+       9.7,
+       37.8
+      ],
+      "draws": 50
      }
     },
     "Take Profit Trader 50K": {
@@ -960,10 +1026,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 35.2,
-      "fail_pct": 51.9,
-      "timeout_pct": 13.0,
-      "median_days": 36.0
+      "pass_pct": 20.3,
+      "fail_pct": 67.1,
+      "pass_range_5_95": [
+       9.2,
+       35.6
+      ],
+      "draws": 50
      }
     },
     "MyFundedFutures 50K": {
@@ -983,10 +1052,13 @@
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 35.3,
-      "fail_pct": 51.7,
-      "timeout_pct": 13.0,
-      "median_days": 36.0
+      "pass_pct": 20.3,
+      "fail_pct": 67.1,
+      "pass_range_5_95": [
+       9.2,
+       35.6
+      ],
+      "draws": 50
      }
     }
    }

@@ -125,20 +125,22 @@ templates (Topstep, Apex, Take Profit Trader, MyFundedFutures; not verified agai
 modification (size 1 / 2 / 3 / 5 micros per leg or full size; daily loss stop; daily profit cap at 40% of the target;
 at most 5 trades a day) is chosen on evaluations started 2021-2023 and reported on those started 2024-2026. Before costs;
 the "1 tick" column takes one tick per contract leg off every trade. The coin flip keeps the same trades and sizes with a
-random sign. Re-run with the corrected trades of section 5 (the first run reported NG walk-forward 44% passes).
+random sign under the same day rules, averaged over 50 random draws (section 8). Re-run with the corrected trades of
+section 5 (the first run reported NG walk-forward 44% passes).
 
 | Stream (Topstep 50K) | Chosen on 2021-23 | Pass 2024-26 | Fail | Median days | With 1 tick per leg | Coin flip |
 |---|---|---|---|---|---|---|
-| NG walk-forward | full size (1+1 NG), cap $1,200/day | 25.8% | 67.8% | 11 | 15.1% | 19.1% |
-| NG best (hindsight) | full size, loss stop $500, cap $1,200 | 29.6% | 65.8% | 26 | 14.1% | 21.5% |
-| CL walk-forward | full size (1+1 CL) | 12.8% | 61.5% | 32.5 | 5.8% | 22.1% |
-| CL best (hindsight) | 5+5 MCL, loss stop $500, cap $1,200 | 22.1% | 77.9% | 11 | 8.0% | 16.7% |
+| NG walk-forward | full size (1+1 NG), cap $1,200/day | 25.8% | 67.8% | 11 | 15.1% | 24.2% |
+| NG best (hindsight) | full size, loss stop $500, cap $1,200 | 29.6% | 65.8% | 26 | 14.1% | 25.1% |
+| CL walk-forward | full size (1+1 CL) | 12.8% | 61.5% | 32.5 | 5.8% | 18.0% |
+| CL best (hindsight) | 5+5 MCL, loss stop $500, cap $1,200 | 22.1% | 77.9% | 11 | 8.0% | 24.8% |
 
 Apex, Take Profit Trader and MyFundedFutures give the same picture (NG walk-forward 25.8-27.9% passes, CL 12.8-14.7%).
 
 - Size is the only modification that matters: 1 micro per leg cannot reach the target in 60 days; larger sizes raise
   the pass and the fail rate together.
-- NG passes a little more often than a coin flip before costs (26% vs 19%) and below it with one tick per leg (15%);
+- NG passes about as often as a coin flip before costs (26% vs 24%; single random draws range 15-39%) and below it
+  with one tick per leg (15%);
   about two thirds of the evaluations fail.
 - CL is below a coin flip.
 
@@ -153,8 +155,9 @@ Apex, Take Profit Trader and MyFundedFutures give the same picture (NG walk-forw
   Split in time (section 9): +1.05 ticks per leg in 2019-2023 (t 2.3), **+0.43 in 2024-2026 (t 0.75, not significant)**.
   The first run reported +1.40 ticks (t 3.8) and +$83,350.
 - **Prop replay of the plan's own trades** (evaluations started 2024-2026, 1+1 NG with the day rules): Topstep 50K
-  28.1% pass, 70.2% fail; 14.5% with one tick per leg; **a coin flip with the same trades and sizes passes 31.2%**.
-  Apex 32.9% (coin flip 39.7%). Under these rules the plan is no better than random direction at the same size.
+  28.1% pass, 70.2% fail; 14.5% with one tick per leg; **a coin flip with the same trades and sizes passes 25.4% on
+  average (single random draws 12-39%)**. Apex 32.9% (coin flip 29.1%). Under these rules the plan is only slightly
+  above random direction at the same size and well inside the range of random outcomes.
 - **Live state**: RSI, distance from the average, nearest higher-timeframe EMA, a setup on the last bar, and the plan's
   latest trade (entry, stop, first target, status), on the delayed data. Paper information only.
 - **Forward paper record** (`backend/data/innout/ng_plan_log.json`, pre-registered): every plan trade of completed
@@ -174,6 +177,9 @@ Apex, Take Profit Trader and MyFundedFutures give the same picture (NG walk-forw
 - **The fix**: prices, entry levels, stops, targets and the trade-through thresholds are all rounded to the tick grid
   in 64-bit before any comparison. A regression test (`test_plan_stop_touched_exactly_is_hit`) checks a stop touched
   exactly. Sections 5-7 were re-run; section 4 and earlier used the separate `innout.py` engine and are unaffected.
+- **Coin-flip baseline (changed 2026-12-03)**: it was one random draw; two nearly identical trade lists then gave 52%
+  and 30% passes, so one draw is far too noisy. It is now the average of 50 draws, with the 5-95% range of single
+  draws (`innout_prop.coin_flip`), and sections 6-10 were re-run with it.
 - **A separate fix found on the way**: the market data files were rewritten in place while the plan card read them,
   which made it fail now and then with "No real intraday history". All store writes now go to a temporary file in the
   same folder and replace the old file in one step (`app/data/intraday.save_csv`; test `test_store_writes_are_atomic`).
@@ -205,8 +211,8 @@ Thresholds chosen on 2019-2023, judged on 2024-2026.
 | B5 both legs out at the first target | +0.95 | 2.09 | +0.25 | 0.46 |
 | B6 runner always to RSI 70/30 | +1.00 | 2.10 | +0.39 | 0.68 |
 
-Prop replay, evaluations started 2024-2026, Topstep 50K: B0 28.1% pass (one tick per leg 14.5%, coin flip 31.2%);
-B1 25.9% (15.5%, coin flip 28.2%). Apex: B0 32.9%, B1 36.5% (coin flips 39.7% and 37.0%).
+Prop replay, evaluations started 2024-2026, Topstep 50K: B0 28.1% pass (one tick per leg 14.5%, coin flip 25.4%);
+B1 25.9% (15.5%, coin flip 27.1%). Apex: B0 32.9%, B1 36.5% (coin flips 29.1% and 31.2%).
 
 - **No volume rule beats the plan on the held-out years.** The rule chosen on 2019-2023 (B1) is worse on 2024-2026.
 - **Selling both contracts at the first target (B5) is worse** on both periods: the runner is where the plan's money is.
@@ -250,14 +256,66 @@ The order at the close fills at the next minute's open. Chosen on 2019-2023 by t
 - **One point in its favour, costs**: a wider stop makes one tick of cost smaller relative to the trade.
 
 Prop replay, evaluations started 2024-2026, Topstep 50K (pass / fail; with one tick per leg; coin flip with the same
-trades and sizes):
+trades and sizes, average of 50 random draws):
 
 | Rule | 1+1 NG | One tick per leg | Coin flip | 5+5 MNG | One tick | Coin flip |
 |---|---|---|---|---|---|---|
-| P0 the plan | 28.1% / 70.2% | 14.5% | 31.2% | 11.0% / 45.7% | 6.6% | 12.7% |
-| E1 confirmation entry, stop 10 | 30.5% / 64.4% | 14.4% | 36.6% | 9.5% / 49.1% | 4.0% | 5.4% |
-| 3x biggest candle, target 40 | 29.5% / 70.2% | 24.2% | 29.6% | 23.5% / 68.1% | 16.8% | 35.3% |
+| P0 the plan | 28.1% / 70.2% | 14.5% | 25.4% | 11.0% / 45.7% | 6.6% | 8.9% |
+| E1 confirmation entry, stop 10 | 30.5% / 64.4% | 14.4% | 26.4% | 9.5% / 49.1% | 4.0% | 8.2% |
+| 3x biggest candle, target 40 | 29.5% / 70.2% | 24.2% | 27.9% | 23.5% / 68.1% | 16.8% | 20.3% |
 
-Apex 50K gives the same picture (candle rule 33.5% at 1+1 NG, coin flip 34.5%). The candle stop survives one tick of
-cost much better (24% vs 14.5% passes), but no version passes more often than random trade direction at the same size:
-the pass rate comes from the size and the day rules, not from an edge.
+Apex 50K gives the same picture (candle rule 33.5% at 1+1 NG, coin flip 33.6%). The candle stop survives one tick of
+cost much better (24% vs 14.5% passes), but no version passes clearly more often than random trade direction at the
+same size (all are inside the 5-95% range of single random draws): the pass rate comes mostly from the size and the
+day rules, not from an edge.
+
+## 11. Fixed targets: stop 15, contract 1 at +20, contract 2 at +40 (2026-12-03)
+`backend/app/lab/ngfixed.py`, pre-registered before any result; `backend/data/lab/ngfixed_results.json`; tests in
+`backend/tests/test_innout.py`. The trader's rule on the NG plan's setups, 1+1 full-size NG: both contracts with a stop
+15 ticks from the fill ($150 each, $300 per trade); contract 1 out at +20 ticks ($200), contract 2 out at +40 ($400);
+contract 2 keeps the 15-tick stop after contract 1 is out; targets need a one-tick trade-through; stop first when stop
+and target share a minute; 240 minutes at most. Two entries (next open after the signal; the green-candle entry of
+section 10) and, for comparison, the same with contract 2's stop moved to the entry after +20 (break-even). No
+choice is made from the results.
+
+| Version (average per contract, before costs) | 2019-2023 | t | 2024-2026 | t | 2019-2026 | t | Winners | Reached +20 | Reached +40 |
+|---|---|---|---|---|---|---|---|---|---|
+| The NG plan (stop 10, +40, runner to RSI 50) | +1.05 | 2.26 | +0.43 | 0.75 | +0.80 | 2.22 | 28% | - | 14% |
+| **Next open, stop 15, +20 / +40 (the trader's rule)** | **+0.44** | 1.01 | **+0.51** | 0.94 | +0.47 | 1.38 | 45% | 38% | 18% |
+| Next open, same with break-even after +20 | +0.62 | 1.42 | +0.63 | 1.18 | +0.62 | 1.85 | 45% | 38% | 17% |
+| Green candle, stop 15, +20 / +40 | +0.27 | 0.61 | +0.59 | 1.05 | +0.40 | 1.14 | 45% | 38% | 18% |
+| Green candle, same with break-even | +0.31 | 0.71 | +0.63 | 1.17 | +0.44 | 1.30 | 45% | 38% | 15% |
+
+The trader's rule by year (1+1 NG): 2019 +$8,710, 2020 +$9,240, 2021 -$5,320, 2022 +$5,060, 2023 -$2,330,
+2024 +$10,010, 2025 -$10,090, 2026 +$12,060 (2,904 trades, about 1.5 a day, 1 hour 50 minutes on average); 54% of
+trades lose without reaching +20.
+
+**Neighbourhood** (next open, the trader's management; average per contract 2019-2023 / 2024-2026):
+- First target: with stop 15 and second target 40, +15 / +20 / +25 give +0.31 / +0.44 / +0.61 and +0.38 / +0.51 /
+  +0.78: a further first target is better in both periods.
+- Stop: 10 ticks is best in 2019-2023 (+0.79 with +25 / +40, t 1.95) and close to nothing in 2024-2026 (+0.24);
+  20 ticks is the reverse (+0.26, then +1.45, t 2.17). The best stop flips between periods; 15 is the one that does
+  about the same in both.
+- Second target 30 / 40 / 50 changes little.
+
+**Prop replay**, 1+1 NG with +$1,200 / 5 trades a day, Topstep 50K (pass; with one tick per contract; coin flip average
+of 50 draws and its 5-95% range):
+
+| Version | Started 2019-2023 | One tick | Coin flip | Started 2024-2026 | One tick | Coin flip |
+|---|---|---|---|---|---|---|
+| The NG plan | 41.9% | 28.4% | 26.4% (17-39) | 28.1% | 14.5% | 25.4% (12-39) |
+| Next open, 15 / +20 / +40 | 29.8% | 14.4% | 25.9% (18-34) | 26.8% | 16.5% | 24.7% (9-38) |
+| Next open, with break-even | 30.6% | 15.4% | 25.7% (15-36) | 24.4% | 16.2% | 24.1% (9-39) |
+| Green candle, 15 / +20 / +40 | 28.3% | 17.2% | 24.1% (16-34) | 37.5% | 27.2% | 25.4% (13-38) |
+| Green candle, with break-even | 28.7% | 17.1% | 25.2% (16-34) | 38.5% | 28.3% | 24.0% (10-40) |
+
+Apex 50K: the same order (green candle 39.2% started 2024-2026, coin flip 28.6%). At 5+5 MNG most evaluations run out
+of days (green candle 14.7% passes, 2024-2026).
+
+- **The most even result so far across the two periods** (+0.44 and +0.51 ticks per contract), with 45% winners,
+  but small: t 1.4 over seven years is not significant, and one tick of cost per contract turns it to about -0.5.
+- **Break-even after +20 helps a little** on both periods (+0.62 overall).
+- **The green-candle entry with these targets passed 37.5% of evaluations started 2024-2026 against 25% for random
+  direction** (at the top of the random range), and survived one tick of cost (27%). On evaluations started
+  2019-2023 it passed 28% against 24%. The plan itself did the opposite (42% early, 28% late): whatever looks best on
+  one set of years has faded on the other so far, so neither is an edge yet.

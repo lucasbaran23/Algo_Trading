@@ -135,12 +135,20 @@ def replay(P: np.ndarray, rules, starts: np.ndarray) -> dict:
             "timeout_pct": round(100 * (state == 0).mean(), 1), "median_days": float(np.median(when[passed])) if passed.any() else None}
 
 
-def coin_flip(tr: pd.DataFrame, days: pd.DatetimeIndex, usd: float, rules, starts: np.ndarray, seed: int = 3) -> dict:
-    """Same trades per day and the same win / loss sizes in ticks, but each trade's sign is a fair coin."""
-    rng = np.random.default_rng(seed)
-    t = tr.copy()
-    t["ticks"] = np.abs(t["ticks"].to_numpy()) * rng.choice([-1.0, 1.0], len(t))
-    return replay(day_paths(t, days, usd, {"loss_stop": None, "profit_cap": None, "max_trades": None}, rules), rules, starts)
+def coin_flip(tr: pd.DataFrame, days: pd.DatetimeIndex, usd: float, rules, starts: np.ndarray, mod: dict | None = None,
+              draws: int = 50) -> dict:
+    """Same trades per day and the same win / loss sizes in ticks, but each trade's sign is a fair coin, under the same
+    day rules. One random draw is noisy (a single draw moved by +-20 points between near-identical trade lists), so
+    the result is the average of `draws` draws, with the 5-95% range of their pass rates."""
+    mod = mod or {"loss_stop": None, "profit_cap": None, "max_trades": None}
+    a = np.abs(tr["ticks"].to_numpy())
+    res = []
+    for k in range(draws):
+        rng = np.random.default_rng(1000 + k)
+        res.append(replay(day_paths(tr.assign(ticks=a * rng.choice([-1.0, 1.0], len(a))), days, usd, mod, rules), rules, starts))
+    p, f = np.array([r["pass_pct"] for r in res], float), np.array([r["fail_pct"] for r in res], float)
+    return {"n": res[0]["n"], "pass_pct": round(float(p.mean()), 1), "fail_pct": round(float(f.mean()), 1),
+            "pass_range_5_95": [round(float(np.percentile(p, 5)), 1), round(float(np.percentile(p, 95)), 1)], "draws": draws}
 
 
 def main() -> None:
@@ -174,7 +182,7 @@ def main() -> None:
                 res[sname]["firms"][rules.name] = {
                     "chosen_on_2021_2023": {k: pick[k] for k in ("size", "loss_stop", "profit_cap", "max_trades", "risk_per_trade_usd")},
                     "chosen_early": pick["early"], "chosen_late": pick["late"], "chosen_late_minus_1_tick": replay(P1, rules, late),
-                    "plain_1_micro_late": base["late"], "coin_flip_late": coin_flip(tr, days, pick["size"], rules, late),
+                    "plain_1_micro_late": base["late"], "coin_flip_late": coin_flip(tr, days, pick["size"], rules, late, pick),
                     "best_late_in_hindsight": (lambda b: {"pass_pct": b["late"]["pass_pct"], **{k: b[k] for k in ("size", "loss_stop", "profit_cap", "max_trades")}})(
                         max(rows, key=lambda r: r["late"]["pass_pct"])),
                     "all": rows}

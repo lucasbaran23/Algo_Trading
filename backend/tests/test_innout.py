@@ -296,3 +296,48 @@ def test_confirm_trade_stop_and_target_on_tick_grid():
     M2.O[211] = 3.010
     t2 = NC.trade(M2, 199, e, fill, 1, 30.0, 30.0)
     assert t2["tp1"] and t2["leg1"] == pytest.approx(30) and t2["x"] == 211 and t2["leg2"] == pytest.approx(10)
+
+
+def test_fixed_targets_trader_rule():
+    from app.lab import ngfixed as NF
+    # both stopped at -15
+    M = _confirm_market()
+    M.L[205] = 2.985
+    t = NF.trade(M, 199, 200, 3.000, 1, 15, 20, 40, be=False)
+    assert t["leg1"] == pytest.approx(-15) and t["leg2"] == pytest.approx(-15) and not t["tp1"]
+    # +20 on contract 1, then contract 2 keeps the 15-tick stop (no break-even) and is stopped at -15
+    M = _confirm_market()
+    M.H[203] = 3.021; M.L[204:] = 3.001; M.L[208] = 2.985
+    t = NF.trade(M, 199, 200, 3.000, 1, 15, 20, 40, be=False)
+    assert t["tp1"] and t["leg1"] == pytest.approx(20) and t["leg2"] == pytest.approx(-15) and t["x"] == 208
+    # same path with break-even: contract 2 out at the entry
+    t = NF.trade(M, 199, 200, 3.000, 1, 15, 20, 40, be=True)
+    assert t["leg2"] == pytest.approx(0)
+    # +20 then +40 (a trade-through by one tick is needed: 3.040 alone does not fill)
+    M = _confirm_market()
+    M.H[203] = 3.021; M.L[204:] = 3.001; M.H[206] = 3.040; M.H[207] = 3.041
+    t = NF.trade(M, 199, 200, 3.000, 1, 15, 20, 40, be=False)
+    assert t["tp2"] and t["leg2"] == pytest.approx(40) and t["x"] == 207
+    # stop and target in the same minute: the stop counts
+    M = _confirm_market()
+    M.H[203] = 3.021; M.L[203] = 2.985
+    t = NF.trade(M, 199, 200, 3.000, 1, 15, 20, 40, be=False)
+    assert t["leg1"] == pytest.approx(-15) and t["leg2"] == pytest.approx(-15)
+    # short side mirrors
+    M = _confirm_market()
+    M.L[203] = 2.979; M.H[204:] = 2.999; M.L[205] = 2.959
+    t = NF.trade(M, 199, 200, 3.000, -1, 15, 20, 40, be=False)
+    assert t["leg1"] == pytest.approx(20) and t["leg2"] == pytest.approx(40)
+
+
+def test_coin_flip_is_an_average_of_many_draws():
+    from app.lab import innout_prop as IP
+    from app.research.propsim import firm_rules
+    rng = np.random.default_rng(0)
+    days = pd.bdate_range("2024-01-01", "2024-12-31")
+    tr = pd.DataFrame({"day": rng.choice(days, 400), "ticks": rng.normal(0, 40, 400)}).sort_values("day")
+    rules = firm_rules(*IP.FIRMS[0])
+    starts = np.arange(0, len(days) - IP.HORIZON - 1, 5)
+    r = IP.coin_flip(tr, days, 10, rules, starts, draws=8)
+    assert r["draws"] == 8 and r["pass_range_5_95"][0] <= r["pass_pct"] <= r["pass_range_5_95"][1]
+    assert r == IP.coin_flip(tr, days, 10, rules, starts, draws=8)          # reproducible

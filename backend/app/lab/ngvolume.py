@@ -21,7 +21,7 @@ PRE-REGISTERED 2026-12-02, before any result was seen. Before costs (the trader'
   Thresholds chosen on 2019-07 to 2023-12 by the t-statistic of daily P&L; judged on 2024-01 to 2026-12 (held out),
   with the prop replay of app/lab/innout_prop.py (1+1 NG, +$1,200 / 5 trades a day, evaluations started 2024-2026).
   Added after the first run (no effect on the choice): a coin-flip baseline in the prop replay (the same trades and
-  sizes per day, each trade's sign random, the same day rules).
+  sizes per day, each trade's sign random, the same day rules), averaged over 50 random draws since 2026-12-03.
 
     cd backend && DATA_MODE=live python -m app.lab.ngvolume       # writes data/lab/ngvolume_results.json
 """
@@ -222,11 +222,8 @@ def main() -> None:
             mod = {"loss_stop": None, "profit_cap": 1200 / rules.target, "max_trades": 5}
             P = IP.day_paths(tr, alld2, 10, mod, rules)
             P1 = IP.day_paths(tr.assign(ticks=tr["ticks"] - 2.0), alld2, 10, mod, rules)
-            # coin flip: same trades per day and the same win / loss sizes, each trade's sign a fair coin (same day rules)
-            rng = np.random.default_rng(3)
-            Pc = IP.day_paths(tr.assign(ticks=np.abs(tr["ticks"].to_numpy()) * rng.choice([-1.0, 1.0], len(tr))), alld2, 10, mod, rules)
             prop[name][rules.name] = {"before_costs": IP.replay(P, rules, starts), "one_tick_per_leg": IP.replay(P1, rules, starts),
-                                      "coin_flip": IP.replay(Pc, rules, starts)}
+                                      "coin_flip": IP.coin_flip(tr, alld2, 10, rules, starts, mod)}
     res.update(rules=rows, chosen_on_2019_2023=chosen, prop=prop)
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "ngvolume_results.json").write_text(json.dumps(res, indent=1, default=str))

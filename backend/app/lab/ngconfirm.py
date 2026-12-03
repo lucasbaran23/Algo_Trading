@@ -18,7 +18,8 @@ PRE-REGISTERED 2026-12-03, before any result was seen. Before costs (the trader'
   signal, stop 10 ticks), E1 the confirmation entry with the plan's 10-tick stop and 40-tick target.
   Choice on 2019-07 to 2023-12 by the t-statistic of daily P&L in R (1R = both legs stopped), judged on 2024-01 to
   2026-12 (held out). Prop replay (50K templates, +$1,200 / 5 trades a day, evaluations started 2024-2026) at 1+1 NG and
-  5+5 MNG, with one tick per leg against and a coin flip (same trades and sizes per day, random sign).
+  5+5 MNG, with one tick per leg against and a coin flip (same trades and sizes per day, random sign; average of 50
+  random draws, changed from one draw on 2026-12-03 because one draw proved too noisy).
 
     cd backend && DATA_MODE=live python -m app.lab.ngconfirm       # writes data/lab/ngconfirm_results.json
 """
@@ -191,12 +192,10 @@ def main() -> None:
             for firm, plan in IP.FIRMS:
                 rules = firm_rules(firm, plan)
                 mod = {"loss_stop": None, "profit_cap": 1200 / rules.target, "max_trades": 5}
-                rng = np.random.default_rng(3)
                 P = IP.day_paths(tr, alld2, usd, mod, rules)
                 P1 = IP.day_paths(tr.assign(ticks=tr["ticks"] - 2.0), alld2, usd, mod, rules)
-                Pc = IP.day_paths(tr.assign(ticks=np.abs(tr["ticks"].to_numpy()) * rng.choice([-1.0, 1.0], len(tr))), alld2, usd, mod, rules)
                 prop[n][label][rules.name] = {"before_costs": IP.replay(P, rules, starts), "one_tick_per_leg": IP.replay(P1, rules, starts),
-                                              "coin_flip": IP.replay(Pc, rules, starts)}
+                                              "coin_flip": IP.coin_flip(tr, alld2, usd, rules, starts, mod)}
     res = {"rules": rows, "chosen_on_2019_2023": chosen, "chosen_fill_at_close": close_check, "chosen_by_stop_size": by_stop, "prop": prop}
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "ngconfirm_results.json").write_text(json.dumps(res, indent=1, default=str))

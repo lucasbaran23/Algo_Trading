@@ -42,10 +42,13 @@
     },
     "coin_flip_late": {
      "n": 702,
-     "pass_pct": 22.1,
-     "fail_pct": 70.7,
-     "timeout_pct": 7.3,
-     "median_days": 33.0
+     "pass_pct": 18.0,
+     "fail_pct": 56.1,
+     "pass_range_5_95": [
+      7.0,
+      30.3
+     ],
+     "draws": 50
     },
     "best_late_in_hindsight": {
      "pass_pct": 13.7,
@@ -1355,10 +1358,13 @@
     },
     "coin_flip_late": {
      "n": 702,
-     "pass_pct": 22.6,
-     "fail_pct": 64.8,
-     "timeout_pct": 12.5,
-     "median_days": 33.0
+     "pass_pct": 21.2,
+     "fail_pct": 46.1,
+     "pass_range_5_95": [
+      8.6,
+      33.1
+     ],
+     "draws": 50
     },
     "best_late_in_hindsight": {
      "pass_pct": 15.2,
@@ -2668,10 +2674,13 @@
     },
     "coin_flip_late": {
      "n": 702,
-     "pass_pct": 22.1,
-     "fail_pct": 70.7,
-     "timeout_pct": 7.3,
-     "median_days": 33.0
+     "pass_pct": 18.0,
+     "fail_pct": 55.9,
+     "pass_range_5_95": [
+      7.8,
+      30.3
+     ],
+     "draws": 50
     },
     "best_late_in_hindsight": {
      "pass_pct": 13.4,
@@ -3981,10 +3990,13 @@
     },
     "coin_flip_late": {
      "n": 702,
-     "pass_pct": 22.1,
-     "fail_pct": 70.7,
-     "timeout_pct": 7.3,
-     "median_days": 33.0
+     "pass_pct": 18.0,
+     "fail_pct": 56.1,
+     "pass_range_5_95": [
+      7.0,
+      30.3
+     ],
+     "draws": 50
     },
     "best_late_in_hindsight": {
      "pass_pct": 13.7,
@@ -5301,10 +5313,13 @@
     },
     "coin_flip_late": {
      "n": 702,
-     "pass_pct": 16.7,
-     "fail_pct": 83.3,
-     "timeout_pct": 0.0,
-     "median_days": 9.0
+     "pass_pct": 24.8,
+     "fail_pct": 75.0,
+     "pass_range_5_95": [
+      16.2,
+      33.4
+     ],
+     "draws": 50
     },
     "best_late_in_hindsight": {
      "pass_pct": 32.5,
@@ -6614,10 +6629,13 @@
     },
     "coin_flip_late": {
      "n": 702,
-     "pass_pct": 11.0,
-     "fail_pct": 89.0,
-     "timeout_pct": 0.0,
-     "median_days": 3.0
+     "pass_pct": 31.0,
+     "fail_pct": 68.9,
+     "pass_range_5_95": [
+      20.5,
+      40.8
+     ],
+     "draws": 50
     },
     "best_late_in_hindsight": {
      "pass_pct": 36.0,
@@ -7927,10 +7945,13 @@
     },
     "coin_flip_late": {
      "n": 702,
-     "pass_pct": 18.7,
-     "fail_pct": 81.3,
-     "timeout_pct": 0.0,
-     "median_days": 10.0
+     "pass_pct": 24.5,
+     "fail_pct": 75.3,
+     "pass_range_5_95": [
+      16.0,
+      32.9
+     ],
+     "draws": 50
     },
     "best_late_in_hindsight": {
      "pass_pct": 32.2,
@@ -9240,10 +9261,13 @@
     },
     "coin_flip_late": {
      "n": 702,
-     "pass_pct": 16.7,
-     "fail_pct": 83.3,
-     "timeout_pct": 0.0,
-     "median_days": 9.0
+     "pass_pct": 24.8,
+     "fail_pct": 75.0,
+     "pass_range_5_95": [
+      16.2,
+      33.4
+     ],
+     "draws": 50
     },
     "best_late_in_hindsight": {
      "pass_pct": 32.5,
@@ -10560,10 +10584,13 @@
     },
     "coin_flip_late": {
      "n": 702,
-     "pass_pct": 19.1,
-     "fail_pct": 72.4,
-     "timeout_pct": 8.5,
-     "median_days": 13.0
+     "pass_pct": 24.2,
+     "fail_pct": 67.3,
+     "pass_range_5_95": [
+      14.9,
+      38.6
+     ],
+     "draws": 50
     },
     "best_late_in_hindsight": {
      "pass_pct": 28.3,
@@ -11873,10 +11900,13 @@
     },
     "coin_flip_late": {
      "n": 702,
-     "pass_pct": 21.8,
-     "fail_pct": 68.4,
-     "timeout_pct": 9.8,
-     "median_days": 11.0
+     "pass_pct": 28.2,
+     "fail_pct": 63.0,
+     "pass_range_5_95": [
+      18.4,
+      42.0
+     ],
+     "draws": 50
     },
     "best_late_in_hindsight": {
      "pass_pct": 33.3,
@@ -13186,10 +13216,13 @@
     },
     "coin_flip_late": {
      "n": 702,
-     "pass_pct": 18.1,
-     "fail_pct": 73.2,
-     "timeout_pct": 8.7,
-     "median_days": 13.0
+     "pass_pct": 23.8,
+     "fail_pct": 67.6,
+     "pass_range_5_95": [
+      14.9,
+      37.0
+     ],
+     "draws": 50
     },
     "best_late_in_hindsight": {
      "pass_pct": 27.9,
@@ -14499,10 +14532,13 @@
     },
     "coin_flip_late": {
      "n": 702,
-     "pass_pct": 19.1,
-     "fail_pct": 72.4,
-     "timeout_pct": 8.5,
-     "median_days": 13.0
+     "pass_pct": 24.2,
+     "fail_pct": 67.3,
+     "pass_range_5_95": [
+      14.9,
+      38.6
+     ],
+     "draws": 50
     },
     "best_late_in_hindsight": {
      "pass_pct": 28.3,
@@ -15819,10 +15855,13 @@
     },
     "coin_flip_late": {
      "n": 702,
-     "pass_pct": 21.5,
-     "fail_pct": 73.1,
-     "timeout_pct": 5.4,
-     "median_days": 21.0
+     "pass_pct": 25.1,
+     "fail_pct": 70.7,
+     "pass_range_5_95": [
+      10.3,
+      44.5
+     ],
+     "draws": 50
     },
     "best_late_in_hindsight": {
      "pass_pct": 29.6,
@@ -17132,10 +17171,13 @@
     },
     "coin_flip_late": {
      "n": 702,
-     "pass_pct": 30.6,
-     "fail_pct": 46.9,
-     "timeout_pct": 22.5,
-     "median_days": 27.0
+     "pass_pct": 30.1,
+     "fail_pct": 64.0,
+     "pass_range_5_95": [
+      15.2,
+      48.3
+     ],
+     "draws": 50
     },
     "best_late_in_hindsight": {
      "pass_pct": 34.3,
@@ -18445,10 +18487,13 @@
     },
     "coin_flip_late": {
      "n": 702,
-     "pass_pct": 22.5,
-     "fail_pct": 71.9,
-     "timeout_pct": 5.6,
-     "median_days": 21.0
+     "pass_pct": 25.1,
+     "fail_pct": 70.7,
+     "pass_range_5_95": [
+      10.3,
+      44.5
+     ],
+     "draws": 50
     },
     "best_late_in_hindsight": {
      "pass_pct": 29.6,
@@ -19758,10 +19803,13 @@
     },
     "coin_flip_late": {
      "n": 702,
-     "pass_pct": 21.5,
-     "fail_pct": 73.1,
-     "timeout_pct": 5.4,
-     "median_days": 21.0
+     "pass_pct": 25.1,
+     "fail_pct": 70.7,
+     "pass_range_5_95": [
+      10.3,
+      44.5
+     ],
+     "draws": 50
     },
     "best_late_in_hindsight": {
      "pass_pct": 29.6,
