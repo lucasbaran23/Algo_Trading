@@ -8,7 +8,8 @@ of extreme volatility ("3 sigma or more") and fade them (overbought = sell, over
 
 Code: `backend/app/lab/innout.py` (engine, pre-registered grid, walk-forward, panel); results in
 `backend/data/lab/innout_results.json`, `innout_followup.json`, `innout_three_sigma.json`; tests in
-`backend/tests/test_innout.py`. In the terminal: SIGNAL LAB > IN-N-OUT.
+`backend/tests/test_innout.py`. In the terminal: SIGNAL LAB > IN-N-OUT. Sections 1-6 use the continuous prices as
+recorded; section 7 and later use roll-adjusted prices (section 12). Section 13 is the top-down (multi-timeframe) test.
 
 ## 1. Replication
 On CL 1-minute bars, 2026-11-08 to 2026-12-01 (Databento, with the trader's TradingView export for the last day; the two
@@ -150,24 +151,25 @@ Apex, Take Profit Trader and MyFundedFutures give the same picture (NG walk-forw
   / >= 70 with the close 3 standard deviations (20 bars) from its average; a 15m / 1h / 4h / daily EMA 50 or 200 within
   20 ticks behind the entry; market entry; two legs; stop 10 ticks; leg 1 out at +40 ticks; stop to the entry; leg 2
   out when RSI crosses 50; 240 minutes at most; 1+1 NG (or 5+5 MNG); stop for the day at +$1,200 or after 5 trades.
-- **History with the day rules** (Jul 2019 - Dec 2026, before costs): 3,001 trades (1.6 a day), +0.80 ticks per leg
-  (t 2.2), 28% winners, both legs stopped on 69%, +$47,730 on 1+1 NG; 2023 (-$4,430) and 2025 (-$11,500) lost.
-  Split in time (section 9): +1.05 ticks per leg in 2019-2023 (t 2.3), **+0.43 in 2024-2026 (t 0.75, not significant)**.
-  The first run reported +1.40 ticks (t 3.8) and +$83,350.
+- **History with the day rules** (Jul 2019 - Dec 2026, before costs, roll-adjusted prices, section 12): 3,031 trades
+  (1.6 a day), +0.95 ticks per leg (t 2.7), 28.5% winners, both legs stopped on 68.5%, +$57,460 on 1+1 NG; 2023
+  (-$760) and 2025 (-$5,600) lost. Split in time (section 9): +1.45 ticks per leg in 2019-2023 (t 3.1), **+0.24 in
+  2024-2026 (t 0.46, not significant)**. Before the roll correction: +0.80 overall, +1.05 / +0.43; the first run
+  (before the float32 correction) reported +1.40 ticks (t 3.8) and +$83,350.
 - **Prop replay of the plan's own trades** (evaluations started 2024-2026, 1+1 NG with the day rules): Topstep 50K
-  28.1% pass, 70.2% fail; 14.5% with one tick per leg; **a coin flip with the same trades and sizes passes 25.4% on
-  average (single random draws 12-39%)**. Apex 32.9% (coin flip 29.1%). Under these rules the plan is only slightly
-  above random direction at the same size and well inside the range of random outcomes.
+  24.4% pass, 74.9% fail; 17.0% with one tick per leg; **a coin flip with the same trades and sizes passes 25.4% on
+  average (single random draws 13-37%)**. Apex 26.4% (coin flip 28.7%). Under these rules the plan passes no more
+  often than random direction at the same size (before the roll correction: 28.1% against 25.4%).
 - **Live state**: RSI, distance from the average, nearest higher-timeframe EMA, a setup on the last bar, and the plan's
   latest trade (entry, stop, first target, status), on the delayed data. Paper information only.
 - **Forward paper record** (`backend/data/innout/ng_plan_log.json`, pre-registered): every plan trade of completed
   trading days from 2026-12-03, logged by the evening update and never rewritten. After 250 trades: CONFIRMED if the
   average per leg is above 0 with t >= 2.5 (before costs); TRADEABLE if that still holds after one tick per leg;
   REJECTED if at or below 0; otherwise INCONCLUSIVE. Changing the plan restarts the record.
-- **WIZARD preset**: fills the simulator with the plan's own numbers (26.1% winners, average win 3.02 R with 1 R = both
+- **WIZARD preset**: fills the simulator with the plan's own numbers (26.8% winners, average win 3.01 R with 1 R = both
   legs stopped, about 1 trade a day, costs 0) and replays random trading days of the plan's real 2021-2026 trades with its
-  day rules under the chosen firm for the chosen number of days, per size (Topstep 50K, 60 days, 1+1 NG: 30% pass,
-  66% fail). The card and WIZARD now read the cost and coin-flip figures from the results files instead of fixed text.
+  day rules under the chosen firm for the chosen number of days, per size (Topstep 50K, 60 days, 1+1 NG: 33% pass,
+  63% fail). The card and WIZARD now read the cost and coin-flip figures from the results files instead of fixed text.
 
 ## 8. Correction: exact prices on the tick grid (2026-12-02)
 - **The bug**: `innout2.Book` stored the 1-minute prices as 32-bit floats while stop and target levels were 64-bit, so
@@ -188,38 +190,40 @@ Apex, Take Profit Trader and MyFundedFutures give the same picture (NG walk-forw
 `backend/app/lab/ngvolume.py`, pre-registered before any result; `backend/data/lab/ngvolume_results.json`. The NG plan's
 entries; 1-minute volume only (no bid / ask data). RATIO = a window's volume relative to the 20 minutes before the
 signal; SHARE = the part of a window's volume on bars that closed in the trade's direction (an aggression proxy).
-Thresholds chosen on 2019-2023, judged on 2024-2026.
+Thresholds chosen on 2019-2023, judged on 2024-2026. Numbers on roll-adjusted prices (section 12).
 
-**Part A, description (2019-2023, 1,818 trades, quintiles):**
+**Part A, description (2019-2023, 1,808 trades, quintiles):**
 
 | Measure | Low quintile | High quintile | Reading |
 |---|---|---|---|
-| Signal bar volume ratio (climax) | P(first target) 14.3%, +0.19 tick/leg | 14.3%, +1.62 | no relation to reaching the first target |
-| Volume of the first 10 minutes after entry | 18.7%, +4.90 | 8.5%, -3.37 | heavy volume right after a fade = the move keeps going against it |
-| Share of that volume in the trade's direction | 3.3%, -4.98 | 24.2%, +8.56 | strong, but mostly the price move itself |
-| Runner after the first target | about +35 to +52 ticks in every quintile of every measure | | volume does not tell how far the runner goes |
+| Signal bar volume ratio (climax) | P(first target) 13.5%, +0.97 tick/leg | 14.4%, +1.23 | no relation to reaching the first target |
+| Volume of the first 10 minutes after entry | 20.4%, +5.79 | 8.8%, -3.26 | heavy volume right after a fade = the move keeps going against it |
+| Share of that volume in the trade's direction | 3.6%, -5.18 | 23.5%, +7.77 | strong, but mostly the price move itself |
+| Runner after the first target | about +39 to +45 ticks in every quintile of every measure | | volume does not tell how far the runner goes |
 
 **Part B, exit rules (average ticks per leg before costs):**
 
 | Rule | 2019-2023 (choice) | t | 2024-2026 (held out) | t |
 |---|---|---|---|---|
-| B0 the plan (runner to RSI 50) | +1.05 | 2.26 | **+0.43** | 0.75 |
-| B1 hold the runner to RSI 70/30 when the last 10 minutes have share >= 0.65 and ratio >= 1.5 (chosen) | +1.09 | 2.31 | +0.37 | 0.66 |
-| B2 decide at the first target: runner on with volume, both out without | +0.90 to +1.00 | 2.0-2.1 | +0.32 to +0.37 | 0.6 |
-| B3 volume stop: out after 10 minutes if volume pushes against the trade | +0.67 to +0.83 | 1.6-2.1 | +0.25 to +0.47 | 0.5-0.95 |
-| B4 B1 + B3 | +0.84 | 2.11 | +0.41 | 0.83 |
-| B5 both legs out at the first target | +0.95 | 2.09 | +0.25 | 0.46 |
-| B6 runner always to RSI 70/30 | +1.00 | 2.10 | +0.39 | 0.68 |
+| B0 the plan (runner to RSI 50) | +1.45 | 3.09 | **+0.24** | 0.46 |
+| B1 hold the runner to RSI 70/30 when the last 10 minutes have share >= 0.6 and ratio >= 1.5 (chosen) | +1.51 | 3.15 | +0.33 | 0.61 |
+| B1 at the other thresholds (share 0.55-0.65, ratio 1.0-1.5) | +1.41 to +1.50 | 2.9-3.1 | +0.27 to +0.34 | 0.5-0.6 |
+| B2 decide at the first target: runner on with volume, both out without | +1.30 to +1.41 | 2.8-2.9 | +0.18 to +0.32 | 0.3-0.6 |
+| B3 volume stop: out after 10 minutes if volume pushes against the trade | +0.95 to +1.06 | 2.3-2.5 | +0.01 to +0.06 | 0.0-0.1 |
+| B4 B1 + B3 | +1.05 | 2.55 | +0.03 | 0.06 |
+| B5 both legs out at the first target | +1.25 | 2.78 | +0.12 | 0.23 |
+| B6 runner always to RSI 70/30 | +1.43 | 2.94 | +0.26 | 0.48 |
 
-Prop replay, evaluations started 2024-2026, Topstep 50K: B0 28.1% pass (one tick per leg 14.5%, coin flip 25.4%);
-B1 25.9% (15.5%, coin flip 27.1%). Apex: B0 32.9%, B1 36.5% (coin flips 29.1% and 31.2%).
+Prop replay, evaluations started 2024-2026, Topstep 50K: B0 24.4% pass (one tick per leg 17.0%, coin flip 25.4%);
+B1 24.1% (17.0%, coin flip 24.9%). Apex: B0 26.4%, B1 27.5% (coin flips 28.7% and 28.0%).
 
-- **No volume rule beats the plan on the held-out years.** The rule chosen on 2019-2023 (B1) is worse on 2024-2026.
+- **No volume rule improves the plan in a way that matters.** The rule chosen on 2019-2023 (B1) is +0.09 ticks per leg
+  better on 2024-2026, far inside the noise (t 0.61 against 0.46), and passes no more evaluations. (Before the roll
+  correction it was slightly worse than the plan.)
 - **Selling both contracts at the first target (B5) is worse** on both periods: the runner is where the plan's money is.
-- **Holding the runner to the opposite RSI extreme (B6) is a little worse** than the RSI 50 exit held out.
+- **Holding the runner to the opposite RSI extreme (B6) is about the same** as the RSI 50 exit.
 - **Rising volume right after the signal is a warning, not a reason to hold**: in the first 10 minutes it means the
-  move the trade fades is continuing. The volume stop (B3) at the loosest threshold did best held out (+0.47) but it
-  was not the threshold chosen on the earlier years, and it is not significant.
+  move the trade fades is continuing. But cutting the trade on it (the volume stop B3) is worse on both periods.
 - Volume on the signal bar itself (the "climax") says nothing about the outcome.
 
 ## 10. Confirmation entry and a candle-based stop (2026-12-03)
@@ -229,30 +233,34 @@ the signal, buy at the close of the first green 1-minute candle (sell at the fir
 minutes of the signal; stop at 2x or 3x the biggest candle against the trade from 19 bars before the signal to the
 confirming candle (measured high-low or open-close). First target 40 ticks (the plan) or 1R; the rest as the plan.
 The order at the close fills at the next minute's open. Chosen on 2019-2023 by t of daily P&L in R, judged on 2024-2026.
+Numbers on roll-adjusted prices (section 12); the rule chosen changed with the correction (it was 3x the candle range
+with a 40-tick target).
 
 - The confirming candle almost always comes (98% of setups): 1 minute after the signal in 44% of cases, 2 minutes in
   23%. The entry is on average 0.4 tick worse than the plan's (worse in 60% of setups).
 
 | Rule (average per leg before costs) | 2019-2023 | t (R) | 2024-2026 (held out) | t (R) | Median stop | Winners 2024-26 |
 |---|---|---|---|---|---|---|
-| P0 the plan: next open, stop 10, target 40 | +1.05 ticks (+0.105 R) | 2.26 | **+0.43 (+0.043 R)** | 0.75 | 10 ticks ($200 at 1+1 NG) | 27% |
-| E1 confirmation entry, stop 10, target 40 | +0.86 (+0.086 R) | 1.75 | +0.34 (+0.034 R) | 0.58 | 10 | 26% |
-| 2x biggest candle (high-low), target 40 | +1.72 (+0.087 R) | 2.18 | +0.17 (+0.030 R) | 0.64 | 16 ticks | 37% |
-| **3x biggest candle (high-low), target 40 (chosen)** | +2.29 (+0.066 R) | 2.20 | +0.29 (+0.035 R) | 0.95 | 24 ticks ($480) | 44% |
-| 2x / 3x biggest candle, target 1R | +0.86 / +1.79 | 0.7 / 2.2 | +0.25 / +0.01 | 0.35 / 0.42 | 16 / 24 | 50% |
-| 2x / 3x biggest candle body (open-close), target 40 | +0.85 / +1.92 | 1.7 / 2.1 | +0.02 / +0.08 | 0.44 / 0.88 | 14 / 21 | 32% / 40% |
-| 2x / 3x biggest candle body, target 1R | +0.27 / +1.47 | 0.8 / 1.3 | -0.23 / -0.25 | -0.9 / -0.2 | 14 / 21 | 48% / 49% |
+| P0 the plan: next open, stop 10, target 40 | +1.45 ticks (+0.145 R) | 3.09 | **+0.24 (+0.024 R)** | 0.46 | 10 ticks ($200 at 1+1 NG) | 27% |
+| E1 confirmation entry, stop 10, target 40 | +0.96 (+0.096 R) | 2.04 | +0.09 (+0.009 R) | 0.16 | 10 | 26% |
+| 2x biggest candle (high-low), target 40 | +2.17 (+0.072 R) | 1.91 | +0.51 (+0.040 R) | 0.91 | 18 ticks | 38% |
+| 3x biggest candle (high-low), target 40 | +2.71 (+0.066 R) | 2.30 | +0.14 (+0.026 R) | 0.74 | 27 ticks | 44% |
+| 2x biggest candle (high-low), target 1R | +2.23 (+0.057 R) | 2.43 | +0.43 (+0.040 R) | 1.33 | 18 ticks | 51% |
+| **3x biggest candle (high-low), target 1R (chosen)** | +2.78 (+0.066 R) | 3.04 | +0.27 (+0.037 R) | 1.36 | 27 ticks ($540) | 51% |
+| 2x / 3x biggest candle body (open-close), target 40 | +1.54 / +2.27 | 1.9 / 2.2 | +0.43 / +0.03 | 0.77 / 0.46 | 14 / 21 | 34% / 40% |
+| 2x / 3x biggest candle body, target 1R | +1.24 / +2.26 | 1.6 / 2.5 | +0.17 / +0.35 | 0.72 / 1.25 | 14 / 21 | 50% / 51% |
 
-- **Waiting for the green candle alone makes the plan a little worse** (E1): the bounce has started, so the entry is
-  higher and the 40-tick target further away.
-- **Wider candle stops win more often (32-52% instead of 26-30%) but not more per unit of risk**: in R the early
-  years are unchanged (t about 2.2 vs 2.26) and every candle-stop version is below the plan on 2024-2026. With a 1R
-  target, half the trades win and the average is about zero.
-- **The stop size varies a lot**: for the chosen rule the median is 24 ticks ($480 for 1+1 NG), one trade in ten needs
-  57 ticks or more ($1,140 at 1+1 NG, over half of a 50K account's $2,000 drawdown), and the largest was 510 ticks. The
-  quarter of trades with the widest stops (42+ ticks) lost slightly on average (-0.016 R).
-- Filling at the confirming candle's close instead of the next open makes almost no difference (2024-2026 +0.38 ticks
-  per leg instead of +0.29; the next open equals the close half of the time).
+- **Waiting for the green candle alone makes the plan worse** (E1): the bounce has started, so the entry is higher and
+  the 40-tick target further away.
+- **Wider candle stops win more often (38-51% instead of 26-30%) but not more per unit of risk**: in R the early years
+  are at best equal to the plan (t 3.04 against 3.09), and on 2024-2026 every candle-stop version makes +0.02 to
+  +0.04 R per trade, about the plan's +0.024 R. With a 1R target, half the trades win and the average is close to zero.
+- **The stop size varies a lot**: for the chosen rule the median is 27 ticks ($540 for 1+1 NG); one trade in ten needs
+  57 ticks or more in 2024-2026 and 84 or more in 2019-2023 ($1,140-1,680 at 1+1 NG, over half of a 50K account's
+  $2,000 drawdown); the largest was 510 ticks. The quarter of trades with the widest stops (42+ ticks) made about
+  nothing (+0.014 R).
+- Filling at the confirming candle's close instead of the next open is worse (2024-2026 +0.07 ticks per leg instead
+  of +0.27).
 - **One point in its favour, costs**: a wider stop makes one tick of cost smaller relative to the trade.
 
 Prop replay, evaluations started 2024-2026, Topstep 50K (pass / fail; with one tick per leg; coin flip with the same
@@ -260,13 +268,13 @@ trades and sizes, average of 50 random draws):
 
 | Rule | 1+1 NG | One tick per leg | Coin flip | 5+5 MNG | One tick | Coin flip |
 |---|---|---|---|---|---|---|
-| P0 the plan | 28.1% / 70.2% | 14.5% | 25.4% | 11.0% / 45.7% | 6.6% | 8.9% |
-| E1 confirmation entry, stop 10 | 30.5% / 64.4% | 14.4% | 26.4% | 9.5% / 49.1% | 4.0% | 8.2% |
-| 3x biggest candle, target 40 | 29.5% / 70.2% | 24.2% | 27.9% | 23.5% / 68.1% | 16.8% | 20.3% |
+| P0 the plan | 24.4% / 74.9% | 17.0% | 25.4% | 14.0% / 40.7% | 5.0% | 7.8% |
+| E1 confirmation entry, stop 10 | 20.9% / 77.8% | 15.8% | 25.4% | 9.8% / 55.3% | 6.8% | 7.8% |
+| 3x biggest candle, target 1R (chosen) | 34.3% / 65.7% | 28.2% | 27.3% (16-40) | 29.6% / 59.0% | 16.4% | 20.0% |
 
-Apex 50K gives the same picture (candle rule 33.5% at 1+1 NG, coin flip 33.6%). The candle stop survives one tick of
-cost much better (24% vs 14.5% passes), but no version passes clearly more often than random trade direction at the
-same size (all are inside the 5-95% range of single random draws): the pass rate comes mostly from the size and the
+Apex 50K gives the same picture (candle rule 38.6% at 1+1 NG, coin flip 31.9%). The candle stop survives one tick of
+cost much better (28% against 17% passes), and the chosen rule passes more often than random trade direction at the
+same size, but still inside the 5-95% range of single random draws: most of the pass rate comes from the size and the
 day rules, not from an edge.
 
 ## 11. Fixed targets: stop 15, contract 1 at +20, contract 2 at +40 (2026-12-03)
@@ -276,46 +284,172 @@ day rules, not from an edge.
 contract 2 keeps the 15-tick stop after contract 1 is out; targets need a one-tick trade-through; stop first when stop
 and target share a minute; 240 minutes at most. Two entries (next open after the signal; the green-candle entry of
 section 10) and, for comparison, the same with contract 2's stop moved to the entry after +20 (break-even). No
-choice is made from the results.
+choice is made from the results. Numbers on roll-adjusted prices (section 12).
 
 | Version (average per contract, before costs) | 2019-2023 | t | 2024-2026 | t | 2019-2026 | t | Winners | Reached +20 | Reached +40 |
 |---|---|---|---|---|---|---|---|---|---|
-| The NG plan (stop 10, +40, runner to RSI 50) | +1.05 | 2.26 | +0.43 | 0.75 | +0.80 | 2.22 | 28% | - | 14% |
-| **Next open, stop 15, +20 / +40 (the trader's rule)** | **+0.44** | 1.01 | **+0.51** | 0.94 | +0.47 | 1.38 | 45% | 38% | 18% |
-| Next open, same with break-even after +20 | +0.62 | 1.42 | +0.63 | 1.18 | +0.62 | 1.85 | 45% | 38% | 17% |
-| Green candle, stop 15, +20 / +40 | +0.27 | 0.61 | +0.59 | 1.05 | +0.40 | 1.14 | 45% | 38% | 18% |
-| Green candle, same with break-even | +0.31 | 0.71 | +0.63 | 1.17 | +0.44 | 1.30 | 45% | 38% | 15% |
+| The NG plan (stop 10, +40, runner to RSI 50) | +1.45 | 3.09 | +0.24 | 0.46 | +0.95 | 2.70 | 29% | - | 14% |
+| **Next open, stop 15, +20 / +40 (the trader's rule)** | **+0.66** | 1.51 | **+0.63** | 1.17 | +0.65 | 1.91 | 45% | 38% | 18% |
+| Next open, same with break-even after +20 | +0.79 | 1.83 | +0.61 | 1.18 | +0.71 | 2.16 | 45% | 38% | 16% |
+| Green candle, stop 15, +20 / +40 | +0.23 | 0.52 | +0.94 | 1.70 | +0.52 | 1.50 | 45% | 38% | 18% |
+| Green candle, same with break-even | +0.27 | 0.62 | +0.82 | 1.56 | +0.50 | 1.48 | 45% | 38% | 15% |
 
-The trader's rule by year (1+1 NG): 2019 +$8,710, 2020 +$9,240, 2021 -$5,320, 2022 +$5,060, 2023 -$2,330,
-2024 +$10,010, 2025 -$10,090, 2026 +$12,060 (2,904 trades, about 1.5 a day, 1 hour 50 minutes on average); 54% of
-trades lose without reaching +20.
+The trader's rule by year (1+1 NG): 2019 +$5,070, 2020 +$9,890, 2021 +$110, 2022 +$9,020, 2023 -$1,300,
+2024 +$8,260, 2025 -$600, 2026 +$7,430 (2,931 trades, about 1.5 a day, 1 hour 51 minutes on average); 54% of
+trades lose without reaching +20. Before the roll correction: +0.44 / +0.51 per contract, 2021 -$5,320 and 2025
+-$10,090.
 
 **Neighbourhood** (next open, the trader's management; average per contract 2019-2023 / 2024-2026):
-- First target: with stop 15 and second target 40, +15 / +20 / +25 give +0.31 / +0.44 / +0.61 and +0.38 / +0.51 /
-  +0.78: a further first target is better in both periods.
-- Stop: 10 ticks is best in 2019-2023 (+0.79 with +25 / +40, t 1.95) and close to nothing in 2024-2026 (+0.24);
-  20 ticks is the reverse (+0.26, then +1.45, t 2.17). The best stop flips between periods; 15 is the one that does
-  about the same in both.
-- Second target 30 / 40 / 50 changes little.
+- First target: with stop 15 and second target 40, +15 / +20 / +25 give +0.52 / +0.66 / +0.83 and +0.49 / +0.63 /
+  +0.92: a further first target is better in both periods.
+- Stop: 10 ticks is best in 2019-2023 (+1.06 with +25 / +40, t 2.66) and close to nothing in 2024-2026 (+0.24);
+  20 ticks is the reverse (+0.62, then +1.77, t 2.74). Averaged over the nine target pairs: stop 10 +0.89 / +0.04,
+  stop 15 +0.68 / +0.63, stop 20 +0.50 / +1.41. The best stop flips between periods; 15 is the one that does about
+  the same in both.
+- Second target 30 / 40 / 50 changes little (+0.62 / +0.66 / +0.73 and +0.49 / +0.63 / +0.60).
 
 **Prop replay**, 1+1 NG with +$1,200 / 5 trades a day, Topstep 50K (pass; with one tick per contract; coin flip average
 of 50 draws and its 5-95% range):
 
 | Version | Started 2019-2023 | One tick | Coin flip | Started 2024-2026 | One tick | Coin flip |
 |---|---|---|---|---|---|---|
-| The NG plan | 41.9% | 28.4% | 26.4% (17-39) | 28.1% | 14.5% | 25.4% (12-39) |
-| Next open, 15 / +20 / +40 | 29.8% | 14.4% | 25.9% (18-34) | 26.8% | 16.5% | 24.7% (9-38) |
-| Next open, with break-even | 30.6% | 15.4% | 25.7% (15-36) | 24.4% | 16.2% | 24.1% (9-39) |
-| Green candle, 15 / +20 / +40 | 28.3% | 17.2% | 24.1% (16-34) | 37.5% | 27.2% | 25.4% (13-38) |
-| Green candle, with break-even | 28.7% | 17.1% | 25.2% (16-34) | 38.5% | 28.3% | 24.0% (10-40) |
+| The NG plan | 39.3% | 26.6% | 26.4% (17-36) | 24.4% | 17.0% | 25.4% (13-37) |
+| **Next open, 15 / +20 / +40** | **31.1%** | 20.8% | 25.2% (16-38) | **34.0%** | 21.9% | 27.2% (13-41) |
+| Next open, with break-even | 32.8% | 23.4% | 25.3% (16-36) | 35.2% | 19.1% | 25.1% (13-43) |
+| Green candle, 15 / +20 / +40 | 29.5% | 12.8% | 26.0% (16-35) | 32.3% | 26.2% | 26.6% (13-43) |
+| Green candle, with break-even | 30.9% | 14.4% | 25.6% (16-39) | 34.3% | 23.8% | 24.9% (12-38) |
 
-Apex 50K: the same order (green candle 39.2% started 2024-2026, coin flip 28.6%). At 5+5 MNG most evaluations run out
-of days (green candle 14.7% passes, 2024-2026).
+Apex 50K: the same order (next open 37.8% started 2019-2023 and 40.6% started 2024-2026; coin flips 27.9% and
+30.1%). At 5+5 MNG most evaluations run out of days (next open 22.1% passes, 2024-2026; coin flip 7.5%).
 
-- **The most even result so far across the two periods** (+0.44 and +0.51 ticks per contract), with 45% winners,
-  but small: t 1.4 over seven years is not significant, and one tick of cost per contract turns it to about -0.5.
-- **Break-even after +20 helps a little** on both periods (+0.62 overall).
-- **The green-candle entry with these targets passed 37.5% of evaluations started 2024-2026 against 25% for random
-  direction** (at the top of the random range), and survived one tick of cost (27%). On evaluations started
-  2019-2023 it passed 28% against 24%. The plan itself did the opposite (42% early, 28% late): whatever looks best on
-  one set of years has faded on the other so far, so neither is an edge yet.
+- **The most even result so far across the two periods** (+0.66 and +0.63 ticks per contract), with 45% winners,
+  and on roll-adjusted prices now better than the plan on the held-out years. But it is small: t 1.9 over seven years
+  is not significant by this project's standard (t >= 3 for "proven"), and one tick of cost per contract turns it to
+  about -0.35.
+- **Break-even after +20 helps a little** in 2019-2023 and not in 2024-2026 (+0.71 overall).
+- **In the prop replay it passed more often than random direction on both sets of years** (31% against 25% started
+  2019-2023, 34% against 27% started 2024-2026), as did its break-even and green-candle versions, while the plan did
+  so only on the earlier years; each is still inside the range of single random draws. The green-candle entry, best
+  on 2024-2026, is the weakest on 2019-2023 (+0.23 per contract).
+
+## 12. Correction: contract rolls and mixed-contract bars (2026-12-03)
+- **Rolls.** The 1-minute history is Databento's continuous front contract (`NG.v.0`), which switches to the next
+  contract at 00:00 UTC on the roll date: 19:00 or 20:00 New York, in the middle of the evening session. The price
+  jumps there by the spread between the two contracts (NG since July 2019: 93 rolls, median 0.121 = 121 ticks,
+  largest 1.541). Sections 1-11 first used these prices unadjusted: a simulated trade open across a roll gained or
+  lost the jump, which no real position sees, and the indicators (RSI, standard deviation, EMAs) read the jump as a
+  move. The NG trades open across a roll summed -59 to -208 ticks per contract depending on the rule, and about 12
+  signals per rule fell on a roll bar.
+- **Mixed-contract bars.** On days with Databento bars, Yahoo bars filled missing minutes, and around rolls they came
+  from the other contract (NG 2026-11-22 18:53 at 3.649 among bars at 3.297; GC 74 such bars on 2026-11-26). The merge
+  now keeps only Databento bars on Databento's days (`intraday.databento_only_on_its_days`); Yahoo bars are used only
+  after the last Databento bar.
+- **The fix.** `backend/app/lab/rolls.py`: roll dates from Databento's symbology (a free metadata call, cached in
+  `backend/data/lab/rolls/{SYM}.json`) and an additive back-adjustment (every bar before a roll is shifted by that
+  roll's jump), so prices stay on the tick grid, price differences and P&L are exact, and the latest contract keeps
+  its real prices. Tests: `test_roll_adjustment_removes_the_jump_and_keeps_ticks`,
+  `test_roll_times_are_midnight_utc_in_new_york`, `test_merge_keeps_only_databento_on_its_days`.
+- **Impact** (average ticks per leg or contract before costs, 2019-2023 / 2024-2026):
+
+| Rule | Unadjusted | Roll-adjusted |
+|---|---|---|
+| The NG plan | +1.05 (t 2.26) / +0.43 (t 0.75) | +1.45 (t 3.09) / **+0.24 (t 0.46)** |
+| The trader's 15 / +20 / +40, next open | +0.44 (t 1.01) / +0.51 (t 0.94) | +0.66 (t 1.51) / **+0.63 (t 1.17)** |
+| 15 / +20 / +40, green candle | +0.27 (t 0.61) / +0.59 (t 1.05) | +0.23 (t 0.52) / +0.94 (t 1.70) |
+
+- **Re-run on adjusted prices**: the NG plan card and its WIZARD preset (from 2026-12-03, before the first forward
+  trade; the plan's rules are unchanged, so its forward record is not restarted) and sections 7, 9, 10 and 11, whose
+  numbers above are the adjusted ones. **Not re-run**: sections 1-6 (`innout.py`, `innout2.py`, `innout_prop.py`, hours
+  of computing) still use unadjusted prices, so their numbers can move by a few tenths of a tick per trade, as the
+  plan's did. The Signal Lab, the Agentic Trader and the other lab studies also still read unadjusted bars; moving them
+  to `rolls.adjusted_m1` is the next step.
+
+## 13. Top-down: does the signal work better on higher timeframes? (2026-12-03)
+`backend/app/lab/innout_tf.py`, pre-registered before any result; `backend/data/lab/innout_tf_results.json`; tests in
+`backend/tests/test_innout.py`. The trader's idea: the 3-sigma + RSI signal is more likely to work the higher the
+timeframe (1m standard, then 5m, 15m, 1h, 4h, daily, weekly). Roll-adjusted 1-minute bars; the timeframe bars are built
+from them (4h from 18:00 New York, the daily bar is the 18:00-17:00 trading day, the week starts Sunday 18:00). Before
+costs, with a one-tick check.
+
+**Part A, the signal on each timeframe as its own strategy.** RSI 14 <= 30 and the close 3 standard deviations (20
+bars) below its average: long; the mirror for shorts; a looser 2-sigma version alongside. The trader's 15 / +20 / +40
+bracket scaled to the timeframe: entry at the next bar's open, stop 5.2 x the ATR 14 of that timeframe (5.2 x the
+median NG 1-minute ATR is 15 ticks), contract 1 out at 4/3 of the stop, contract 2 at 8/3, contract 2 keeps the stop,
+out after 240 bars; paths on 1-minute bars; one position at a time. Compared with random bars of the same timeframe and
+the same bracket.
+
+NG, 3-sigma signal (first target before the stop; 1R = both contracts stopped):
+
+| Timeframe | Signals 2019-2026 | First target | Random bars | Average R | t | Median stop (ticks, $ per NG contract) |
+|---|---|---|---|---|---|---|
+| 1m | 8,359 | 38.7% | 38.1% | +0.035 | 2.55 | 16 ($160) |
+| 5m | 1,929 | 37.8% | 36.2% | +0.001 | 0.04 | 38 ($380) |
+| 15m | 810 | 41.1% | 39.1% | +0.035 | 0.81 | 68 ($680) |
+| 1h | 235 | 40.0% | 42.0% | +0.034 | 0.41 | 152 ($1,520) |
+| 4h | 31 | 41.9% | 41.0% | +0.091 | 0.39 | 310 ($3,100) |
+| daily | 1 | - | 36.9% | - | - | 1,906 |
+| weekly | 0 | - | - | - | - | - |
+
+- **The probability does not rise with the timeframe.** On NG the first target comes first 38-42% of the time on
+  every timeframe from 1m to 4h, within 2 points of random entries with the same bracket; the pre-registered trend
+  test (timeframes with 20+ trades) is flat: rank correlation -0.1 (one-sided p 0.61), weighted slope +0.04 points
+  per doubling of the timeframe (z 0.1). The average R does not rise either (rank correlation 0.1). Pooled over ES NQ
+  YM GC CL NG (44,938 signals on 1m down to 194 on 4h): 38-41% against 37-41% random, rank correlation -0.6, slope
+  -0.23 points per doubling (z -1.5): if anything slightly down. The 2-sigma version: the same (NG rank correlation
+  0.1, slope -0.26, z -0.8).
+- **The higher timeframes hardly ever give the signal.** NG had one 3-sigma daily signal in 7.4 years (a short on
+  2026-01-21) and no weekly one; 12 daily and 3 weekly with 2 sigma. Pooled over six markets: 19 daily and 4 weekly.
+- **And they need stops a prop account cannot carry at full size**: the stop that matches the trader's 15 ticks on 1m
+  is about 150 ticks on 1h ($1,520 per NG contract), 310 on 4h and 750-1,900 on the daily chart, against a 50K
+  account's $2,000 drawdown. Only micros (MNG, $1 a tick) make 1h-4h signals possible.
+- **Costs shrink with the timeframe** (one tick per contract is 0.08 R on 1m and almost nothing from 1h up), the one
+  real advantage of the higher timeframes, but there is no edge before costs to keep: the 1m signal's +0.035 R becomes
+  -0.042 R with one tick.
+- The one cell pointing the trader's way: the 2-sigma version on 4h and daily bars pooled over the six markets hit the
+  first target 45% and 44% of the time against 40% and 37% random (470 and 75 trades; +0.10 R and +0.15 R, positive in
+  both halves of the data), about 2 and 1 standard errors. The 3-sigma version on the same timeframes did not (38%
+  and 37%), and among 14 timeframe-by-version cells one at 2 standard errors is what chance gives.
+
+**The trader's own bracket from each timeframe's signal** (NG, fixed 15 / +20 / +40 ticks from the next bar's open):
+the 1-minute signal is the best timeframe for it (39.3% reach +20 first against 34.3% at random minutes; +0.024 R
+against -0.071 R, largely because the signal comes when the market moves enough to resolve the bracket); then the
+higher the timeframe, the worse: 5m 41.7% (random 42.5%), 15m 41.1% (41.1%), 1h 37.0% (42.0%), 4h 31.8% (41.8%, 44
+trades); trend z -5.1. A higher-timeframe extreme does not help a 15-tick bracket: by the next bar's open the move is
+old and often keeps running.
+
+**Part B, higher timeframes as a filter for the trader's 1-minute rule** (the NG plan's setups, next open, stop 15,
++20 / +40, 1+1 NG). At each signal minute, the RSI 14 of the 5m, 15m, 1h, 4h, daily and weekly charts as they stood
+(finished bars plus the current price, no look-ahead), in the trade's direction (100 - RSI for a short): <= 30 means
+that chart is stretched the same way ("agrees").
+
+| Higher timeframes also at RSI <= 30 | Trades | +20 first | Average per contract | 2019-2023 | 2024-2026 |
+|---|---|---|---|---|---|
+| none | 2,117 | 37.6% | +0.67 | +0.85 | +0.43 |
+| 1 | 523 | 35.4% | +0.07 | -0.50 | +1.02 |
+| 2 | 231 | 40.3% | +1.49 | +1.51 | +1.44 |
+| 3 | 47 | 44.7% | +2.80 | +2.36 | +3.50 |
+| 4 or more | 13 | 30.8% | -2.54 | -1.50 | -6.00 |
+
+By chart, +20 first when that chart agrees: 5m 36.8% (649 trades), 15m 40.4% (265), 1h 43.0% (86), 4h 42.4% (33),
+daily 47.4% (38), weekly 32.7% (107, all before 2024); all trades 37.5%.
+
+Filters (27, fixed list) chosen on 2019-2023 by the t of daily P&L with 150+ trades: **the 1h RSI >= 50 in the trade's
+direction** (the 1-minute fade taken only with the 1-hour chart on its side): +1.28 ticks per contract in 2019-2023
+(t 2.26, 1,018 trades) against +0.66 for all trades; **2024-2026: +0.68 (t 0.99, 710 trades) against +0.63**. Prop
+replay (Topstep 50K, 1+1 NG, +$1,200 / 5 trades a day): 23.5% pass started 2024-2026 (coin flip 22.7%) against 34.0%
+without the filter (27.2%); 20.9% against 31.1% started 2019-2023. On the green-candle entry the same filter gives
++0.95 / +0.81 against +0.23 / +0.94 without it.
+
+- **The filter chosen on the earlier years did not survive the held-out years**: it doubled 2019-2023 and added
+  nothing on 2024-2026, while removing 41% of the trades, which cut the prop pass rate by a third (fewer trades reach
+  the target within 60 days).
+- **Agreement of several higher timeframes is the closest thing to the trader's idea**: with 2 or 3 other charts also
+  stretched the same way, +20 came first 40-45% of the time (37.5% overall) and the average was +1.4 to +3.5 ticks per
+  contract in both periods. But that is about 30 trades a year (2 charts) or 6 (3 charts), t about 1 in each period:
+  too few to tell from luck, and with 4 or more charts agreeing it turned negative (13 trades).
+- The runner-up on 2019-2023, the 4h RSI <= 50 in the trade's direction (the 4-hour chart leaning the same way as the
+  1-minute extreme), held up better: +1.59 then +1.21 ticks per contract (t 2.03 and 1.41; 602 and 462 trades).
+  Promoting it now would be choosing on the held-out years, so it is only a candidate for the forward record.
+- **Verdict**: the higher timeframe does not make this signal more reliable, alone or as a filter, on seven years of
+  data. Nothing here changes the NG plan or the trader's rule; the higher-timeframe agreement could be logged next to
+  the forward paper trades so that the next 250 trades confirm or reject it.

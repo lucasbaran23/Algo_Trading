@@ -4,30 +4,30 @@
    "variant": {
     "entry": "plan"
    },
-   "setups": 3038,
+   "setups": 3079,
    "confirmed_pct": 100.0,
    "early": {
-    "trades": 1818,
-    "avg_ticks_per_leg": 1.05,
-    "avg_R": 0.105,
-    "win_pct": 29.6,
-    "first_target_pct": 14.6,
-    "t_daily_R": 2.26,
-    "t_daily_usd": 2.26,
-    "net_usd_full": 38350,
+    "trades": 1808,
+    "avg_ticks_per_leg": 1.45,
+    "avg_R": 0.145,
+    "win_pct": 30.1,
+    "first_target_pct": 14.8,
+    "t_daily_R": 3.09,
+    "t_daily_usd": 3.09,
+    "net_usd_full": 52530,
     "stop_ticks_median": 10.0,
     "stop_ticks_p90": 10.0,
     "risk_usd_full_median": 200
    },
    "late": {
-    "trades": 1220,
-    "avg_ticks_per_leg": 0.43,
-    "avg_R": 0.043,
-    "win_pct": 26.6,
-    "first_target_pct": 13.7,
-    "t_daily_R": 0.75,
-    "t_daily_usd": 0.75,
-    "net_usd_full": 10480,
+    "trades": 1271,
+    "avg_ticks_per_leg": 0.24,
+    "avg_R": 0.024,
+    "win_pct": 26.5,
+    "first_target_pct": 13.4,
+    "t_daily_R": 0.46,
+    "t_daily_usd": 0.46,
+    "net_usd_full": 6160,
     "stop_ticks_median": 10.0,
     "stop_ticks_p90": 10.0,
     "risk_usd_full_median": 200
@@ -39,30 +39,30 @@
     "stop": "fixed",
     "target": "40 ticks"
    },
-   "setups": 3043,
-   "confirmed_pct": 98.2,
+   "setups": 3085,
+   "confirmed_pct": 98.3,
    "early": {
-    "trades": 1772,
-    "avg_ticks_per_leg": 0.86,
-    "avg_R": 0.086,
-    "win_pct": 29.3,
-    "first_target_pct": 14.1,
-    "t_daily_R": 1.75,
-    "t_daily_usd": 1.75,
-    "net_usd_full": 30510,
+    "trades": 1769,
+    "avg_ticks_per_leg": 0.96,
+    "avg_R": 0.096,
+    "win_pct": 29.5,
+    "first_target_pct": 13.9,
+    "t_daily_R": 2.04,
+    "t_daily_usd": 2.04,
+    "net_usd_full": 34110,
     "stop_ticks_median": 10.0,
     "stop_ticks_p90": 10.0,
     "risk_usd_full_median": 200
    },
    "late": {
-    "trades": 1216,
-    "avg_ticks_per_leg": 0.34,
-    "avg_R": 0.034,
-    "win_pct": 26.2,
-    "first_target_pct": 13.9,
-    "t_daily_R": 0.58,
-    "t_daily_usd": 0.58,
-    "net_usd_full": 8170,
+    "trades": 1264,
+    "avg_ticks_per_leg": 0.09,
+    "avg_R": 0.009,
+    "win_pct": 25.9,
+    "first_target_pct": 13.7,
+    "t_daily_R": 0.16,
+    "t_daily_usd": 0.16,
+    "net_usd_full": 2180,
     "stop_ticks_median": 10.0,
     "stop_ticks_p90": 10.0,
     "risk_usd_full_median": 200
@@ -75,33 +75,33 @@
     "mult": 2,
     "target": "40 ticks"
    },
-   "setups": 2926,
-   "confirmed_pct": 98.1,
+   "setups": 2954,
+   "confirmed_pct": 98.2,
    "early": {
-    "trades": 1695,
-    "avg_ticks_per_leg": 1.72,
-    "avg_R": 0.087,
-    "win_pct": 42.5,
-    "first_target_pct": 23.8,
-    "t_daily_R": 2.18,
-    "t_daily_usd": 2.45,
-    "net_usd_full": 58440,
+    "trades": 1701,
+    "avg_ticks_per_leg": 2.17,
+    "avg_R": 0.072,
+    "win_pct": 42.0,
+    "first_target_pct": 23.9,
+    "t_daily_R": 1.91,
+    "t_daily_usd": 3.14,
+    "net_usd_full": 73970,
     "stop_ticks_median": 18.0,
-    "stop_ticks_p90": 58.0,
+    "stop_ticks_p90": 56.0,
     "risk_usd_full_median": 360
    },
    "late": {
-    "trades": 1176,
-    "avg_ticks_per_leg": 0.17,
-    "avg_R": 0.03,
-    "win_pct": 36.8,
-    "first_target_pct": 20.5,
-    "t_daily_R": 0.64,
-    "t_daily_usd": 0.22,
-    "net_usd_full": 3980,
-    "stop_ticks_median": 16.0,
+    "trades": 1201,
+    "avg_ticks_per_leg": 0.51,
+    "avg_R": 0.04,
+    "win_pct": 37.7,
+    "first_target_pct": 21.1,
+    "t_daily_R": 0.91,
+    "t_daily_usd": 0.66,
+    "net_usd_full": 12330,
+    "stop_ticks_median": 18.0,
     "stop_ticks_p90": 38.0,
-    "risk_usd_full_median": 320
+    "risk_usd_full_median": 360
    }
   },
   "C 2x biggest candle range, target 1R": {
@@ -111,33 +111,33 @@
     "mult": 2,
     "target": "1R"
    },
-   "setups": 3096,
-   "confirmed_pct": 98.1,
+   "setups": 3119,
+   "confirmed_pct": 98.2,
    "early": {
-    "trades": 1795,
-    "avg_ticks_per_leg": 0.86,
-    "avg_R": 0.022,
-    "win_pct": 51.3,
-    "first_target_pct": 44.1,
-    "t_daily_R": 0.73,
-    "t_daily_usd": 1.06,
-    "net_usd_full": 30960,
+    "trades": 1791,
+    "avg_ticks_per_leg": 2.23,
+    "avg_R": 0.057,
+    "win_pct": 51.9,
+    "first_target_pct": 44.7,
+    "t_daily_R": 2.43,
+    "t_daily_usd": 2.82,
+    "net_usd_full": 80010,
     "stop_ticks_median": 18.0,
-    "stop_ticks_p90": 56.0,
+    "stop_ticks_p90": 54.0,
     "risk_usd_full_median": 360
    },
    "late": {
-    "trades": 1243,
-    "avg_ticks_per_leg": 0.25,
-    "avg_R": 0.01,
-    "win_pct": 50.0,
-    "first_target_pct": 44.6,
-    "t_daily_R": 0.35,
-    "t_daily_usd": 0.37,
-    "net_usd_full": 6260,
-    "stop_ticks_median": 16.0,
+    "trades": 1272,
+    "avg_ticks_per_leg": 0.43,
+    "avg_R": 0.04,
+    "win_pct": 50.7,
+    "first_target_pct": 45.6,
+    "t_daily_R": 1.33,
+    "t_daily_usd": 0.62,
+    "net_usd_full": 10900,
+    "stop_ticks_median": 18.0,
     "stop_ticks_p90": 38.0,
-    "risk_usd_full_median": 320
+    "risk_usd_full_median": 360
    }
   },
   "C 3x biggest candle range, target 40 ticks": {
@@ -147,33 +147,33 @@
     "mult": 3,
     "target": "40 ticks"
    },
-   "setups": 2783,
-   "confirmed_pct": 98.0,
+   "setups": 2801,
+   "confirmed_pct": 98.2,
    "early": {
-    "trades": 1615,
-    "avg_ticks_per_leg": 2.29,
+    "trades": 1624,
+    "avg_ticks_per_leg": 2.71,
     "avg_R": 0.066,
-    "win_pct": 49.2,
-    "first_target_pct": 27.1,
-    "t_daily_R": 2.2,
-    "t_daily_usd": 2.81,
-    "net_usd_full": 74020,
+    "win_pct": 49.4,
+    "first_target_pct": 26.9,
+    "t_daily_R": 2.3,
+    "t_daily_usd": 3.4,
+    "net_usd_full": 87990,
     "stop_ticks_median": 27.0,
-    "stop_ticks_p90": 87.0,
+    "stop_ticks_p90": 84.0,
     "risk_usd_full_median": 540
    },
    "late": {
-    "trades": 1113,
-    "avg_ticks_per_leg": 0.29,
-    "avg_R": 0.035,
-    "win_pct": 44.4,
-    "first_target_pct": 23.8,
-    "t_daily_R": 0.95,
-    "t_daily_usd": 0.32,
-    "net_usd_full": 6480,
-    "stop_ticks_median": 24.0,
+    "trades": 1127,
+    "avg_ticks_per_leg": 0.14,
+    "avg_R": 0.026,
+    "win_pct": 44.3,
+    "first_target_pct": 24.6,
+    "t_daily_R": 0.74,
+    "t_daily_usd": 0.15,
+    "net_usd_full": 3060,
+    "stop_ticks_median": 27.0,
     "stop_ticks_p90": 57.0,
-    "risk_usd_full_median": 480
+    "risk_usd_full_median": 540
    }
   },
   "C 3x biggest candle range, target 1R": {
@@ -183,33 +183,33 @@
     "mult": 3,
     "target": "1R"
    },
-   "setups": 2875,
-   "confirmed_pct": 98.1,
+   "setups": 2900,
+   "confirmed_pct": 98.2,
    "early": {
-    "trades": 1670,
-    "avg_ticks_per_leg": 1.79,
-    "avg_R": 0.048,
-    "win_pct": 52.3,
-    "first_target_pct": 36.2,
-    "t_daily_R": 2.15,
-    "t_daily_usd": 1.78,
-    "net_usd_full": 59880,
+    "trades": 1680,
+    "avg_ticks_per_leg": 2.78,
+    "avg_R": 0.066,
+    "win_pct": 53.3,
+    "first_target_pct": 36.9,
+    "t_daily_R": 3.04,
+    "t_daily_usd": 2.81,
+    "net_usd_full": 93490,
     "stop_ticks_median": 27.0,
     "stop_ticks_p90": 84.0,
     "risk_usd_full_median": 540
    },
    "late": {
-    "trades": 1150,
-    "avg_ticks_per_leg": 0.01,
-    "avg_R": 0.012,
-    "win_pct": 50.0,
-    "first_target_pct": 37.4,
-    "t_daily_R": 0.42,
-    "t_daily_usd": 0.01,
-    "net_usd_full": 220,
-    "stop_ticks_median": 24.0,
+    "trades": 1168,
+    "avg_ticks_per_leg": 0.27,
+    "avg_R": 0.037,
+    "win_pct": 50.9,
+    "first_target_pct": 38.8,
+    "t_daily_R": 1.36,
+    "t_daily_usd": 0.31,
+    "net_usd_full": 6330,
+    "stop_ticks_median": 27.0,
     "stop_ticks_p90": 57.0,
-    "risk_usd_full_median": 480
+    "risk_usd_full_median": 540
    }
   },
   "C 2x biggest candle body, target 40 ticks": {
@@ -219,30 +219,30 @@
     "mult": 2,
     "target": "40 ticks"
    },
-   "setups": 2997,
-   "confirmed_pct": 98.2,
+   "setups": 3033,
+   "confirmed_pct": 98.3,
    "early": {
-    "trades": 1745,
-    "avg_ticks_per_leg": 0.85,
-    "avg_R": 0.078,
-    "win_pct": 37.8,
-    "first_target_pct": 21.7,
-    "t_daily_R": 1.67,
-    "t_daily_usd": 1.24,
-    "net_usd_full": 29560,
+    "trades": 1749,
+    "avg_ticks_per_leg": 1.54,
+    "avg_R": 0.081,
+    "win_pct": 37.2,
+    "first_target_pct": 22.0,
+    "t_daily_R": 1.93,
+    "t_daily_usd": 2.37,
+    "net_usd_full": 53700,
     "stop_ticks_median": 14.0,
-    "stop_ticks_p90": 44.0,
+    "stop_ticks_p90": 42.0,
     "risk_usd_full_median": 280
    },
    "late": {
-    "trades": 1197,
-    "avg_ticks_per_leg": 0.02,
-    "avg_R": 0.024,
-    "win_pct": 31.9,
-    "first_target_pct": 18.3,
-    "t_daily_R": 0.44,
-    "t_daily_usd": 0.02,
-    "net_usd_full": 410,
+    "trades": 1231,
+    "avg_ticks_per_leg": 0.43,
+    "avg_R": 0.039,
+    "win_pct": 33.5,
+    "first_target_pct": 19.3,
+    "t_daily_R": 0.77,
+    "t_daily_usd": 0.62,
+    "net_usd_full": 10530,
     "stop_ticks_median": 14.0,
     "stop_ticks_p90": 32.0,
     "risk_usd_full_median": 280
@@ -255,30 +255,30 @@
     "mult": 2,
     "target": "1R"
    },
-   "setups": 3211,
+   "setups": 3231,
    "confirmed_pct": 98.1,
    "early": {
-    "trades": 1866,
-    "avg_ticks_per_leg": 0.27,
-    "avg_R": 0.023,
-    "win_pct": 50.8,
-    "first_target_pct": 46.6,
-    "t_daily_R": 0.8,
-    "t_daily_usd": 0.4,
-    "net_usd_full": 10110,
+    "trades": 1853,
+    "avg_ticks_per_leg": 1.24,
+    "avg_R": 0.038,
+    "win_pct": 50.7,
+    "first_target_pct": 46.9,
+    "t_daily_R": 1.6,
+    "t_daily_usd": 1.86,
+    "net_usd_full": 46060,
     "stop_ticks_median": 14.0,
-    "stop_ticks_p90": 42.0,
+    "stop_ticks_p90": 40.0,
     "risk_usd_full_median": 280
    },
    "late": {
-    "trades": 1283,
-    "avg_ticks_per_leg": -0.23,
-    "avg_R": -0.026,
-    "win_pct": 48.2,
-    "first_target_pct": 44.8,
-    "t_daily_R": -0.93,
-    "t_daily_usd": -0.44,
-    "net_usd_full": -5940,
+    "trades": 1318,
+    "avg_ticks_per_leg": 0.17,
+    "avg_R": 0.021,
+    "win_pct": 50.0,
+    "first_target_pct": 46.8,
+    "t_daily_R": 0.72,
+    "t_daily_usd": 0.3,
+    "net_usd_full": 4360,
     "stop_ticks_median": 14.0,
     "stop_ticks_p90": 32.0,
     "risk_usd_full_median": 280
@@ -291,30 +291,30 @@
     "mult": 3,
     "target": "40 ticks"
    },
-   "setups": 2859,
-   "confirmed_pct": 98.1,
+   "setups": 2872,
+   "confirmed_pct": 98.2,
    "early": {
-    "trades": 1653,
-    "avg_ticks_per_leg": 1.92,
-    "avg_R": 0.076,
-    "win_pct": 45.3,
-    "first_target_pct": 25.5,
-    "t_daily_R": 2.14,
-    "t_daily_usd": 2.55,
-    "net_usd_full": 63510,
+    "trades": 1656,
+    "avg_ticks_per_leg": 2.27,
+    "avg_R": 0.073,
+    "win_pct": 45.2,
+    "first_target_pct": 25.4,
+    "t_daily_R": 2.18,
+    "t_daily_usd": 3.08,
+    "net_usd_full": 75210,
     "stop_ticks_median": 21.0,
-    "stop_ticks_p90": 69.0,
+    "stop_ticks_p90": 66.0,
     "risk_usd_full_median": 420
    },
    "late": {
-    "trades": 1151,
-    "avg_ticks_per_leg": 0.08,
-    "avg_R": 0.039,
-    "win_pct": 39.5,
-    "first_target_pct": 22.0,
-    "t_daily_R": 0.88,
-    "t_daily_usd": 0.09,
-    "net_usd_full": 1810,
+    "trades": 1165,
+    "avg_ticks_per_leg": 0.03,
+    "avg_R": 0.019,
+    "win_pct": 39.8,
+    "first_target_pct": 22.6,
+    "t_daily_R": 0.46,
+    "t_daily_usd": 0.04,
+    "net_usd_full": 730,
     "stop_ticks_median": 21.0,
     "stop_ticks_p90": 48.0,
     "risk_usd_full_median": 420
@@ -327,97 +327,97 @@
     "mult": 3,
     "target": "1R"
    },
-   "setups": 2990,
-   "confirmed_pct": 98.1,
+   "setups": 2998,
+   "confirmed_pct": 98.2,
    "early": {
-    "trades": 1736,
-    "avg_ticks_per_leg": 1.47,
-    "avg_R": 0.034,
-    "win_pct": 51.6,
+    "trades": 1728,
+    "avg_ticks_per_leg": 2.26,
+    "avg_R": 0.056,
+    "win_pct": 52.2,
     "first_target_pct": 41.4,
-    "t_daily_R": 1.3,
-    "t_daily_usd": 1.6,
-    "net_usd_full": 51070,
+    "t_daily_R": 2.47,
+    "t_daily_usd": 2.57,
+    "net_usd_full": 78260,
     "stop_ticks_median": 21.0,
-    "stop_ticks_p90": 66.0,
+    "stop_ticks_p90": 63.0,
     "risk_usd_full_median": 420
    },
    "late": {
-    "trades": 1197,
-    "avg_ticks_per_leg": -0.25,
-    "avg_R": -0.005,
-    "win_pct": 49.4,
-    "first_target_pct": 40.4,
-    "t_daily_R": -0.18,
-    "t_daily_usd": -0.32,
-    "net_usd_full": -5960,
+    "trades": 1216,
+    "avg_ticks_per_leg": 0.35,
+    "avg_R": 0.036,
+    "win_pct": 50.7,
+    "first_target_pct": 42.4,
+    "t_daily_R": 1.25,
+    "t_daily_usd": 0.44,
+    "net_usd_full": 8430,
     "stop_ticks_median": 21.0,
     "stop_ticks_p90": 48.0,
     "risk_usd_full_median": 420
    }
   }
  },
- "chosen_on_2019_2023": "C 3x biggest candle range, target 40 ticks",
+ "chosen_on_2019_2023": "C 3x biggest candle range, target 1R",
  "chosen_fill_at_close": {
   "early": {
-   "trades": 1613,
-   "avg_ticks_per_leg": 1.83,
-   "avg_R": 0.054,
-   "win_pct": 48.4,
-   "first_target_pct": 26.7,
-   "t_daily_R": 1.79,
-   "t_daily_usd": 2.24,
-   "net_usd_full": 58990,
+   "trades": 1678,
+   "avg_ticks_per_leg": 2.56,
+   "avg_R": 0.051,
+   "win_pct": 52.5,
+   "first_target_pct": 36.2,
+   "t_daily_R": 2.36,
+   "t_daily_usd": 2.61,
+   "net_usd_full": 85780,
    "stop_ticks_median": 27.0,
-   "stop_ticks_p90": 87.0,
+   "stop_ticks_p90": 84.0,
    "risk_usd_full_median": 540
   },
   "late": {
-   "trades": 1116,
-   "avg_ticks_per_leg": 0.38,
-   "avg_R": 0.039,
-   "win_pct": 44.3,
-   "first_target_pct": 23.9,
-   "t_daily_R": 1.04,
-   "t_daily_usd": 0.41,
-   "net_usd_full": 8390,
-   "stop_ticks_median": 24.0,
+   "trades": 1167,
+   "avg_ticks_per_leg": 0.07,
+   "avg_R": 0.031,
+   "win_pct": 50.3,
+   "first_target_pct": 38.2,
+   "t_daily_R": 1.15,
+   "t_daily_usd": 0.08,
+   "net_usd_full": 1620,
+   "stop_ticks_median": 27.0,
    "stop_ticks_p90": 57.0,
-   "risk_usd_full_median": 480
+   "risk_usd_full_median": 540
   }
  },
  "chosen_by_stop_size": [
   {
    "quartile": 1,
    "stop_ticks": "1-18",
-   "trades": 682,
-   "avg_R": 0.073,
-   "avg_ticks_per_leg": 0.99,
-   "first_target_pct": 9.2
+   "trades": 712,
+   "avg_R": 0.071,
+   "avg_ticks_per_leg": 0.89,
+   "first_target_pct": 46.9
   },
   {
    "quartile": 2,
    "stop_ticks": "18-27",
-   "trades": 682,
-   "avg_R": 0.074,
-   "avg_ticks_per_leg": 1.53,
-   "first_target_pct": 19.1
+   "trades": 712,
+   "avg_R": 0.034,
+   "avg_ticks_per_leg": 0.77,
+   "first_target_pct": 39.2
   },
   {
    "quartile": 3,
    "stop_ticks": "27-42",
-   "trades": 682,
-   "avg_R": 0.082,
-   "avg_ticks_per_leg": 2.42,
-   "first_target_pct": 28.7
+   "trades": 712,
+   "avg_R": 0.097,
+   "avg_ticks_per_leg": 2.9,
+   "first_target_pct": 38.2
   },
   {
    "quartile": 4,
    "stop_ticks": "42-510",
-   "trades": 682,
-   "avg_R": -0.016,
-   "avg_ticks_per_leg": 0.97,
-   "first_target_pct": 46.0
+   "trades": 712,
+   "avg_R": 0.014,
+   "avg_ticks_per_leg": 2.45,
+   "first_target_pct": 26.4
   }
  ],
  "prop": {
@@ -426,25 +426,25 @@
     "Topstep 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 28.1,
-      "fail_pct": 70.2,
-      "timeout_pct": 1.7,
-      "median_days": 24.0
+      "pass_pct": 24.4,
+      "fail_pct": 74.9,
+      "timeout_pct": 0.7,
+      "median_days": 18.0
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 14.5,
-      "fail_pct": 83.6,
-      "timeout_pct": 1.9,
-      "median_days": 22.5
+      "pass_pct": 17.0,
+      "fail_pct": 81.9,
+      "timeout_pct": 1.1,
+      "median_days": 16.0
      },
      "coin_flip": {
       "n": 702,
       "pass_pct": 25.4,
-      "fail_pct": 71.1,
+      "fail_pct": 71.9,
       "pass_range_5_95": [
-       11.8,
-       38.7
+       12.6,
+       37.1
       ],
       "draws": 50
      }
@@ -452,25 +452,25 @@
     "Apex Trader Funding 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 32.9,
-      "fail_pct": 66.4,
-      "timeout_pct": 0.7,
-      "median_days": 23.0
+      "pass_pct": 26.4,
+      "fail_pct": 71.4,
+      "timeout_pct": 2.3,
+      "median_days": 18.0
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 18.4,
-      "fail_pct": 79.9,
-      "timeout_pct": 1.7,
-      "median_days": 21.0
+      "pass_pct": 18.9,
+      "fail_pct": 78.8,
+      "timeout_pct": 2.3,
+      "median_days": 17.0
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 29.1,
-      "fail_pct": 65.8,
+      "pass_pct": 28.7,
+      "fail_pct": 66.1,
       "pass_range_5_95": [
-       13.0,
-       43.5
+       16.6,
+       42.7
       ],
       "draws": 50
      }
@@ -478,25 +478,25 @@
     "Take Profit Trader 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 28.1,
-      "fail_pct": 70.2,
-      "timeout_pct": 1.7,
-      "median_days": 24.0
+      "pass_pct": 24.4,
+      "fail_pct": 74.9,
+      "timeout_pct": 0.7,
+      "median_days": 18.0
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 14.5,
-      "fail_pct": 83.6,
-      "timeout_pct": 1.9,
-      "median_days": 22.5
+      "pass_pct": 17.0,
+      "fail_pct": 81.9,
+      "timeout_pct": 1.1,
+      "median_days": 16.0
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 25.2,
-      "fail_pct": 71.0,
+      "pass_pct": 25.3,
+      "fail_pct": 72.0,
       "pass_range_5_95": [
-       12.1,
-       39.1
+       12.2,
+       37.0
       ],
       "draws": 50
      }
@@ -504,25 +504,25 @@
     "MyFundedFutures 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 28.1,
-      "fail_pct": 70.2,
-      "timeout_pct": 1.7,
-      "median_days": 24.0
+      "pass_pct": 24.4,
+      "fail_pct": 74.9,
+      "timeout_pct": 0.7,
+      "median_days": 18.0
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 14.5,
-      "fail_pct": 83.6,
-      "timeout_pct": 1.9,
-      "median_days": 22.5
+      "pass_pct": 17.0,
+      "fail_pct": 81.9,
+      "timeout_pct": 1.1,
+      "median_days": 16.0
      },
      "coin_flip": {
       "n": 702,
       "pass_pct": 25.4,
-      "fail_pct": 71.1,
+      "fail_pct": 71.9,
       "pass_range_5_95": [
-       11.8,
-       38.7
+       12.6,
+       37.1
       ],
       "draws": 50
      }
@@ -532,25 +532,25 @@
     "Topstep 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 11.0,
-      "fail_pct": 45.7,
-      "timeout_pct": 43.3,
-      "median_days": 35.0
+      "pass_pct": 14.0,
+      "fail_pct": 40.7,
+      "timeout_pct": 45.3,
+      "median_days": 41.5
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 6.6,
-      "fail_pct": 63.5,
-      "timeout_pct": 29.9,
-      "median_days": 30.5
+      "pass_pct": 5.0,
+      "fail_pct": 67.2,
+      "timeout_pct": 27.8,
+      "median_days": 32.0
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 8.9,
-      "fail_pct": 43.8,
+      "pass_pct": 7.8,
+      "fail_pct": 42.6,
       "pass_range_5_95": [
-       0.3,
-       16.3
+       0.1,
+       17.4
       ],
       "draws": 50
      }
@@ -558,25 +558,25 @@
     "Apex Trader Funding 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 11.0,
-      "fail_pct": 24.4,
-      "timeout_pct": 64.7,
-      "median_days": 35.0
+      "pass_pct": 14.0,
+      "fail_pct": 28.6,
+      "timeout_pct": 57.4,
+      "median_days": 41.5
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 6.8,
-      "fail_pct": 38.2,
-      "timeout_pct": 55.0,
-      "median_days": 32.0
+      "pass_pct": 6.4,
+      "fail_pct": 49.4,
+      "timeout_pct": 44.2,
+      "median_days": 41.0
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 9.0,
-      "fail_pct": 30.9,
+      "pass_pct": 7.8,
+      "fail_pct": 28.1,
       "pass_range_5_95": [
-       0.3,
-       16.4
+       0.1,
+       17.4
       ],
       "draws": 50
      }
@@ -584,25 +584,25 @@
     "Take Profit Trader 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 11.0,
-      "fail_pct": 45.7,
-      "timeout_pct": 43.3,
-      "median_days": 35.0
+      "pass_pct": 14.0,
+      "fail_pct": 40.7,
+      "timeout_pct": 45.3,
+      "median_days": 41.5
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 6.6,
-      "fail_pct": 63.5,
-      "timeout_pct": 29.9,
-      "median_days": 30.5
+      "pass_pct": 5.0,
+      "fail_pct": 67.2,
+      "timeout_pct": 27.8,
+      "median_days": 32.0
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 8.9,
-      "fail_pct": 43.8,
+      "pass_pct": 7.8,
+      "fail_pct": 42.6,
       "pass_range_5_95": [
-       0.3,
-       16.3
+       0.1,
+       17.4
       ],
       "draws": 50
      }
@@ -610,25 +610,25 @@
     "MyFundedFutures 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 11.0,
-      "fail_pct": 45.7,
-      "timeout_pct": 43.3,
-      "median_days": 35.0
+      "pass_pct": 14.0,
+      "fail_pct": 40.7,
+      "timeout_pct": 45.3,
+      "median_days": 41.5
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 6.6,
-      "fail_pct": 63.5,
-      "timeout_pct": 29.9,
-      "median_days": 30.5
+      "pass_pct": 5.0,
+      "fail_pct": 67.2,
+      "timeout_pct": 27.8,
+      "median_days": 32.0
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 8.9,
-      "fail_pct": 43.8,
+      "pass_pct": 7.8,
+      "fail_pct": 42.6,
       "pass_range_5_95": [
-       0.3,
-       16.3
+       0.1,
+       17.4
       ],
       "draws": 50
      }
@@ -640,25 +640,25 @@
     "Topstep 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 30.5,
-      "fail_pct": 64.4,
-      "timeout_pct": 5.1,
-      "median_days": 22.0
+      "pass_pct": 20.9,
+      "fail_pct": 77.8,
+      "timeout_pct": 1.3,
+      "median_days": 14.0
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 14.4,
-      "fail_pct": 83.6,
-      "timeout_pct": 2.0,
-      "median_days": 18.0
+      "pass_pct": 15.8,
+      "fail_pct": 83.9,
+      "timeout_pct": 0.3,
+      "median_days": 14.0
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 26.4,
-      "fail_pct": 69.5,
+      "pass_pct": 25.4,
+      "fail_pct": 72.0,
       "pass_range_5_95": [
-       10.9,
-       40.8
+       11.4,
+       39.3
       ],
       "draws": 50
      }
@@ -666,25 +666,25 @@
     "Apex Trader Funding 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 39.2,
-      "fail_pct": 59.0,
-      "timeout_pct": 1.9,
-      "median_days": 22.0
+      "pass_pct": 23.1,
+      "fail_pct": 75.2,
+      "timeout_pct": 1.7,
+      "median_days": 15.0
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 23.6,
-      "fail_pct": 74.9,
-      "timeout_pct": 1.4,
-      "median_days": 19.0
+      "pass_pct": 16.8,
+      "fail_pct": 82.5,
+      "timeout_pct": 0.7,
+      "median_days": 14.0
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 30.2,
-      "fail_pct": 63.9,
+      "pass_pct": 28.4,
+      "fail_pct": 66.1,
       "pass_range_5_95": [
-       13.1,
-       43.0
+       14.9,
+       42.6
       ],
       "draws": 50
      }
@@ -692,25 +692,25 @@
     "Take Profit Trader 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 30.5,
-      "fail_pct": 64.4,
-      "timeout_pct": 5.1,
-      "median_days": 22.0
+      "pass_pct": 20.9,
+      "fail_pct": 77.8,
+      "timeout_pct": 1.3,
+      "median_days": 14.0
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 14.4,
-      "fail_pct": 83.6,
-      "timeout_pct": 2.0,
-      "median_days": 18.0
+      "pass_pct": 15.8,
+      "fail_pct": 83.9,
+      "timeout_pct": 0.3,
+      "median_days": 14.0
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 26.2,
-      "fail_pct": 69.7,
+      "pass_pct": 25.5,
+      "fail_pct": 71.7,
       "pass_range_5_95": [
-       11.2,
-       39.9
+       11.1,
+       40.6
       ],
       "draws": 50
      }
@@ -718,25 +718,25 @@
     "MyFundedFutures 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 30.5,
-      "fail_pct": 64.4,
-      "timeout_pct": 5.1,
-      "median_days": 22.0
+      "pass_pct": 20.9,
+      "fail_pct": 77.8,
+      "timeout_pct": 1.3,
+      "median_days": 14.0
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 14.4,
-      "fail_pct": 83.6,
-      "timeout_pct": 2.0,
-      "median_days": 18.0
+      "pass_pct": 15.8,
+      "fail_pct": 83.9,
+      "timeout_pct": 0.3,
+      "median_days": 14.0
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 26.4,
-      "fail_pct": 69.5,
+      "pass_pct": 25.4,
+      "fail_pct": 72.0,
       "pass_range_5_95": [
-       10.9,
-       40.8
+       11.4,
+       39.3
       ],
       "draws": 50
      }
@@ -746,25 +746,25 @@
     "Topstep 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 9.5,
-      "fail_pct": 49.1,
-      "timeout_pct": 41.3,
-      "median_days": 35.0
+      "pass_pct": 9.8,
+      "fail_pct": 55.3,
+      "timeout_pct": 34.9,
+      "median_days": 32.0
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 4.0,
-      "fail_pct": 67.7,
-      "timeout_pct": 28.3,
-      "median_days": 31.0
+      "pass_pct": 6.8,
+      "fail_pct": 71.9,
+      "timeout_pct": 21.2,
+      "median_days": 38.5
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 8.2,
-      "fail_pct": 40.8,
+      "pass_pct": 7.8,
+      "fail_pct": 41.3,
       "pass_range_5_95": [
-       1.0,
-       20.4
+       0.1,
+       18.6
       ],
       "draws": 50
      }
@@ -772,25 +772,25 @@
     "Apex Trader Funding 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 9.5,
-      "fail_pct": 30.6,
-      "timeout_pct": 59.8,
-      "median_days": 35.0
+      "pass_pct": 9.8,
+      "fail_pct": 39.9,
+      "timeout_pct": 50.3,
+      "median_days": 32.0
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 4.0,
-      "fail_pct": 50.4,
-      "timeout_pct": 45.6,
-      "median_days": 31.0
+      "pass_pct": 6.8,
+      "fail_pct": 58.4,
+      "timeout_pct": 34.8,
+      "median_days": 38.5
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 8.4,
-      "fail_pct": 26.1,
+      "pass_pct": 8.0,
+      "fail_pct": 27.3,
       "pass_range_5_95": [
-       1.0,
-       20.4
+       0.1,
+       18.6
       ],
       "draws": 50
      }
@@ -798,25 +798,25 @@
     "Take Profit Trader 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 9.5,
-      "fail_pct": 49.1,
-      "timeout_pct": 41.3,
-      "median_days": 35.0
+      "pass_pct": 9.8,
+      "fail_pct": 55.3,
+      "timeout_pct": 34.9,
+      "median_days": 32.0
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 4.0,
-      "fail_pct": 67.7,
-      "timeout_pct": 28.3,
-      "median_days": 31.0
+      "pass_pct": 6.8,
+      "fail_pct": 71.9,
+      "timeout_pct": 21.2,
+      "median_days": 38.5
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 8.2,
-      "fail_pct": 40.8,
+      "pass_pct": 7.9,
+      "fail_pct": 41.2,
       "pass_range_5_95": [
-       1.0,
-       20.4
+       0.1,
+       18.6
       ],
       "draws": 50
      }
@@ -824,55 +824,55 @@
     "MyFundedFutures 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 9.5,
-      "fail_pct": 49.1,
-      "timeout_pct": 41.3,
-      "median_days": 35.0
+      "pass_pct": 9.8,
+      "fail_pct": 55.3,
+      "timeout_pct": 34.9,
+      "median_days": 32.0
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 4.0,
-      "fail_pct": 67.7,
-      "timeout_pct": 28.3,
-      "median_days": 31.0
+      "pass_pct": 6.8,
+      "fail_pct": 71.9,
+      "timeout_pct": 21.2,
+      "median_days": 38.5
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 8.2,
-      "fail_pct": 40.8,
+      "pass_pct": 7.8,
+      "fail_pct": 41.3,
       "pass_range_5_95": [
-       1.0,
-       20.4
+       0.1,
+       18.6
       ],
       "draws": 50
      }
     }
    }
   },
-  "C 3x biggest candle range, target 40 ticks": {
+  "C 3x biggest candle range, target 1R": {
    "1+1 NG": {
     "Topstep 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 29.5,
-      "fail_pct": 70.2,
-      "timeout_pct": 0.3,
+      "pass_pct": 34.3,
+      "fail_pct": 65.7,
+      "timeout_pct": 0.0,
       "median_days": 12.0
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 24.2,
-      "fail_pct": 75.8,
+      "pass_pct": 28.2,
+      "fail_pct": 71.8,
       "timeout_pct": 0.0,
       "median_days": 12.0
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 27.9,
-      "fail_pct": 72.0,
+      "pass_pct": 27.3,
+      "fail_pct": 72.4,
       "pass_range_5_95": [
-       17.6,
-       39.7
+       16.1,
+       40.1
       ],
       "draws": 50
      }
@@ -880,25 +880,25 @@
     "Apex Trader Funding 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 33.5,
-      "fail_pct": 66.4,
-      "timeout_pct": 0.1,
+      "pass_pct": 38.6,
+      "fail_pct": 61.4,
+      "timeout_pct": 0.0,
       "median_days": 12.0
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 27.2,
-      "fail_pct": 72.8,
+      "pass_pct": 31.3,
+      "fail_pct": 68.7,
       "timeout_pct": 0.0,
       "median_days": 12.0
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 33.6,
-      "fail_pct": 66.2,
+      "pass_pct": 31.9,
+      "fail_pct": 67.9,
       "pass_range_5_95": [
-       21.8,
-       46.8
+       20.4,
+       43.9
       ],
       "draws": 50
      }
@@ -906,25 +906,25 @@
     "Take Profit Trader 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 28.9,
-      "fail_pct": 70.8,
-      "timeout_pct": 0.3,
+      "pass_pct": 34.3,
+      "fail_pct": 65.7,
+      "timeout_pct": 0.0,
       "median_days": 12.0
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 23.9,
-      "fail_pct": 76.1,
+      "pass_pct": 27.6,
+      "fail_pct": 72.4,
       "timeout_pct": 0.0,
       "median_days": 13.0
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 27.5,
-      "fail_pct": 72.4,
+      "pass_pct": 26.7,
+      "fail_pct": 73.0,
       "pass_range_5_95": [
-       17.1,
-       39.9
+       16.0,
+       40.0
       ],
       "draws": 50
      }
@@ -932,25 +932,25 @@
     "MyFundedFutures 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 29.5,
-      "fail_pct": 70.2,
-      "timeout_pct": 0.3,
+      "pass_pct": 34.3,
+      "fail_pct": 65.7,
+      "timeout_pct": 0.0,
       "median_days": 12.0
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 24.2,
-      "fail_pct": 75.8,
+      "pass_pct": 28.2,
+      "fail_pct": 71.8,
       "timeout_pct": 0.0,
       "median_days": 12.0
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 27.9,
-      "fail_pct": 72.0,
+      "pass_pct": 27.3,
+      "fail_pct": 72.4,
       "pass_range_5_95": [
-       17.6,
-       39.7
+       16.1,
+       40.1
       ],
       "draws": 50
      }
@@ -960,25 +960,25 @@
     "Topstep 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 23.5,
-      "fail_pct": 68.1,
-      "timeout_pct": 8.4,
-      "median_days": 29.0
+      "pass_pct": 29.6,
+      "fail_pct": 59.0,
+      "timeout_pct": 11.4,
+      "median_days": 36.0
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 16.8,
-      "fail_pct": 72.2,
-      "timeout_pct": 11.0,
-      "median_days": 31.0
+      "pass_pct": 16.4,
+      "fail_pct": 69.4,
+      "timeout_pct": 14.2,
+      "median_days": 35.0
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 20.3,
-      "fail_pct": 67.1,
+      "pass_pct": 20.0,
+      "fail_pct": 66.1,
       "pass_range_5_95": [
-       9.2,
-       35.6
+       6.6,
+       34.5
       ],
       "draws": 50
      }
@@ -986,25 +986,25 @@
     "Apex Trader Funding 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 24.5,
-      "fail_pct": 63.0,
-      "timeout_pct": 12.5,
-      "median_days": 30.0
+      "pass_pct": 32.6,
+      "fail_pct": 47.6,
+      "timeout_pct": 19.8,
+      "median_days": 38.0
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 17.2,
-      "fail_pct": 68.1,
-      "timeout_pct": 14.7,
-      "median_days": 32.0
+      "pass_pct": 17.4,
+      "fail_pct": 56.1,
+      "timeout_pct": 26.5,
+      "median_days": 35.5
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 21.9,
-      "fail_pct": 57.2,
+      "pass_pct": 21.8,
+      "fail_pct": 57.0,
       "pass_range_5_95": [
-       9.7,
-       37.8
+       7.7,
+       36.1
       ],
       "draws": 50
      }
@@ -1012,25 +1012,25 @@
     "Take Profit Trader 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 23.5,
-      "fail_pct": 68.1,
-      "timeout_pct": 8.4,
-      "median_days": 29.0
+      "pass_pct": 29.6,
+      "fail_pct": 59.0,
+      "timeout_pct": 11.4,
+      "median_days": 36.0
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 16.8,
-      "fail_pct": 72.2,
-      "timeout_pct": 11.0,
-      "median_days": 31.0
+      "pass_pct": 16.4,
+      "fail_pct": 69.4,
+      "timeout_pct": 14.2,
+      "median_days": 35.0
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 20.3,
-      "fail_pct": 67.1,
+      "pass_pct": 20.0,
+      "fail_pct": 66.2,
       "pass_range_5_95": [
-       9.2,
-       35.6
+       6.6,
+       34.5
       ],
       "draws": 50
      }
@@ -1038,25 +1038,25 @@
     "MyFundedFutures 50K": {
      "before_costs": {
       "n": 702,
-      "pass_pct": 23.5,
-      "fail_pct": 68.1,
-      "timeout_pct": 8.4,
-      "median_days": 29.0
+      "pass_pct": 29.6,
+      "fail_pct": 59.0,
+      "timeout_pct": 11.4,
+      "median_days": 36.0
      },
      "one_tick_per_leg": {
       "n": 702,
-      "pass_pct": 16.8,
-      "fail_pct": 72.2,
-      "timeout_pct": 11.0,
-      "median_days": 31.0
+      "pass_pct": 16.4,
+      "fail_pct": 69.4,
+      "timeout_pct": 14.2,
+      "median_days": 35.0
      },
      "coin_flip": {
       "n": 702,
-      "pass_pct": 20.3,
-      "fail_pct": 67.1,
+      "pass_pct": 20.0,
+      "fail_pct": 66.1,
       "pass_range_5_95": [
-       9.2,
-       35.6
+       6.6,
+       34.5
       ],
       "draws": 50
      }

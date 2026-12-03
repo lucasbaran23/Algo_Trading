@@ -203,7 +203,21 @@ def merge_bars(old: pd.DataFrame | None, new: pd.DataFrame | None) -> pd.DataFra
     allb = allb.sort_values(["_p", "_ord"], ascending=[False, False], kind="stable")
     out = allb[~allb.index.duplicated(keep="first")].drop(columns=["_p", "_ord"]).sort_index()
     out.index.name = "ts"
-    return out
+    return databento_only_on_its_days(out)
+
+
+def databento_only_on_its_days(df: pd.DataFrame) -> pd.DataFrame:
+    """On every trading day that has Databento bars, drop the other sources' bars. A minute without a Databento bar had
+    no trade; filling it with Yahoo's continuous contract put minutes of another contract into the series around the
+    rolls (Yahoo switches days earlier than Databento's volume roll), e.g. NG 2026-11-22 18:53 at 3.649 between bars
+    at 3.297. Days with no Databento bar at all (and the latest hours, after the last Databento bar) keep the others."""
+    if not len(df) or "src" not in df or not (df["src"] == "DB").any():
+        return df
+    is_db = df["src"].to_numpy() == "DB"
+    day = (df.index + pd.Timedelta(hours=6)).normalize()
+    db_days = set(day[is_db])
+    drop = ~is_db & np.asarray(day.isin(list(db_days))) & np.asarray(df.index <= df.index[is_db].max())
+    return df[~drop]
 
 
 def _store_path(md, sym: str) -> Path:

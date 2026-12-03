@@ -1,162 +1,162 @@
 {
  "baseline": {
   "early": {
-   "trades": 1818,
-   "avg_ticks_per_leg": 1.055,
-   "win_pct": 29.6,
-   "t_daily": 2.26,
-   "net_usd_full": 38350,
-   "avg_minutes": 89.4
+   "trades": 1808,
+   "avg_ticks_per_leg": 1.453,
+   "win_pct": 30.1,
+   "t_daily": 3.09,
+   "net_usd_full": 52530,
+   "avg_minutes": 91.4
   },
   "late": {
-   "trades": 1220,
-   "avg_ticks_per_leg": 0.43,
-   "win_pct": 26.6,
-   "t_daily": 0.75,
-   "net_usd_full": 10480,
-   "avg_minutes": 84.3
+   "trades": 1271,
+   "avg_ticks_per_leg": 0.242,
+   "win_pct": 26.5,
+   "t_daily": 0.46,
+   "net_usd_full": 6160,
+   "avg_minutes": 82.6
   }
  },
  "describe": {
   "signal bar volume ratio": [
    {
     "quintile": 1,
-    "range": "0.15-3.52",
-    "trades": 364,
-    "p_tp1": 14.3,
-    "avg_ticks_per_leg": 0.19,
-    "runner_after_tp1": 41.44,
-    "mfe_60min": 19.3
+    "range": "0.15-3.43",
+    "trades": 362,
+    "p_tp1": 13.5,
+    "avg_ticks_per_leg": 0.97,
+    "runner_after_tp1": 44.45,
+    "mfe_60min": 20.2
    },
    {
     "quintile": 2,
-    "range": "3.52-5.43",
-    "trades": 363,
-    "p_tp1": 15.2,
-    "avg_ticks_per_leg": 1.47,
-    "runner_after_tp1": 42.53,
-    "mfe_60min": 20.9
+    "range": "3.43-5.34",
+    "trades": 361,
+    "p_tp1": 15.5,
+    "avg_ticks_per_leg": 1.78,
+    "runner_after_tp1": 42.79,
+    "mfe_60min": 19.3
    },
    {
     "quintile": 3,
-    "range": "5.43-8.15",
-    "trades": 364,
-    "p_tp1": 14.8,
-    "avg_ticks_per_leg": 1.0,
-    "runner_after_tp1": 41.52,
-    "mfe_60min": 20.3
+    "range": "5.35-8.11",
+    "trades": 362,
+    "p_tp1": 15.2,
+    "avg_ticks_per_leg": 1.54,
+    "runner_after_tp1": 41.58,
+    "mfe_60min": 19.8
    },
    {
     "quintile": 4,
-    "range": "8.16-13.83",
-    "trades": 363,
-    "p_tp1": 14.6,
-    "avg_ticks_per_leg": 0.99,
-    "runner_after_tp1": 42.38,
-    "mfe_60min": 19.0
+    "range": "8.12-13.66",
+    "trades": 361,
+    "p_tp1": 15.2,
+    "avg_ticks_per_leg": 1.74,
+    "runner_after_tp1": 42.56,
+    "mfe_60min": 20.6
    },
    {
     "quintile": 5,
-    "range": "13.86-146.67",
-    "trades": 364,
-    "p_tp1": 14.3,
-    "avg_ticks_per_leg": 1.62,
-    "runner_after_tp1": 41.87,
-    "mfe_60min": 14.4
+    "range": "13.68-146.67",
+    "trades": 362,
+    "p_tp1": 14.4,
+    "avg_ticks_per_leg": 1.23,
+    "runner_after_tp1": 40.52,
+    "mfe_60min": 14.2
    }
   ],
   "first 10 min volume ratio": [
    {
     "quintile": 1,
     "range": "0.09-1.08",
-    "trades": 364,
-    "p_tp1": 18.7,
-    "avg_ticks_per_leg": 4.9,
-    "runner_after_tp1": 45.06,
-    "mfe_60min": 18.2
+    "trades": 362,
+    "p_tp1": 20.4,
+    "avg_ticks_per_leg": 5.79,
+    "runner_after_tp1": 44.92,
+    "mfe_60min": 19.4
    },
    {
     "quintile": 2,
-    "range": "1.08-1.57",
-    "trades": 363,
-    "p_tp1": 16.8,
-    "avg_ticks_per_leg": 2.23,
-    "runner_after_tp1": 37.28,
-    "mfe_60min": 21.2
+    "range": "1.08-1.55",
+    "trades": 361,
+    "p_tp1": 16.9,
+    "avg_ticks_per_leg": 2.9,
+    "runner_after_tp1": 40.36,
+    "mfe_60min": 22.6
    },
    {
     "quintile": 3,
-    "range": "1.57-2.18",
-    "trades": 364,
-    "p_tp1": 16.2,
-    "avg_ticks_per_leg": 2.16,
-    "runner_after_tp1": 42.47,
-    "mfe_60min": 20.6
+    "range": "1.55-2.18",
+    "trades": 362,
+    "p_tp1": 14.4,
+    "avg_ticks_per_leg": 1.69,
+    "runner_after_tp1": 43.42,
+    "mfe_60min": 19.2
    },
    {
     "quintile": 4,
-    "range": "2.19-3.16",
-    "trades": 363,
-    "p_tp1": 12.9,
-    "avg_ticks_per_leg": -0.65,
-    "runner_after_tp1": 41.36,
-    "mfe_60min": 19.1
+    "range": "2.18-3.18",
+    "trades": 361,
+    "p_tp1": 13.3,
+    "avg_ticks_per_leg": 0.14,
+    "runner_after_tp1": 40.38,
+    "mfe_60min": 17.7
    },
    {
     "quintile": 5,
-    "range": "3.17-40.37",
-    "trades": 364,
-    "p_tp1": 8.5,
-    "avg_ticks_per_leg": -3.37,
-    "runner_after_tp1": 44.23,
-    "mfe_60min": 14.9
+    "range": "3.18-40.37",
+    "trades": 362,
+    "p_tp1": 8.8,
+    "avg_ticks_per_leg": -3.26,
+    "runner_after_tp1": 41.47,
+    "mfe_60min": 15.1
    }
   ],
   "first 10 min share in the trade's direction": [
    {
     "quintile": 1,
-    "range": "0.00-0.27",
-    "trades": 364,
-    "p_tp1": 3.3,
-    "avg_ticks_per_leg": -4.98,
-    "runner_after_tp1": 52.08,
-    "mfe_60min": 9.0
+    "range": "0.00-0.26",
+    "trades": 362,
+    "p_tp1": 3.6,
+    "avg_ticks_per_leg": -5.18,
+    "runner_after_tp1": 39.0,
+    "mfe_60min": 9.1
    },
    {
     "quintile": 2,
-    "range": "0.27-0.42",
-    "trades": 363,
-    "p_tp1": 8.3,
-    "avg_ticks_per_leg": -3.77,
-    "runner_after_tp1": 41.63,
-    "mfe_60min": 15.6
+    "range": "0.26-0.41",
+    "trades": 361,
+    "p_tp1": 8.6,
+    "avg_ticks_per_leg": -2.43,
+    "runner_after_tp1": 43.26,
+    "mfe_60min": 16.4
    },
    {
     "quintile": 3,
-    "range": "0.42-0.55",
-    "trades": 364,
-    "p_tp1": 13.2,
-    "avg_ticks_per_leg": -0.43,
-    "runner_after_tp1": 34.71,
-    "mfe_60min": 19.4
+    "range": "0.41-0.55",
+    "trades": 362,
+    "p_tp1": 14.1,
+    "avg_ticks_per_leg": 0.32,
+    "runner_after_tp1": 39.06,
+    "mfe_60min": 18.9
    },
    {
     "quintile": 4,
-    "range": "0.55-0.74",
-    "trades": 363,
-    "p_tp1": 24.2,
-    "avg_ticks_per_leg": 5.91,
-    "runner_after_tp1": 40.16,
-    "mfe_60min": 24.3
+    "range": "0.55-0.73",
+    "trades": 361,
+    "p_tp1": 24.1,
+    "avg_ticks_per_leg": 6.78,
+    "runner_after_tp1": 42.87,
+    "mfe_60min": 25.3
    },
    {
     "quintile": 5,
-    "range": "0.74-1.00",
-    "trades": 364,
-    "p_tp1": 24.2,
-    "avg_ticks_per_leg": 8.56,
-    "runner_after_tp1": 46.42,
-    "mfe_60min": 25.7
+    "range": "0.73-1.00",
+    "trades": 362,
+    "p_tp1": 23.5,
+    "avg_ticks_per_leg": 7.77,
+    "runner_after_tp1": 43.99,
+    "mfe_60min": 24.4
    }
   ]
  },
@@ -166,20 +166,20 @@
     "kind": "both_at_tp1"
    },
    "early": {
-    "trades": 1823,
-    "avg_ticks_per_leg": 0.951,
-    "win_pct": 29.7,
-    "t_daily": 2.09,
-    "net_usd_full": 34680,
-    "avg_minutes": 89.1
+    "trades": 1815,
+    "avg_ticks_per_leg": 1.25,
+    "win_pct": 30.1,
+    "t_daily": 2.78,
+    "net_usd_full": 45360,
+    "avg_minutes": 91.0
    },
    "late": {
-    "trades": 1226,
-    "avg_ticks_per_leg": 0.251,
-    "win_pct": 26.6,
-    "t_daily": 0.46,
-    "net_usd_full": 6160,
-    "avg_minutes": 83.7
+    "trades": 1279,
+    "avg_ticks_per_leg": 0.121,
+    "win_pct": 26.3,
+    "t_daily": 0.23,
+    "net_usd_full": 3100,
+    "avg_minutes": 82.1
    }
   },
   "B6 runner to RSI extreme": {
@@ -187,20 +187,20 @@
     "kind": "runner_extreme"
    },
    "early": {
-    "trades": 1801,
-    "avg_ticks_per_leg": 0.998,
-    "win_pct": 29.8,
-    "t_daily": 2.1,
-    "net_usd_full": 35930,
-    "avg_minutes": 92.6
+    "trades": 1795,
+    "avg_ticks_per_leg": 1.426,
+    "win_pct": 30.3,
+    "t_daily": 2.94,
+    "net_usd_full": 51210,
+    "avg_minutes": 94.6
    },
    "late": {
-    "trades": 1214,
-    "avg_ticks_per_leg": 0.386,
-    "win_pct": 26.7,
-    "t_daily": 0.68,
-    "net_usd_full": 9380,
-    "avg_minutes": 87.3
+    "trades": 1263,
+    "avg_ticks_per_leg": 0.262,
+    "win_pct": 26.6,
+    "t_daily": 0.48,
+    "net_usd_full": 6610,
+    "avg_minutes": 85.6
    }
   },
   "B1 hold on volume (share>=0.55, ratio>=1.0)": {
@@ -211,20 +211,20 @@
     "rho": 1.0
    },
    "early": {
-    "trades": 1808,
-    "avg_ticks_per_leg": 0.998,
-    "win_pct": 29.7,
-    "t_daily": 2.12,
-    "net_usd_full": 36080,
-    "avg_minutes": 91.9
+    "trades": 1800,
+    "avg_ticks_per_leg": 1.406,
+    "win_pct": 30.2,
+    "t_daily": 2.94,
+    "net_usd_full": 50620,
+    "avg_minutes": 93.9
    },
    "late": {
-    "trades": 1215,
-    "avg_ticks_per_leg": 0.342,
+    "trades": 1265,
+    "avg_ticks_per_leg": 0.298,
     "win_pct": 26.6,
-    "t_daily": 0.6,
-    "net_usd_full": 8300,
-    "avg_minutes": 87.1
+    "t_daily": 0.55,
+    "net_usd_full": 7530,
+    "avg_minutes": 85.2
    }
   },
   "B2 decide at TP1 (share>=0.55, ratio>=1.0)": {
@@ -234,20 +234,20 @@
     "rho": 1.0
    },
    "early": {
-    "trades": 1807,
-    "avg_ticks_per_leg": 1.001,
-    "win_pct": 29.8,
-    "t_daily": 2.13,
-    "net_usd_full": 36190,
-    "avg_minutes": 91.8
+    "trades": 1799,
+    "avg_ticks_per_leg": 1.408,
+    "win_pct": 30.2,
+    "t_daily": 2.93,
+    "net_usd_full": 50670,
+    "avg_minutes": 93.9
    },
    "late": {
-    "trades": 1217,
-    "avg_ticks_per_leg": 0.329,
-    "win_pct": 26.6,
-    "t_daily": 0.59,
-    "net_usd_full": 8020,
-    "avg_minutes": 86.5
+    "trades": 1266,
+    "avg_ticks_per_leg": 0.262,
+    "win_pct": 26.5,
+    "t_daily": 0.49,
+    "net_usd_full": 6640,
+    "avg_minutes": 84.9
    }
   },
   "B1 hold on volume (share>=0.55, ratio>=1.5)": {
@@ -258,20 +258,20 @@
     "rho": 1.5
    },
    "early": {
-    "trades": 1811,
-    "avg_ticks_per_leg": 1.071,
-    "win_pct": 29.7,
-    "t_daily": 2.27,
-    "net_usd_full": 38800,
-    "avg_minutes": 91.4
+    "trades": 1803,
+    "avg_ticks_per_leg": 1.501,
+    "win_pct": 30.2,
+    "t_daily": 3.13,
+    "net_usd_full": 54120,
+    "avg_minutes": 93.2
    },
    "late": {
-    "trades": 1215,
-    "avg_ticks_per_leg": 0.329,
+    "trades": 1265,
+    "avg_ticks_per_leg": 0.273,
     "win_pct": 26.6,
-    "t_daily": 0.58,
-    "net_usd_full": 8000,
-    "avg_minutes": 86.5
+    "t_daily": 0.51,
+    "net_usd_full": 6910,
+    "avg_minutes": 84.8
    }
   },
   "B2 decide at TP1 (share>=0.55, ratio>=1.5)": {
@@ -281,20 +281,20 @@
     "rho": 1.5
    },
    "early": {
-    "trades": 1812,
-    "avg_ticks_per_leg": 0.937,
-    "win_pct": 29.9,
-    "t_daily": 2.02,
-    "net_usd_full": 33960,
-    "avg_minutes": 91.1
+    "trades": 1802,
+    "avg_ticks_per_leg": 1.308,
+    "win_pct": 30.2,
+    "t_daily": 2.79,
+    "net_usd_full": 47140,
+    "avg_minutes": 93.2
    },
    "late": {
-    "trades": 1221,
-    "avg_ticks_per_leg": 0.324,
-    "win_pct": 26.5,
-    "t_daily": 0.58,
-    "net_usd_full": 7910,
-    "avg_minutes": 85.6
+    "trades": 1271,
+    "avg_ticks_per_leg": 0.179,
+    "win_pct": 26.4,
+    "t_daily": 0.34,
+    "net_usd_full": 4560,
+    "avg_minutes": 84.0
    }
   },
   "B3 volume stop (against >= 0.55)": {
@@ -303,20 +303,20 @@
     "vol_stop": 0.55
    },
    "early": {
-    "trades": 1905,
-    "avg_ticks_per_leg": 0.832,
-    "win_pct": 30.1,
-    "t_daily": 2.1,
-    "net_usd_full": 31710,
-    "avg_minutes": 63.6
+    "trades": 1887,
+    "avg_ticks_per_leg": 1.002,
+    "win_pct": 29.6,
+    "t_daily": 2.49,
+    "net_usd_full": 37830,
+    "avg_minutes": 64.3
    },
    "late": {
-    "trades": 1261,
-    "avg_ticks_per_leg": 0.469,
-    "win_pct": 28.1,
-    "t_daily": 0.95,
-    "net_usd_full": 11840,
-    "avg_minutes": 62.9
+    "trades": 1308,
+    "avg_ticks_per_leg": 0.013,
+    "win_pct": 27.6,
+    "t_daily": 0.03,
+    "net_usd_full": 350,
+    "avg_minutes": 60.4
    }
   },
   "B1 hold on volume (share>=0.6, ratio>=1.0)": {
@@ -327,20 +327,20 @@
     "rho": 1.0
    },
    "early": {
-    "trades": 1809,
-    "avg_ticks_per_leg": 1.025,
-    "win_pct": 29.7,
-    "t_daily": 2.18,
-    "net_usd_full": 37100,
-    "avg_minutes": 91.7
+    "trades": 1800,
+    "avg_ticks_per_leg": 1.439,
+    "win_pct": 30.2,
+    "t_daily": 3.0,
+    "net_usd_full": 51820,
+    "avg_minutes": 93.8
    },
    "late": {
-    "trades": 1215,
-    "avg_ticks_per_leg": 0.381,
-    "win_pct": 26.6,
-    "t_daily": 0.67,
-    "net_usd_full": 9260,
-    "avg_minutes": 86.9
+    "trades": 1266,
+    "avg_ticks_per_leg": 0.342,
+    "win_pct": 26.5,
+    "t_daily": 0.63,
+    "net_usd_full": 8650,
+    "avg_minutes": 85.0
    }
   },
   "B2 decide at TP1 (share>=0.6, ratio>=1.0)": {
@@ -350,20 +350,20 @@
     "rho": 1.0
    },
    "early": {
-    "trades": 1808,
-    "avg_ticks_per_leg": 0.985,
-    "win_pct": 29.8,
-    "t_daily": 2.1,
-    "net_usd_full": 35610,
-    "avg_minutes": 91.3
+    "trades": 1799,
+    "avg_ticks_per_leg": 1.398,
+    "win_pct": 30.2,
+    "t_daily": 2.92,
+    "net_usd_full": 50300,
+    "avg_minutes": 93.6
    },
    "late": {
-    "trades": 1220,
-    "avg_ticks_per_leg": 0.366,
+    "trades": 1269,
+    "avg_ticks_per_leg": 0.319,
     "win_pct": 26.6,
-    "t_daily": 0.65,
-    "net_usd_full": 8940,
-    "avg_minutes": 86.1
+    "t_daily": 0.59,
+    "net_usd_full": 8100,
+    "avg_minutes": 84.6
    }
   },
   "B1 hold on volume (share>=0.6, ratio>=1.5)": {
@@ -374,20 +374,20 @@
     "rho": 1.5
    },
    "early": {
-    "trades": 1812,
-    "avg_ticks_per_leg": 1.075,
-    "win_pct": 29.7,
-    "t_daily": 2.28,
-    "net_usd_full": 38960,
-    "avg_minutes": 91.2
+    "trades": 1803,
+    "avg_ticks_per_leg": 1.51,
+    "win_pct": 30.2,
+    "t_daily": 3.15,
+    "net_usd_full": 54460,
+    "avg_minutes": 93.2
    },
    "late": {
-    "trades": 1215,
-    "avg_ticks_per_leg": 0.381,
-    "win_pct": 26.6,
-    "t_daily": 0.67,
-    "net_usd_full": 9250,
-    "avg_minutes": 86.4
+    "trades": 1266,
+    "avg_ticks_per_leg": 0.329,
+    "win_pct": 26.5,
+    "t_daily": 0.61,
+    "net_usd_full": 8320,
+    "avg_minutes": 84.5
    }
   },
   "B2 decide at TP1 (share>=0.6, ratio>=1.5)": {
@@ -397,20 +397,20 @@
     "rho": 1.5
    },
    "early": {
-    "trades": 1813,
-    "avg_ticks_per_leg": 0.928,
-    "win_pct": 29.8,
-    "t_daily": 2.0,
-    "net_usd_full": 33640,
-    "avg_minutes": 90.7
+    "trades": 1802,
+    "avg_ticks_per_leg": 1.306,
+    "win_pct": 30.2,
+    "t_daily": 2.79,
+    "net_usd_full": 47080,
+    "avg_minutes": 92.9
    },
    "late": {
-    "trades": 1223,
-    "avg_ticks_per_leg": 0.353,
-    "win_pct": 26.6,
-    "t_daily": 0.63,
-    "net_usd_full": 8640,
-    "avg_minutes": 85.4
+    "trades": 1273,
+    "avg_ticks_per_leg": 0.229,
+    "win_pct": 26.4,
+    "t_daily": 0.43,
+    "net_usd_full": 5820,
+    "avg_minutes": 83.9
    }
   },
   "B3 volume stop (against >= 0.6)": {
@@ -419,20 +419,20 @@
     "vol_stop": 0.6
    },
    "early": {
-    "trades": 1890,
-    "avg_ticks_per_leg": 0.669,
-    "win_pct": 28.8,
-    "t_daily": 1.63,
-    "net_usd_full": 25280,
-    "avg_minutes": 68.1
+    "trades": 1875,
+    "avg_ticks_per_leg": 0.952,
+    "win_pct": 28.5,
+    "t_daily": 2.28,
+    "net_usd_full": 35690,
+    "avg_minutes": 69.5
    },
    "late": {
-    "trades": 1256,
-    "avg_ticks_per_leg": 0.245,
-    "win_pct": 27.5,
-    "t_daily": 0.49,
-    "net_usd_full": 6160,
-    "avg_minutes": 65.5
+    "trades": 1302,
+    "avg_ticks_per_leg": 0.031,
+    "win_pct": 27.3,
+    "t_daily": 0.06,
+    "net_usd_full": 800,
+    "avg_minutes": 64.3
    }
   },
   "B1 hold on volume (share>=0.65, ratio>=1.0)": {
@@ -443,20 +443,20 @@
     "rho": 1.0
    },
    "early": {
-    "trades": 1811,
-    "avg_ticks_per_leg": 1.03,
-    "win_pct": 29.7,
-    "t_daily": 2.19,
-    "net_usd_full": 37290,
-    "avg_minutes": 91.3
+    "trades": 1801,
+    "avg_ticks_per_leg": 1.429,
+    "win_pct": 30.2,
+    "t_daily": 3.01,
+    "net_usd_full": 51470,
+    "avg_minutes": 93.4
    },
    "late": {
-    "trades": 1215,
-    "avg_ticks_per_leg": 0.374,
-    "win_pct": 26.6,
-    "t_daily": 0.66,
-    "net_usd_full": 9100,
-    "avg_minutes": 86.7
+    "trades": 1266,
+    "avg_ticks_per_leg": 0.307,
+    "win_pct": 26.5,
+    "t_daily": 0.57,
+    "net_usd_full": 7780,
+    "avg_minutes": 84.8
    }
   },
   "B2 decide at TP1 (share>=0.65, ratio>=1.0)": {
@@ -466,20 +466,20 @@
     "rho": 1.0
    },
    "early": {
-    "trades": 1811,
-    "avg_ticks_per_leg": 0.957,
-    "win_pct": 29.8,
-    "t_daily": 2.05,
-    "net_usd_full": 34670,
-    "avg_minutes": 91.0
+    "trades": 1802,
+    "avg_ticks_per_leg": 1.377,
+    "win_pct": 30.2,
+    "t_daily": 2.9,
+    "net_usd_full": 49620,
+    "avg_minutes": 93.2
    },
    "late": {
-    "trades": 1223,
-    "avg_ticks_per_leg": 0.344,
-    "win_pct": 26.6,
-    "t_daily": 0.61,
-    "net_usd_full": 8420,
-    "avg_minutes": 85.0
+    "trades": 1275,
+    "avg_ticks_per_leg": 0.263,
+    "win_pct": 26.4,
+    "t_daily": 0.49,
+    "net_usd_full": 6710,
+    "avg_minutes": 83.5
    }
   },
   "B1 hold on volume (share>=0.65, ratio>=1.5)": {
@@ -490,20 +490,20 @@
     "rho": 1.5
    },
    "early": {
-    "trades": 1813,
-    "avg_ticks_per_leg": 1.087,
-    "win_pct": 29.7,
-    "t_daily": 2.31,
-    "net_usd_full": 39420,
-    "avg_minutes": 91.0
+    "trades": 1804,
+    "avg_ticks_per_leg": 1.501,
+    "win_pct": 30.2,
+    "t_daily": 3.15,
+    "net_usd_full": 54140,
+    "avg_minutes": 92.9
    },
    "late": {
-    "trades": 1215,
-    "avg_ticks_per_leg": 0.374,
-    "win_pct": 26.6,
-    "t_daily": 0.66,
-    "net_usd_full": 9090,
-    "avg_minutes": 86.2
+    "trades": 1266,
+    "avg_ticks_per_leg": 0.294,
+    "win_pct": 26.5,
+    "t_daily": 0.54,
+    "net_usd_full": 7450,
+    "avg_minutes": 84.3
    }
   },
   "B2 decide at TP1 (share>=0.65, ratio>=1.5)": {
@@ -513,20 +513,20 @@
     "rho": 1.5
    },
    "early": {
-    "trades": 1816,
-    "avg_ticks_per_leg": 0.901,
-    "win_pct": 29.8,
-    "t_daily": 1.95,
-    "net_usd_full": 32720,
-    "avg_minutes": 90.4
+    "trades": 1805,
+    "avg_ticks_per_leg": 1.297,
+    "win_pct": 30.2,
+    "t_daily": 2.79,
+    "net_usd_full": 46820,
+    "avg_minutes": 92.6
    },
    "late": {
-    "trades": 1224,
-    "avg_ticks_per_leg": 0.346,
-    "win_pct": 26.6,
-    "t_daily": 0.62,
-    "net_usd_full": 8460,
-    "avg_minutes": 84.7
+    "trades": 1276,
+    "avg_ticks_per_leg": 0.248,
+    "win_pct": 26.4,
+    "t_daily": 0.46,
+    "net_usd_full": 6320,
+    "avg_minutes": 83.1
    }
   },
   "B3 volume stop (against >= 0.65)": {
@@ -535,73 +535,73 @@
     "vol_stop": 0.65
    },
    "early": {
-    "trades": 1876,
-    "avg_ticks_per_leg": 0.717,
-    "win_pct": 28.5,
-    "t_daily": 1.69,
-    "net_usd_full": 26890,
-    "avg_minutes": 71.5
+    "trades": 1858,
+    "avg_ticks_per_leg": 1.058,
+    "win_pct": 28.3,
+    "t_daily": 2.49,
+    "net_usd_full": 39300,
+    "avg_minutes": 73.5
    },
    "late": {
-    "trades": 1250,
-    "avg_ticks_per_leg": 0.25,
-    "win_pct": 26.4,
-    "t_daily": 0.48,
-    "net_usd_full": 6260,
-    "avg_minutes": 68.7
+    "trades": 1296,
+    "avg_ticks_per_leg": 0.057,
+    "win_pct": 26.2,
+    "t_daily": 0.11,
+    "net_usd_full": 1470,
+    "avg_minutes": 68.0
    }
   },
-  "B4 hold on volume (share>=0.65, ratio>=1.5) + volume stop (against >= 0.55)": {
+  "B4 hold on volume (share>=0.6, ratio>=1.5) + volume stop (against >= 0.55)": {
    "rule": {
     "kind": "plan",
     "hold": true,
-    "theta": 0.65,
+    "theta": 0.6,
     "rho": 1.5,
     "vol_stop": 0.55
    },
    "early": {
-    "trades": 1901,
-    "avg_ticks_per_leg": 0.844,
-    "win_pct": 30.2,
-    "t_daily": 2.11,
-    "net_usd_full": 32070,
-    "avg_minutes": 64.7
+    "trades": 1883,
+    "avg_ticks_per_leg": 1.051,
+    "win_pct": 29.6,
+    "t_daily": 2.55,
+    "net_usd_full": 39590,
+    "avg_minutes": 65.6
    },
    "late": {
-    "trades": 1258,
-    "avg_ticks_per_leg": 0.406,
-    "win_pct": 28.1,
-    "t_daily": 0.83,
-    "net_usd_full": 10210,
-    "avg_minutes": 64.4
+    "trades": 1303,
+    "avg_ticks_per_leg": 0.026,
+    "win_pct": 27.6,
+    "t_daily": 0.06,
+    "net_usd_full": 680,
+    "avg_minutes": 62.0
    }
   }
  },
- "chosen_on_2019_2023": "B1 hold on volume (share>=0.65, ratio>=1.5)",
+ "chosen_on_2019_2023": "B1 hold on volume (share>=0.6, ratio>=1.5)",
  "prop": {
   "B0 the plan": {
    "Topstep 50K": {
     "before_costs": {
      "n": 702,
-     "pass_pct": 28.1,
-     "fail_pct": 70.2,
-     "timeout_pct": 1.7,
-     "median_days": 24.0
+     "pass_pct": 24.4,
+     "fail_pct": 74.9,
+     "timeout_pct": 0.7,
+     "median_days": 18.0
     },
     "one_tick_per_leg": {
      "n": 702,
-     "pass_pct": 14.5,
-     "fail_pct": 83.6,
-     "timeout_pct": 1.9,
-     "median_days": 22.5
+     "pass_pct": 17.0,
+     "fail_pct": 81.9,
+     "timeout_pct": 1.1,
+     "median_days": 16.0
     },
     "coin_flip": {
      "n": 702,
      "pass_pct": 25.4,
-     "fail_pct": 71.1,
+     "fail_pct": 71.9,
      "pass_range_5_95": [
-      11.8,
-      38.7
+      12.6,
+      37.1
      ],
      "draws": 50
     }
@@ -609,25 +609,25 @@
    "Apex Trader Funding 50K": {
     "before_costs": {
      "n": 702,
-     "pass_pct": 32.9,
-     "fail_pct": 66.4,
-     "timeout_pct": 0.7,
-     "median_days": 23.0
+     "pass_pct": 26.4,
+     "fail_pct": 71.4,
+     "timeout_pct": 2.3,
+     "median_days": 18.0
     },
     "one_tick_per_leg": {
      "n": 702,
-     "pass_pct": 18.4,
-     "fail_pct": 79.9,
-     "timeout_pct": 1.7,
-     "median_days": 21.0
+     "pass_pct": 18.9,
+     "fail_pct": 78.8,
+     "timeout_pct": 2.3,
+     "median_days": 17.0
     },
     "coin_flip": {
      "n": 702,
-     "pass_pct": 29.1,
-     "fail_pct": 65.8,
+     "pass_pct": 28.7,
+     "fail_pct": 66.1,
      "pass_range_5_95": [
-      13.0,
-      43.5
+      16.6,
+      42.7
      ],
      "draws": 50
     }
@@ -635,25 +635,25 @@
    "Take Profit Trader 50K": {
     "before_costs": {
      "n": 702,
-     "pass_pct": 28.1,
-     "fail_pct": 70.2,
-     "timeout_pct": 1.7,
-     "median_days": 24.0
+     "pass_pct": 24.4,
+     "fail_pct": 74.9,
+     "timeout_pct": 0.7,
+     "median_days": 18.0
     },
     "one_tick_per_leg": {
      "n": 702,
-     "pass_pct": 14.5,
-     "fail_pct": 83.6,
-     "timeout_pct": 1.9,
-     "median_days": 22.5
+     "pass_pct": 17.0,
+     "fail_pct": 81.9,
+     "timeout_pct": 1.1,
+     "median_days": 16.0
     },
     "coin_flip": {
      "n": 702,
-     "pass_pct": 25.2,
-     "fail_pct": 71.0,
+     "pass_pct": 25.3,
+     "fail_pct": 72.0,
      "pass_range_5_95": [
-      12.1,
-      39.1
+      12.2,
+      37.0
      ],
      "draws": 50
     }
@@ -661,53 +661,53 @@
    "MyFundedFutures 50K": {
     "before_costs": {
      "n": 702,
-     "pass_pct": 28.1,
-     "fail_pct": 70.2,
-     "timeout_pct": 1.7,
-     "median_days": 24.0
+     "pass_pct": 24.4,
+     "fail_pct": 74.9,
+     "timeout_pct": 0.7,
+     "median_days": 18.0
     },
     "one_tick_per_leg": {
      "n": 702,
-     "pass_pct": 14.5,
-     "fail_pct": 83.6,
-     "timeout_pct": 1.9,
-     "median_days": 22.5
+     "pass_pct": 17.0,
+     "fail_pct": 81.9,
+     "timeout_pct": 1.1,
+     "median_days": 16.0
     },
     "coin_flip": {
      "n": 702,
      "pass_pct": 25.4,
-     "fail_pct": 71.1,
+     "fail_pct": 71.9,
      "pass_range_5_95": [
-      11.8,
-      38.7
+      12.6,
+      37.1
      ],
      "draws": 50
     }
    }
   },
-  "B1 hold on volume (share>=0.65, ratio>=1.5)": {
+  "B1 hold on volume (share>=0.6, ratio>=1.5)": {
    "Topstep 50K": {
     "before_costs": {
      "n": 702,
-     "pass_pct": 25.9,
-     "fail_pct": 70.2,
-     "timeout_pct": 3.8,
-     "median_days": 23.0
+     "pass_pct": 24.1,
+     "fail_pct": 74.2,
+     "timeout_pct": 1.7,
+     "median_days": 18.0
     },
     "one_tick_per_leg": {
      "n": 702,
-     "pass_pct": 15.5,
-     "fail_pct": 82.5,
-     "timeout_pct": 2.0,
-     "median_days": 20.0
+     "pass_pct": 17.0,
+     "fail_pct": 81.9,
+     "timeout_pct": 1.1,
+     "median_days": 17.0
     },
     "coin_flip": {
      "n": 702,
-     "pass_pct": 27.1,
-     "fail_pct": 68.8,
+     "pass_pct": 24.9,
+     "fail_pct": 72.0,
      "pass_range_5_95": [
-      12.5,
-      41.2
+      15.4,
+      34.9
      ],
      "draws": 50
     }
@@ -715,25 +715,25 @@
    "Apex Trader Funding 50K": {
     "before_costs": {
      "n": 702,
-     "pass_pct": 36.5,
-     "fail_pct": 61.8,
-     "timeout_pct": 1.7,
-     "median_days": 25.0
+     "pass_pct": 27.5,
+     "fail_pct": 69.1,
+     "timeout_pct": 3.4,
+     "median_days": 17.0
     },
     "one_tick_per_leg": {
      "n": 702,
-     "pass_pct": 20.4,
+     "pass_pct": 19.9,
      "fail_pct": 77.8,
-     "timeout_pct": 1.9,
-     "median_days": 19.0
+     "timeout_pct": 2.3,
+     "median_days": 15.5
     },
     "coin_flip": {
      "n": 702,
-     "pass_pct": 31.2,
-     "fail_pct": 62.6,
+     "pass_pct": 28.0,
+     "fail_pct": 67.3,
      "pass_range_5_95": [
-      13.3,
-      47.1
+      17.5,
+      40.3
      ],
      "draws": 50
     }
@@ -741,25 +741,25 @@
    "Take Profit Trader 50K": {
     "before_costs": {
      "n": 702,
-     "pass_pct": 25.9,
-     "fail_pct": 70.2,
-     "timeout_pct": 3.8,
-     "median_days": 23.0
+     "pass_pct": 24.1,
+     "fail_pct": 74.2,
+     "timeout_pct": 1.7,
+     "median_days": 18.0
     },
     "one_tick_per_leg": {
      "n": 702,
-     "pass_pct": 15.5,
-     "fail_pct": 82.5,
-     "timeout_pct": 2.0,
-     "median_days": 20.0
+     "pass_pct": 17.0,
+     "fail_pct": 81.9,
+     "timeout_pct": 1.1,
+     "median_days": 17.0
     },
     "coin_flip": {
      "n": 702,
-     "pass_pct": 27.0,
-     "fail_pct": 68.8,
+     "pass_pct": 24.9,
+     "fail_pct": 71.9,
      "pass_range_5_95": [
-      12.2,
-      40.4
+      15.4,
+      35.1
      ],
      "draws": 50
     }
@@ -767,25 +767,25 @@
    "MyFundedFutures 50K": {
     "before_costs": {
      "n": 702,
-     "pass_pct": 25.9,
-     "fail_pct": 70.2,
-     "timeout_pct": 3.8,
-     "median_days": 23.0
+     "pass_pct": 24.1,
+     "fail_pct": 74.2,
+     "timeout_pct": 1.7,
+     "median_days": 18.0
     },
     "one_tick_per_leg": {
      "n": 702,
-     "pass_pct": 15.5,
-     "fail_pct": 82.5,
-     "timeout_pct": 2.0,
-     "median_days": 20.0
+     "pass_pct": 17.0,
+     "fail_pct": 81.9,
+     "timeout_pct": 1.1,
+     "median_days": 17.0
     },
     "coin_flip": {
      "n": 702,
-     "pass_pct": 27.1,
-     "fail_pct": 68.8,
+     "pass_pct": 24.9,
+     "fail_pct": 72.0,
      "pass_range_5_95": [
-      12.5,
-      41.2
+      15.4,
+      34.9
      ],
      "draws": 50
     }

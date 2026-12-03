@@ -24,6 +24,7 @@ PRE-REGISTERED 2026-12-02, before any result was seen. Before costs (the trader'
   sizes per day, each trade's sign random, the same day rules), averaged over 50 random draws since 2026-12-03.
 
     cd backend && DATA_MODE=live python -m app.lab.ngvolume       # writes data/lab/ngvolume_results.json
+  Since 2026-12-03 on roll-adjusted prices (app/lab/rolls.py; docs/INNOUT.md section 12).
 """
 from __future__ import annotations
 
@@ -36,7 +37,7 @@ import pandas as pd
 
 from ..research.propsim import firm_rules
 from ..strategylab import data as D
-from . import innout as IO, innout2 as I2, innout_prop as IP
+from . import innout as IO, innout2 as I2, innout_prop as IP, rolls as R
 
 OUT = Path(__file__).resolve().parents[2] / "data" / "lab"
 SYM, TK, W = "NG", 0.001, 240
@@ -181,7 +182,7 @@ def main() -> None:
     from ..config import settings
     from ..data.store import MarketData
     md = MarketData(settings); md.load()
-    M = Market(D.market(md, SYM).m1)
+    M = Market(R.adjusted_m1(D.market(md, SYM).m1, SYM))
     days = pd.DatetimeIndex(sorted(set((M.idx[M.sig_j] + pd.Timedelta(hours=6)).normalize())))
     alld = pd.bdate_range(days.min(), days.max())
     early, late = alld[alld < CUT], alld[alld >= CUT]

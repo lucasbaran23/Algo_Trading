@@ -341,3 +341,102 @@ def test_coin_flip_is_an_average_of_many_draws():
     r = IP.coin_flip(tr, days, 10, rules, starts, draws=8)
     assert r["draws"] == 8 and r["pass_range_5_95"][0] <= r["pass_pct"] <= r["pass_range_5_95"][1]
     assert r == IP.coin_flip(tr, days, 10, rules, starts, draws=8)          # reproducible
+
+
+def test_roll_adjustment_removes_the_jump_and_keeps_ticks():
+    from app.lab import rolls
+    idx = pd.date_range("2025-03-03 18:00", periods=10, freq="1min")
+    c = np.array([3.000, 3.001, 3.002, 3.003, 3.400, 3.401, 3.399, 3.402, 3.403, 3.404])   # new contract from bar 4 (+0.397)
+    o = np.r_[3.000, c[:-1]]
+    o[4] = 3.400
+    m1 = pd.DataFrame({"o": o, "h": np.maximum(o, c) + 0.001, "l": np.minimum(o, c) - 0.001, "c": c, "v": 1.0}, index=idx)
+    adj, info = rolls.adjusted(m1, "NG", [idx[4]])
+    assert info["roll_pos"].tolist() == [4] and info["jump"][0] == pytest.approx(0.397)
+    assert adj["o"].iloc[4] == pytest.approx(adj["c"].iloc[3])                 # no gap at the roll any more
+    assert np.allclose(adj.iloc[4:][["o", "h", "l", "c"]], m1.iloc[4:][["o", "h", "l", "c"]])   # latest contract unchanged
+    assert np.allclose(np.diff(adj["c"].iloc[:4]), np.diff(m1["c"].iloc[:4]))  # moves inside a contract unchanged
+
+
+def test_roll_times_are_midnight_utc_in_new_york(monkeypatch):
+    from app.lab import rolls
+    monkeypatch.setattr(rolls, "periods", lambda sym, refresh=False: [{"d0": "2026-07-01", "d1": "2026-07-25", "s": "1"},
+                                                                      {"d0": "2026-07-25", "d1": "2026-11-23", "s": "2"},
+                                                                      {"d0": "2026-11-23", "d1": "2026-12-02", "s": "3"}])
+    t = rolls.roll_times("NG")
+    assert [str(x) for x in t] == ["2026-07-24 20:00:00", "2026-11-22 19:00:00"]        # summer / winter time
+
+
+def test_merge_keeps_only_databento_on_its_days():
+    from app.data import intraday
+    ts = pd.DatetimeIndex(["2026-11-22 18:52", "2026-11-22 18:53", "2026-11-22 18:54", "2026-11-23 14:00", "2026-11-23 14:01"])
+    db = pd.DataFrame({"open": [3.297, np.nan, 3.296, 3.5, np.nan], "high": 1.0, "low": 1.0, "close": [3.297, np.nan, 3.296, 3.5, np.nan],
+                       "volume": 1.0, "res": 1, "src": "DB"}, index=ts).dropna(subset=["close"])
+    yh = pd.DataFrame({"open": [3.649, 3.649, 3.51, 3.52], "high": 1.0, "low": 1.0, "close": [3.649, 3.649, 3.51, 3.52], "volume": 1.0,
+                       "res": 1, "src": "YH"}, index=ts[[0, 1, 3, 4]])
+    out = intraday.merge_bars(db, yh)
+    assert "2026-11-22 18:53" not in out.index.strftime("%Y-%m-%d %H:%M")     # Yahoo filler inside a Databento day: dropped
+    assert out.loc["2026-11-23 14:01", "src"] == "YH"                          # after the last Databento bar: kept
+    assert (out.loc[:"2026-11-23 14:00", "src"] == "DB").all()
+
+
+def test_timeframe_bars_follow_the_trading_day():
+    from app.lab import innout_tf as T
+    idx = pd.DatetimeIndex(["2026-11-29 18:00", "2026-11-29 21:59", "2026-11-29 22:00", "2026-11-30 01:59", "2026-11-30 02:00",
+                            "2026-11-30 16:59", "2026-11-30 18:00", "2026-12-04 16:59"])
+    k4 = pd.DatetimeIndex(T.tf_key(idx, "4h"))
+    assert [str(x)[5:16] for x in k4[:5]] == ["11-29 18:00", "11-29 18:00", "11-29 22:00", "11-29 22:00", "11-30 02:00"]
+    kd = pd.DatetimeIndex(T.tf_key(idx, "1D"))
+    assert str(kd[0].date()) == str(kd[5].date()) == "2026-11-30"          # Sunday 18:00 opens Monday's trading day
+    assert str(kd[6].date()) == "2026-12-01"                                # Monday 18:00 opens Tuesday's
+    kw = pd.DatetimeIndex(T.tf_key(idx, "1W"))
+    assert (kw == pd.Timestamp("2026-11-30")).all()                         # Sunday 18:00 to Friday 17:00 is one week
+
+
+def test_live_higher_timeframe_rsi_has_no_look_ahead():
+    from app.lab import innout_tf as T
+    m = _m1(n=3000, seed=5)
+    A = {c: m[k].to_numpy(np.float64) for c, k in (("O", "o"), ("H", "h"), ("L", "l"), ("C", "c"))}
+    full = T.TF(m.index, A["O"], A["H"], A["L"], A["C"], "15m")
+    for j in (777, 1234, 2049):                                             # minutes inside a 15-minute bar
+        cut = {c: v[:j + 1] for c, v in A.items()}
+        part = T.TF(m.index[:j + 1], cut["O"], cut["H"], cut["L"], cut["C"], "15m")   # the chart as it stood at minute j
+        assert full.live_rsi(np.array([j]), A["C"][[j]])[0] == pytest.approx(part.rsi[-1])
+        assert full.live_z(np.array([j]), A["C"][[j]])[0] == pytest.approx(part.z[-1])
+    last = full.last[100]
+    assert full.live_rsi(np.array([last]), A["C"][[last]])[0] == pytest.approx(full.rsi[100])   # a finished bar: its own RSI
+
+
+def test_timeframe_bracket_fills():
+    from app.lab import innout_tf as T
+    tick = 0.25
+    def arrays(rows):
+        O, H, L, C = (np.array([r[i] for r in rows], np.float64) for i in range(4))
+        return {"O": O, "H": H, "L": L, "C": C}
+    # long from 100.00, stop 4 ticks (99.00), targets 5 / 10 ticks (101.25 / 102.50, filled on a trade one tick through)
+    touch = arrays([(100, 100.5, 99.75, 100.25), (100.25, 101.25, 100, 101), (101, 101, 98.75, 99)])
+    t = T.bracket(touch, 0, 2, 100.0, 1, 4, 5, 10, tick)
+    assert not t["win1"] and t["leg1"] == t["leg2"] == pytest.approx(-4)      # a touch of the target is not a fill
+    same = arrays([(100, 101.75, 98.75, 100)])
+    t = T.bracket(same, 0, 0, 100.0, 1, 4, 5, 10, tick)
+    assert not t["win1"] and t["leg1"] == pytest.approx(-4)                    # stop first when both are in one minute
+    both = arrays([(100, 101.5, 99.5, 101.25), (101.25, 102.75, 101, 102.5)])
+    t = T.bracket(both, 0, 1, 100.0, 1, 4, 5, 10, tick)
+    assert t["win1"] and t["win2"] and (t["leg1"], t["leg2"]) == (5, 10) and t["x"] == 1
+    gap = arrays([(100, 101.5, 99.5, 101.25), (98.5, 98.75, 98, 98.5)])
+    t = T.bracket(gap, 0, 1, 100.0, 1, 4, 5, 10, tick)
+    assert t["win1"] and t["leg1"] == 5 and t["leg2"] == pytest.approx(-6)    # contract 2 gapped through its stop: the open
+    short = arrays([(100, 100.25, 98.5, 98.75), (98.75, 101, 98.75, 101)])
+    t = T.bracket(short, 0, 1, 100.0, -1, 4, 5, 10, tick)
+    assert t["win1"] and t["leg1"] == 5 and t["leg2"] == pytest.approx(-4)    # a short: target below, stop above
+
+
+def test_timeframe_signal_enters_at_the_next_bar():
+    from app.lab import innout_tf as T
+    m = _m1(n=6000, seed=9)
+    A = {c: m[k].to_numpy(np.float64) for c, k in (("O", "o"), ("H", "h"), ("L", "l"), ("C", "c"))}
+    B = T.TF(m.index, A["O"], A["H"], A["L"], A["C"], "5m")
+    tr = T.run_tf(A, m.index, B, 2.0, 5.0, 0.01)
+    assert len(tr)
+    for t in tr.itertuples():
+        assert t.e == B.first[t.b + 1]                                         # the first minute of the next 5-minute bar
+    assert (tr["e"].to_numpy()[1:] > tr["x"].to_numpy()[:-1]).all()            # one position at a time

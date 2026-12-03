@@ -10,8 +10,10 @@ MVP markets: ES NQ YM GC CL NG (+ micros). Tests: `cd backend && python -m pytes
   model and the strict worst case, otherwise validate on bars ~5x finer (1-minute) before shipping; products send live
   orders only while `status.live` (`app.chameleon.core.product_status`) is true. Compare prices on the tick grid in 64-bit
   (never float32: a touch exactly at the stop must count; see docs/INNOUT.md section 8). Market-store files are written
-  atomically (`app.data.intraday.save_csv`), never with a plain `to_csv` over the live file. The old CHAMELEON / WIZARD signals failed
-  revalidation and stay paused.
+  atomically (`app.data.intraday.save_csv`), never with a plain `to_csv` over the live file. Research on continuous
+  futures uses roll-adjusted prices (`app.lab.rolls.adjusted_m1`: Databento's `.v.0` switches contract at 00:00 UTC,
+  mid-session; docs/INNOUT.md section 12), and on Databento's days only Databento bars are kept
+  (`intraday.databento_only_on_its_days`). The old CHAMELEON / WIZARD signals failed revalidation and stay paused.
 - **CHAMELEON and WIZARD today are risk tools, not signals** (`backend/app/risk/`, `frontend/chameleon.js`):
   CHAMELEON = adaptive market playbook (daily regime, noise-based minimum stop, release lockouts, micro sizing);
   WIZARD = prop pass planner (Monte Carlo of the trader's own stats under the firm's rules). The ES/NQ research lead

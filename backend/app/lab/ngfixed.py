@@ -20,6 +20,7 @@ PRE-REGISTERED 2026-12-03, before any result was seen. Before costs (the trader'
 
     cd backend && DATA_MODE=live python -m app.lab.ngfixed       # writes data/lab/ngfixed_results.json
     (add --reuse-grid to keep the neighbourhood table of an earlier run and redo the rest)
+  Since 2026-12-03 on roll-adjusted prices (app/lab/rolls.py; docs/INNOUT.md section 12).
 """
 from __future__ import annotations
 
@@ -31,7 +32,7 @@ import pandas as pd
 
 from ..research.propsim import firm_rules
 from ..strategylab import data as D
-from . import innout_prop as IP
+from . import innout_prop as IP, rolls as R
 from . import ngconfirm as NC
 from .ngvolume import Market, SYM, TK, W
 
@@ -108,7 +109,7 @@ def main(reuse_grid: bool = False) -> None:
     from ..config import settings
     from ..data.store import MarketData
     md = MarketData(settings); md.load()
-    M = Market(D.market(md, SYM).m1)
+    M = Market(R.adjusted_m1(D.market(md, SYM).m1, SYM))
     days = pd.DatetimeIndex(sorted(set((M.idx[M.sig_j] + pd.Timedelta(hours=6)).normalize())))
     alld = pd.bdate_range(days.min(), days.max())
     early, late = alld[alld < CUT], alld[alld >= CUT]

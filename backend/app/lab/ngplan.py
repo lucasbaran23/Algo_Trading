@@ -1,7 +1,9 @@
 """NG PROP PLAN: the In-N-Out version picked for prop rules on 2026-12-02 (docs/INNOUT.md sections 5-6), frozen as a
 preset with its history, a live state, a forward paper log and the inputs WIZARD needs. Its history was re-measured the
 same day after the exact-price fix (docs/INNOUT.md section 8): it is much weaker than first reported, and the forward
-record is the real test.
+record is the real test. Since 2026-12-03 (before the first forward trade) it runs on roll-adjusted prices
+(app/lab/rolls.py, docs/INNOUT.md section 12): the rules are unchanged, the data no longer contains the contract-roll
+jumps.
 
 THE PLAN (frozen 2026-12-02; changing it restarts the forward record)
   Signal on NG 1-minute bars: RSI 14 <= 30 with the close at least 3 standard deviations (20 bars) below its average
@@ -29,7 +31,7 @@ import pandas as pd
 
 from ..research.propsim import firm_rules
 from ..strategylab import data as D
-from . import innout as IO, innout2 as I2, innout_prop as IP
+from . import innout as IO, innout2 as I2, innout_prop as IP, rolls as R
 
 ROOT = Path(__file__).resolve().parents[2]
 LOG = ROOT / "data" / "innout" / "ng_plan_log.json"
@@ -60,6 +62,7 @@ def _market(md, tries: int = 3, pause: float = 10.0):
 def _build(md) -> dict:
     m1 = _market(md)
     key = (len(m1), str(m1.index[-1]))
+    m1 = R.adjusted_m1(m1, SYM)                     # contract rolls removed (docs/INNOUT.md section 12)
     with _LOCK:
         if _CACHE["key"] == key:
             return _CACHE["val"]
