@@ -215,3 +215,49 @@ B1 25.9% (15.5%, coin flip 28.2%). Apex: B0 32.9%, B1 36.5% (coin flips 39.7% an
   move the trade fades is continuing. The volume stop (B3) at the loosest threshold did best held out (+0.47) but it
   was not the threshold chosen on the earlier years, and it is not significant.
 - Volume on the signal bar itself (the "climax") says nothing about the outcome.
+
+## 10. Confirmation entry and a candle-based stop (2026-12-03)
+`backend/app/lab/ngconfirm.py`, pre-registered before any result; `backend/data/lab/ngconfirm_results.json`; tests in
+`backend/tests/test_innout.py`. The trader's idea on the NG plan's setups: instead of entering at the next open after
+the signal, buy at the close of the first green 1-minute candle (sell at the first red one for a short), within 10
+minutes of the signal; stop at 2x or 3x the biggest candle against the trade from 19 bars before the signal to the
+confirming candle (measured high-low or open-close). First target 40 ticks (the plan) or 1R; the rest as the plan.
+The order at the close fills at the next minute's open. Chosen on 2019-2023 by t of daily P&L in R, judged on 2024-2026.
+
+- The confirming candle almost always comes (98% of setups): 1 minute after the signal in 44% of cases, 2 minutes in
+  23%. The entry is on average 0.4 tick worse than the plan's (worse in 60% of setups).
+
+| Rule (average per leg before costs) | 2019-2023 | t (R) | 2024-2026 (held out) | t (R) | Median stop | Winners 2024-26 |
+|---|---|---|---|---|---|---|
+| P0 the plan: next open, stop 10, target 40 | +1.05 ticks (+0.105 R) | 2.26 | **+0.43 (+0.043 R)** | 0.75 | 10 ticks ($200 at 1+1 NG) | 27% |
+| E1 confirmation entry, stop 10, target 40 | +0.86 (+0.086 R) | 1.75 | +0.34 (+0.034 R) | 0.58 | 10 | 26% |
+| 2x biggest candle (high-low), target 40 | +1.72 (+0.087 R) | 2.18 | +0.17 (+0.030 R) | 0.64 | 16 ticks | 37% |
+| **3x biggest candle (high-low), target 40 (chosen)** | +2.29 (+0.066 R) | 2.20 | +0.29 (+0.035 R) | 0.95 | 24 ticks ($480) | 44% |
+| 2x / 3x biggest candle, target 1R | +0.86 / +1.79 | 0.7 / 2.2 | +0.25 / +0.01 | 0.35 / 0.42 | 16 / 24 | 50% |
+| 2x / 3x biggest candle body (open-close), target 40 | +0.85 / +1.92 | 1.7 / 2.1 | +0.02 / +0.08 | 0.44 / 0.88 | 14 / 21 | 32% / 40% |
+| 2x / 3x biggest candle body, target 1R | +0.27 / +1.47 | 0.8 / 1.3 | -0.23 / -0.25 | -0.9 / -0.2 | 14 / 21 | 48% / 49% |
+
+- **Waiting for the green candle alone makes the plan a little worse** (E1): the bounce has started, so the entry is
+  higher and the 40-tick target further away.
+- **Wider candle stops win more often (32-52% instead of 26-30%) but not more per unit of risk**: in R the early
+  years are unchanged (t about 2.2 vs 2.26) and every candle-stop version is below the plan on 2024-2026. With a 1R
+  target, half the trades win and the average is about zero.
+- **The stop size varies a lot**: for the chosen rule the median is 24 ticks ($480 for 1+1 NG), one trade in ten needs
+  57 ticks or more ($1,140 at 1+1 NG, over half of a 50K account's $2,000 drawdown), and the largest was 510 ticks. The
+  quarter of trades with the widest stops (42+ ticks) lost slightly on average (-0.016 R).
+- Filling at the confirming candle's close instead of the next open makes almost no difference (2024-2026 +0.38 ticks
+  per leg instead of +0.29; the next open equals the close half of the time).
+- **One point in its favour, costs**: a wider stop makes one tick of cost smaller relative to the trade.
+
+Prop replay, evaluations started 2024-2026, Topstep 50K (pass / fail; with one tick per leg; coin flip with the same
+trades and sizes):
+
+| Rule | 1+1 NG | One tick per leg | Coin flip | 5+5 MNG | One tick | Coin flip |
+|---|---|---|---|---|---|---|
+| P0 the plan | 28.1% / 70.2% | 14.5% | 31.2% | 11.0% / 45.7% | 6.6% | 12.7% |
+| E1 confirmation entry, stop 10 | 30.5% / 64.4% | 14.4% | 36.6% | 9.5% / 49.1% | 4.0% | 5.4% |
+| 3x biggest candle, target 40 | 29.5% / 70.2% | 24.2% | 29.6% | 23.5% / 68.1% | 16.8% | 35.3% |
+
+Apex 50K gives the same picture (candle rule 33.5% at 1+1 NG, coin flip 34.5%). The candle stop survives one tick of
+cost much better (24% vs 14.5% passes), but no version passes more often than random trade direction at the same size:
+the pass rate comes from the size and the day rules, not from an edge.

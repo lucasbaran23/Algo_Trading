@@ -235,3 +235,64 @@ def test_store_writes_are_atomic(tmp_path):
     intraday.save_csv(df, p, compression="gzip")
     assert pd.read_csv(p)["a"].tolist() == [0, 1, 2, 3, 4]
     assert not [f for f in tmp_path.iterdir() if f.name.endswith(".tmp")]       # no temporary file left behind
+
+
+def _confirm_market(n=600):
+    """A tiny Market-like object with hand-made 1-minute candles for the confirmation-entry study."""
+    from types import SimpleNamespace
+    o = np.full(n, 3.000); c = o.copy(); h = o + 0.001; l = o - 0.001
+    return SimpleNamespace(O=o, C=c, H=h, L=l, R=np.full(n, 40.0), idx=pd.date_range("2025-03-03", periods=n, freq="1min"))
+
+
+def test_confirm_waits_for_first_candle_in_trade_direction():
+    from app.lab import ngconfirm as NC
+    M = _confirm_market()
+    j = 100
+    M.O[j:j + 3] = [3.010, 3.005, 3.002]; M.C[j:j + 3] = [3.004, 3.002, 3.000]       # red, red, red
+    M.O[j + 3], M.C[j + 3] = 3.000, 3.003                                                 # first green candle
+    assert NC.confirm(M, j, 1) == j + 3
+    M2 = _confirm_market()
+    M2.O[j:j + 12] = 3.010; M2.C[j:j + 12] = 3.005                                        # no green candle for 11 bars
+    assert NC.confirm(M2, j, 1) is None
+
+
+def test_candle_stop_uses_biggest_candle_against_the_trade():
+    from app.lab import ngconfirm as NC
+    M = _confirm_market()
+    j = 100
+    M.O[j - 5], M.C[j - 5], M.H[j - 5], M.L[j - 5] = 3.020, 3.008, 3.021, 3.006           # red: range 15 ticks, body 12
+    M.O[j - 2], M.C[j - 2], M.H[j - 2], M.L[j - 2] = 3.000, 3.030, 3.031, 2.999           # a bigger GREEN candle: ignored for a long
+    M.O[j + 1], M.C[j + 1] = 3.000, 3.002                                                 # confirmation
+    assert NC.candle_size(M, j, j + 1, 1, "range") == pytest.approx(0.015)
+    assert NC.candle_size(M, j, j + 1, 1, "body") == pytest.approx(0.012)
+    st = NC.setup(M, j, 1, {"entry": "confirm", "stop": "range", "mult": 3, "target": "1R"})
+    assert st["e"] == j + 2 and st["stop_t"] == 45 and st["tp1_t"] == 45 and st["fill"] == M.O[j + 2]
+
+
+def test_confirm_entry_has_no_look_ahead():
+    from app.lab import ngconfirm as NC
+    M = _confirm_market()
+    j = 100
+    M.O[j - 3], M.C[j - 3], M.H[j - 3], M.L[j - 3] = 3.010, 3.002, 3.011, 3.001
+    M.O[j + 2], M.C[j + 2] = 3.000, 3.004
+    v = {"entry": "confirm", "stop": "range", "mult": 2, "target": "40 ticks"}
+    a = NC.setup(M, j, 1, v)
+    M.H[j + 3:] += 0.5; M.L[j + 3:] -= 0.5; M.C[j + 4:] += 0.2                            # change only what comes after the entry bar's open
+    b = NC.setup(M, j, 1, v)
+    assert a["c"] == b["c"] and a["stop_t"] == b["stop_t"] and a["fill"] == b["fill"]
+
+
+def test_confirm_trade_stop_and_target_on_tick_grid():
+    from app.lab import ngconfirm as NC
+    M = _confirm_market()
+    e, fill = 200, 3.000
+    M.L[205] = 2.970                                                                      # exactly 30 ticks under the fill
+    t = NC.trade(M, 199, e, fill, 1, 30.0, 30.0)
+    assert t["leg1"] == pytest.approx(-30) and t["leg2"] == pytest.approx(-30) and not t["tp1"]
+    M2 = _confirm_market()
+    M2.H[203] = 3.031                                                                     # trade-through of a 30-tick target
+    M2.L[204:] = 3.001                                                                    # never back to the entry (break-even)
+    M2.R[210] = 55.0                                                                      # runner out at the next open
+    M2.O[211] = 3.010
+    t2 = NC.trade(M2, 199, e, fill, 1, 30.0, 30.0)
+    assert t2["tp1"] and t2["leg1"] == pytest.approx(30) and t2["x"] == 211 and t2["leg2"] == pytest.approx(10)
