@@ -177,10 +177,44 @@ def yahoo_chart(ticker: str, interval: str, p1: int | None = None, p2: int | Non
     df = df.dropna(subset=["close"])
     df["volume"] = df["volume"].fillna(0.0)
     df["res"] = mins
+    # Yahoo also returns the bar that is still forming, stamped at its last trade (e.g. 20:43:23): not a whole bar
+    df = df[(df.index.second == 0) & (df.index.microsecond == 0) & (df.index.minute % mins == 0)]
     return df[~df.index.duplicated(keep="last")]
 
 
 SOURCE_PRIORITY = {"DB": 3, "TV": 2, "YH": 1}      # Databento > TradingView export > Yahoo
+HALT_NY = (17 * 60, 18 * 60)                       # CME Globex daily halt, New York time (equity index, energy, metals)
+
+
+def clean(df: pd.DataFrame, symbol: str) -> pd.DataFrame:
+    """The bars every consumer sees (applied in bars()):
+    1. only whole bars: a stamp on the bar grid (Yahoo also sends the forming minute, stamped at its last trade);
+    2. prices on the contract's tick grid, as 64-bit decimals (Yahoo sends float32 values: NG 4.5709999 for 4.571);
+    3. no bar that opens inside the daily halt 17:00-18:00 New York: a few auction / settlement prints are stamped
+       there (ES 2020-03-30 17:59, 2023-10-30 17:00), and one of them would otherwise end the previous session.
+    Checked by app.data.audit (docs/DATA_AUDIT.md)."""
+    if df is None or not len(df):
+        return df
+    idx = pd.DatetimeIndex(df.index)
+    res = df["res"].to_numpy() if "res" in df else np.ones(len(df), dtype=int)
+    res = np.where(pd.isna(res), 1, res).astype(int)
+    whole = (np.asarray(idx.second) == 0) & (np.asarray(idx.microsecond) == 0) & (np.asarray(idx.minute) % np.maximum(res, 1) == 0)
+    op = idx - pd.to_timedelta(res, unit="min")
+    m = np.asarray(op.hour * 60 + op.minute)
+    in_halt = (m >= HALT_NY[0]) & (m < HALT_NY[1]) & (np.asarray(op.dayofweek) < 5)
+    out = df[whole & ~in_halt]
+    try:
+        tick = float(universe.get(symbol).tick_size)
+    except Exception:  # noqa: BLE001
+        tick = 0.0
+    if tick > 0 and len(out):
+        inv = round(1.0 / tick)
+        if abs(inv * tick - 1.0) < 1e-9:                       # ticks of 1/n: round to n-ths, as the decimal prints
+            out = out.copy()
+            for c in ("open", "high", "low", "close"):
+                if c in out:
+                    out[c] = np.round(out[c].to_numpy(np.float64) * inv) / inv
+    return out
 
 
 def merge_bars(old: pd.DataFrame | None, new: pd.DataFrame | None) -> pd.DataFrame:
@@ -385,7 +419,7 @@ def bars(md, symbol: str, sessions: int | None = None) -> tuple[pd.DataFrame, st
         except Exception:  # noqa: BLE001
             df = None
     if df is not None:
-        df = df.copy()
+        df = clean(df, symbol).copy()
         df["session"] = (df.index + pd.Timedelta(hours=6)).normalize()
         df = df[df["session"].dt.dayofweek < 5]           # keep Sunday-evening bars (Monday session)
         df = df[df["session"].isin(sorted(df["session"].unique())[-sessions:])]
