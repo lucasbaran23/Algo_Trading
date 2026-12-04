@@ -549,7 +549,151 @@ def main() -> None:
     for k, tr in res.items():                                    # trade lists for the report and later checks
         tr.to_csv(OUT_JSON.parent / f"premia_trades_{k}.csv.gz", index=False, compression="gzip")
     print("written", OUT_JSON)
+    report()
+
+
+# ------------------------------------------------------------------------------------------------ report
+def _v(x, nd: int = 2) -> str:
+    if x is None or (isinstance(x, float) and not math.isfinite(x)):
+        return "-"
+    return f"{x:.{nd}f}" if isinstance(x, float) else str(x)
+
+
+def _gate(g: dict) -> str:
+    return "pass" if g["pass"] else "fail (" + ", ".join(k for k, ok in g["checks"].items() if not ok) + ")"
+
+
+def to_markdown(out: dict, title: str = "# PREMIA: documented strategies on the audited history",
+                module: str = "premia", tag: str = "PREMIA", sources: list[str] | None = None) -> str:
+    S = out["strategies"]
+    keys = list(S)
+    prof = [k for k in keys if S[k]["profitable"]]
+    tr_only = [k for k in keys if S[k]["gate_train"]["pass"] and not S[k]["profitable"]]
+    L = [title, "",
+         f"Generated {out['generated']} by `python -m app.lab.{module}` (`backend/app/lab/{module}.py`). The rules, data, "
+         f"costs, gates and prop replay were written in the module docstring and committed (\"Pre-register {tag}\") "
+         "before the first run. Nothing was tuned after it, and every result is shown.", "",
+         "Units: **R** = net P&L of one contract (after $1.50 per micro, $4.50 per NG contract, and 1 tick of slippage on "
+         "every entry and exit) divided by that market's typical daily move in dollars (the standard deviation of the "
+         "last 20 daily changes, known before the session). t is computed on the daily P&L summed over the strategy's "
+         "markets. Training: 2019-07-08 to 2023-12-29. Holdout: 2024-01-02 to 2026-12-01.", "",
+         "## Verdict", ""]
+    if prof:
+        L.append("Passed every gate (training and holdout): " + ", ".join(f"**{k} {S[k]['name']}**" for k in prof) + ".")
+    else:
+        L.append("**No strategy passed every gate.** None of these rules is shown as a trade.")
+    if tr_only:
+        L.append("")
+        L.append("Passed training but failed the holdout: " + ", ".join(f"{k} {S[k]['name']}" for k in tr_only) + ".")
+    fails = [k for k in keys if not S[k]["gate_train"]["pass"]]
+    if fails:
+        L.append("")
+        L.append("Failed training (failed for good, whatever the holdout shows): " + ", ".join(f"{k} {S[k]['name']}" for k in fails) + ".")
+    L += ["", "Gates: training t >= 2.5, PF >= 1.15, positive in most of the strategy's markets; holdout t >= 2.0, "
+          "PF >= 1.15, 100+ trades.", "", "## Training (2019-07 to 2023)", "",
+          "| | Strategy | Markets | Trades | t | PF | R / year | Sharpe | Markets + | Max DD (R) | Gate |",
+          "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for k in keys:
+        a = S[k]["train"]
+        L.append(f"| {k} | {S[k]['name']} | {' '.join(S[k]['markets'])} | {a.get('trades', 0)} | {_v(a.get('t'))} | "
+                 f"{_v(a.get('pf'))} | {_v(a.get('R_per_year'), 1)} | {_v(a.get('sharpe_annual'))} | "
+                 f"{a.get('markets_positive', 0)} of {len(S[k]['markets'])} | {_v(a.get('max_dd_R'), 1)} | {_gate(S[k]['gate_train'])} |")
+    L += ["", "## Holdout (2024 to 2026-12-01)", "",
+          "| | Strategy | Trades | t | PF | R / year | Sharpe | Markets + | Max DD (R) | Gate | Profitable |",
+          "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for k in keys:
+        b = S[k]["holdout"]
+        L.append(f"| {k} | {S[k]['name']} | {b.get('trades', 0)} | {_v(b.get('t'))} | {_v(b.get('pf'))} | "
+                 f"{_v(b.get('R_per_year'), 1)} | {_v(b.get('sharpe_annual'))} | {b.get('markets_positive', 0)} of "
+                 f"{len(S[k]['markets'])} | {_v(b.get('max_dd_R'), 1)} | {_gate(S[k]['gate_holdout'])} | "
+                 f"{'yes' if S[k]['profitable'] else 'no'} |")
+    years = sorted({int(y) for k in keys for part in ("train", "holdout") for y in S[k][part].get("by_year", {})})
+    L += ["", "## R by year", "", "| | " + " | ".join(str(y) for y in years) + " |", "|---|" + "---|" * len(years)]
+    for k in keys:
+        by = {**{int(y): v for y, v in S[k]["train"].get("by_year", {}).items()},
+              **{int(y): v for y, v in S[k]["holdout"].get("by_year", {}).items()}}
+        L.append(f"| {k} | " + " | ".join(_v(by.get(y), 1) for y in years) + " |")
+    L += ["", "2019 starts in July; 2026 ends on December 1.", "", "## R by market (training / holdout)", "",
+          "| | " + " | ".join(MARKETS) + " |", "|---|" + "---|" * len(MARKETS)]
+    for k in keys:
+        cells = []
+        for m in MARKETS:
+            a = S[k]["train"].get("by_market", {}).get(m)
+            b = S[k]["holdout"].get("by_market", {}).get(m)
+            cells.append(f"{_v(a['R'], 1)} / {_v(b['R'], 1)}" if a and b else "")
+        L.append(f"| {k} | " + " | ".join(cells) + " |")
+    sp = out["spa_train"]
+    L += ["", "## Data snooping (training)", "",
+          f"Hansen's SPA test over the {sp['variants']} training series ({sp['days']} days, {sp['bootstrap']} bootstrap "
+          f"draws): p = {sp['p_spa_c']} (White's reality check p = {sp['p_reality_check']}). A p-value under 0.05 means "
+          "the best of them beats zero after allowing for the number tried.", "",
+          "| | Annual Sharpe | Deflated Sharpe (probability the true Sharpe > 0 after the trials) |", "|---|---|---|"]
+    for k in keys:
+        d = S[k].get("deflated_sharpe_train") or {}
+        L.append(f"| {k} | {_v(d.get('annual_sharpe'))} | {_v(d.get('dsr'), 3)} |")
+    C = out.get("correlation_train", {})
+    if C:
+        L += ["", "## Correlation of daily R (training)", "", "| | " + " | ".join(keys) + " |", "|---|" + "---|" * len(keys)]
+        for a in keys:
+            L.append(f"| {a} | " + " | ".join(_v(C.get(b, {}).get(a)) for b in keys) + " |")
+    if out.get("portfolio"):
+        P = out["portfolio"]
+        a, b = P["train"], P["holdout"]
+        L += ["", "## Portfolio of the strategies that passed training", "",
+              f"Members: {', '.join(P['members'])}, equal R per trade.", "",
+              "| | Trades | t | PF | R / year | Sharpe | Max DD (R) |", "|---|---|---|---|---|---|---|",
+              f"| Training | {a['trades']} | {_v(a.get('t'))} | {_v(a.get('pf'))} | {_v(a.get('R_per_year'), 1)} | "
+              f"{_v(a.get('sharpe_annual'))} | {_v(a.get('max_dd_R'), 1)} |",
+              f"| Holdout | {b['trades']} | {_v(b.get('t'))} | {_v(b.get('pf'))} | {_v(b.get('R_per_year'), 1)} | "
+              f"{_v(b.get('sharpe_annual'))} | {_v(b.get('max_dd_R'), 1)} |", "",
+              f"Holdout gate: {_gate(P['gate_holdout'])}."]
+    if out.get("prop"):
+        L += ["", "## Prop replay", "",
+              "Evaluations of 60 sessions started on every session (50K accounts). The risk per trade k (share of the "
+              "firm's maximum drawdown per typical daily move) is chosen on evaluations that start in training; the "
+              "holdout is shown at that k beside a no-edge baseline (same days and sizes, each day's direction a fair "
+              "coin, 50 draws)."]
+        for key, firms in out["prop"].items():
+            name = "Portfolio" if key == "portfolio" else f"{key} {S[key]['name']}"
+            L += ["", f"### {name}", "",
+                  "| Firm | k (training) | Holdout pass % | Fail % | Neither % | Median days to pass | Coin flip pass % (5-95) |",
+                  "|---|---|---|---|---|---|---|"]
+            for firm, r in firms.items():
+                h = r["chosen_holdout"]
+                lo, hi = r["coin_flip_holdout_5_95"]
+                L.append(f"| {firm} | {int(round(100 * r['k_chosen_on_training']))}% | {h['pass_pct']} | {h['fail_pct']} | "
+                         f"{h['timeout_pct']} | {_v(h.get('median_days'), 0)} | {r['coin_flip_holdout_pass_pct']} ({lo}-{hi}) |")
+    ex = out.get("excluded_sessions", {})
+    if ex:
+        L += ["", "## Sessions left out (data audit)", "", "| | Roll lag | Source gap | Thin day |", "|---|---|---|---|"]
+        for m, c in ex.items():
+            L.append(f"| {m} | {c.get('lag', 0)} | {c.get('gap', 0)} | {c.get('thin', 0)} |")
+        L += ["", "See docs/DATA_AUDIT.md. A session can be in more than one column."]
+    if sources is not None:
+        return "\n".join(L + ["", "## Sources", ""] + sources + [""])
+    L += ["", "## Sources", "",
+          "- S1, S2: Boyarchenko, Larsen & Whelan (2023), *The Overnight Drift*, Review of Financial Studies "
+          "([NY Fed staff report 917](https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr917.pdf)); "
+          "the NY Fed's 2026 note that the drift has faded "
+          "([Liberty Street Economics](https://libertystreeteconomics.newyorkfed.org/2026/07/the-disappearing-overnight-drift/)).",
+          "- S3: Zarattini, Aziz & Barbon (2024), *Beat the Market: An Effective Intraday Momentum Strategy for the S&P500 "
+          "ETF (SPY)* ([summary](https://concretumgroup.com/beat-the-market-an-effective-intraday-momentum-strategy-for-sp500-etf-spy/)).",
+          "- S4: Baltussen, Da, Lammers & Martens (2021), *Hedging demand and market intraday momentum*, Journal of "
+          "Financial Economics 142(1) ([paper](https://www3.nd.edu/~zda/intramom.pdf)).",
+          "- S5, S6: Blose, Gondhalekar & Kort (2018), Journal of Economics and Finance 42(3) "
+          "([IDEAS](https://ideas.repec.org/a/spr/jecfin/v42y2018i3d10.1007_s12197-017-9403-0.html)).",
+          "- S7: Moskowitz, Ooi & Pedersen (2012), *Time series momentum*, JFE; Hurst, Ooi & Pedersen (2017), *A Century "
+          "of Evidence on Trend-Following Investing*.",
+          "- S8: Lakonishok & Smidt (1988), RFS; McConnell & Xu (2008), *Equity Returns at the Turn of the Month*, FAJ.", ""]
+    return "\n".join(L)
+
+
+def report() -> None:
+    out = json.loads(OUT_JSON.read_text())
+    OUT_MD.write_text(to_markdown(out))
+    print("written", OUT_MD)
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    report() if "--report" in sys.argv else main()

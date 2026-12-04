@@ -162,3 +162,19 @@ def test_prop_paths_and_coin_flip_keep_costs():
     assert p[0].tolist() == [90.0, -60.0, 120.0] and p[1].tolist() == [0.0, 0.0, 0.0]
     q = P.paths(D4, np.array([-1.0, 1.0]))
     assert q[0].tolist() == [-110.0, -130.0, 50.0]                                            # costs are paid either way
+
+
+def test_report_renders_every_strategy_and_the_verdict():
+    st = {"trades": 300, "days": 250, "t": 1.1, "pf": 1.05, "R_per_year": 3.0, "sharpe_annual": 0.3, "max_dd_R": -9.0,
+          "markets_positive": 2, "by_year": {"2024": 1.5}, "by_market": {"ES": {"trades": 100, "R": 1.0, "t": 0.5}}}
+    S = {}
+    for k, (name, src, mk) in P.STRATS.items():
+        S[k] = {"name": name, "source": src, "markets": mk, "train": st, "holdout": st,
+                "gate_train": {"checks": {"t>=2.5": False}, "pass": False}, "gate_holdout": {"checks": {"t>=2.0": False}, "pass": False},
+                "profitable": False, "deflated_sharpe_train": {"annual_sharpe": 0.3, "dsr": 0.2}}
+    out = {"generated": "2026-12-04", "strategies": S, "spa_train": {"variants": 9, "days": 1100, "bootstrap": 2000,
+           "p_spa_c": 0.4, "p_reality_check": 0.5}, "correlation_train": {k: {j: 0.1 for j in S} for k in S},
+           "excluded_sessions": {"ES": {"lag": 1, "gap": 2, "thin": 3}}}
+    md = P.to_markdown(out)
+    assert "No strategy passed every gate" in md and all(f"| {k} |" in md for k in P.STRATS)
+    assert "fail (t>=2.5)" in md and "## Prop replay" not in md

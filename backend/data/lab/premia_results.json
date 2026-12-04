@@ -1,0 +1,1200 @@
+{
+ "strategies": {
+  "S1": {
+   "name": "Overnight drift",
+   "source": "Boyarchenko, Larsen & Whelan (2023); Cliff, Cooper & Gulen (2008)",
+   "markets": [
+    "ES",
+    "NQ",
+    "YM"
+   ],
+   "train": {
+    "trades": 3245,
+    "days": 1093,
+    "R_total": -1.7,
+    "R_per_day": -0.0016,
+    "t": -0.03,
+    "pf": 0.998,
+    "win_days_pct": 52.5,
+    "R_per_year": -0.4,
+    "sharpe_annual": -0.01,
+    "max_dd_R": -87.1,
+    "worst_day_R": -7.86,
+    "worst_month_R": -13.77,
+    "markets_positive": 1,
+    "by_market": {
+     "ES": {
+      "trades": 1087,
+      "R": -3.4,
+      "t": -0.16
+     },
+     "NQ": {
+      "trades": 1081,
+      "R": 10.2,
+      "t": 0.53
+     },
+     "YM": {
+      "trades": 1077,
+      "R": -8.6,
+      "t": -0.41
+     }
+    },
+    "by_year": {
+     "2019": 17.5,
+     "2020": 29.3,
+     "2021": 14.8,
+     "2022": -41.7,
+     "2023": -21.6
+    },
+    "win_trades_pct": 51.9
+   },
+   "holdout": {
+    "trades": 2115,
+    "days": 710,
+    "R_total": 58.8,
+    "R_per_day": 0.0828,
+    "t": 1.24,
+    "pf": 1.138,
+    "win_days_pct": 54.2,
+    "R_per_year": 20.2,
+    "sharpe_annual": 0.73,
+    "max_dd_R": -35.4,
+    "worst_day_R": -7.73,
+    "worst_month_R": -13.27,
+    "markets_positive": 3,
+    "by_market": {
+     "ES": {
+      "trades": 706,
+      "R": 21.1,
+      "t": 1.26
+     },
+     "NQ": {
+      "trades": 703,
+      "R": 29.1,
+      "t": 1.73
+     },
+     "YM": {
+      "trades": 706,
+      "R": 8.5,
+      "t": 0.51
+     }
+    },
+    "by_year": {
+     "2024": 23.8,
+     "2025": 7.1,
+     "2026": 27.9
+    },
+    "win_trades_pct": 54.1
+   },
+   "gate_train": {
+    "checks": {
+     "t>=2.5": false,
+     "PF>=1.15": false,
+     "positive in >= 2 of 3": false
+    },
+    "pass": false
+   },
+   "gate_holdout": {
+    "checks": {
+     "t>=2.0": false,
+     "PF>=1.15": false,
+     "100+ trades": true
+    },
+    "pass": false
+   },
+   "profitable": false,
+   "deflated_sharpe_train": {
+    "daily_sharpe": -0.0009,
+    "annual_sharpe": -0.01,
+    "expected_max_sharpe_of_trials": 0.0705,
+    "dsr": 0.0076,
+    "trials": 9
+   }
+  },
+  "S2": {
+   "name": "Overnight drift after closing selling",
+   "source": "Boyarchenko, Larsen & Whelan (2023), inventory channel",
+   "markets": [
+    "ES",
+    "NQ",
+    "YM"
+   ],
+   "train": {
+    "trades": 1622,
+    "days": 631,
+    "R_total": 20.8,
+    "R_per_day": 0.033,
+    "t": 0.52,
+    "pf": 1.059,
+    "win_days_pct": 52.9,
+    "R_per_year": 4.7,
+    "sharpe_annual": 0.25,
+    "max_dd_R": -39.1,
+    "worst_day_R": -6.2,
+    "worst_month_R": -12.62,
+    "markets_positive": 2,
+    "by_market": {
+     "ES": {
+      "trades": 548,
+      "R": 0.2,
+      "t": 0.01
+     },
+     "NQ": {
+      "trades": 534,
+      "R": 24.4,
+      "t": 1.77
+     },
+     "YM": {
+      "trades": 540,
+      "R": -3.8,
+      "t": -0.27
+     }
+    },
+    "by_year": {
+     "2019": 0.5,
+     "2020": 38.9,
+     "2021": 2.1,
+     "2022": -14.5,
+     "2023": -6.2
+    },
+    "win_trades_pct": 54.5
+   },
+   "holdout": {
+    "trades": 1008,
+    "days": 424,
+    "R_total": 44.9,
+    "R_per_day": 0.1058,
+    "t": 1.55,
+    "pf": 1.235,
+    "win_days_pct": 56.6,
+    "R_per_year": 15.4,
+    "sharpe_annual": 0.91,
+    "max_dd_R": -25.1,
+    "worst_day_R": -6.17,
+    "worst_month_R": -8.45,
+    "markets_positive": 3,
+    "by_market": {
+     "ES": {
+      "trades": 334,
+      "R": 17.7,
+      "t": 1.66
+     },
+     "NQ": {
+      "trades": 326,
+      "R": 18.8,
+      "t": 1.68
+     },
+     "YM": {
+      "trades": 348,
+      "R": 8.4,
+      "t": 0.79
+     }
+    },
+    "by_year": {
+     "2024": 18.4,
+     "2025": 6.5,
+     "2026": 19.9
+    },
+    "win_trades_pct": 55.4
+   },
+   "gate_train": {
+    "checks": {
+     "t>=2.5": false,
+     "PF>=1.15": false,
+     "positive in >= 2 of 3": true
+    },
+    "pass": false
+   },
+   "gate_holdout": {
+    "checks": {
+     "t>=2.0": false,
+     "PF>=1.15": true,
+     "100+ trades": true
+    },
+    "pass": false
+   },
+   "profitable": false,
+   "deflated_sharpe_train": {
+    "daily_sharpe": 0.0151,
+    "annual_sharpe": 0.24,
+    "expected_max_sharpe_of_trials": 0.0705,
+    "dsr": 0.0301,
+    "trials": 9
+   }
+  },
+  "S3": {
+   "name": "Noise-area intraday momentum",
+   "source": "Zarattini, Aziz & Barbon (2024)",
+   "markets": [
+    "ES",
+    "NQ",
+    "YM"
+   ],
+   "train": {
+    "trades": 2766,
+    "days": 813,
+    "R_total": 68.5,
+    "R_per_day": 0.0842,
+    "t": 1.99,
+    "pf": 1.242,
+    "win_days_pct": 40.2,
+    "R_per_year": 15.5,
+    "sharpe_annual": 0.95,
+    "max_dd_R": -21.7,
+    "worst_day_R": -6.03,
+    "worst_month_R": -11.88,
+    "markets_positive": 2,
+    "by_market": {
+     "ES": {
+      "trades": 896,
+      "R": 36.1,
+      "t": 2.57
+     },
+     "NQ": {
+      "trades": 928,
+      "R": 34.1,
+      "t": 2.68
+     },
+     "YM": {
+      "trades": 942,
+      "R": -1.7,
+      "t": -0.12
+     }
+    },
+    "by_year": {
+     "2019": 1.7,
+     "2020": 18.1,
+     "2021": 12.8,
+     "2022": 14.0,
+     "2023": 21.9
+    },
+    "win_trades_pct": 39.0
+   },
+   "holdout": {
+    "trades": 1790,
+    "days": 539,
+    "R_total": 16.1,
+    "R_per_day": 0.0298,
+    "t": 0.53,
+    "pf": 1.084,
+    "win_days_pct": 38.4,
+    "R_per_year": 5.5,
+    "sharpe_annual": 0.31,
+    "max_dd_R": -19.5,
+    "worst_day_R": -4.2,
+    "worst_month_R": -7.66,
+    "markets_positive": 2,
+    "by_market": {
+     "ES": {
+      "trades": 617,
+      "R": 0.5,
+      "t": 0.04
+     },
+     "NQ": {
+      "trades": 568,
+      "R": 18.8,
+      "t": 1.55
+     },
+     "YM": {
+      "trades": 605,
+      "R": -3.2,
+      "t": -0.28
+     }
+    },
+    "by_year": {
+     "2024": 7.1,
+     "2025": 7.4,
+     "2026": 1.5
+    },
+    "win_trades_pct": 36.9
+   },
+   "gate_train": {
+    "checks": {
+     "t>=2.5": false,
+     "PF>=1.15": true,
+     "positive in >= 2 of 3": true
+    },
+    "pass": false
+   },
+   "gate_holdout": {
+    "checks": {
+     "t>=2.0": false,
+     "PF>=1.15": false,
+     "100+ trades": true
+    },
+    "pass": false
+   },
+   "profitable": false,
+   "deflated_sharpe_train": {
+    "daily_sharpe": 0.0583,
+    "annual_sharpe": 0.93,
+    "expected_max_sharpe_of_trials": 0.0705,
+    "dsr": 0.3321,
+    "trials": 9
+   }
+  },
+  "S4": {
+   "name": "Last-half-hour momentum",
+   "source": "Baltussen, Da, Lammers & Martens (2021)",
+   "markets": [
+    "ES",
+    "NQ",
+    "YM",
+    "GC",
+    "CL",
+    "NG"
+   ],
+   "train": {
+    "trades": 5857,
+    "days": 1055,
+    "R_total": -99.3,
+    "R_per_day": -0.0941,
+    "t": -3.87,
+    "pf": 0.721,
+    "win_days_pct": 42.9,
+    "R_per_year": -22.5,
+    "sharpe_annual": -1.84,
+    "max_dd_R": -105.9,
+    "worst_day_R": -4.07,
+    "worst_month_R": -9.71,
+    "markets_positive": 0,
+    "by_market": {
+     "ES": {
+      "trades": 1011,
+      "R": -9.0,
+      "t": -0.97
+     },
+     "NQ": {
+      "trades": 1007,
+      "R": -0.4,
+      "t": -0.05
+     },
+     "YM": {
+      "trades": 997,
+      "R": -20.7,
+      "t": -2.36
+     },
+     "GC": {
+      "trades": 987,
+      "R": -25.3,
+      "t": -6.05
+     },
+     "CL": {
+      "trades": 909,
+      "R": -18.8,
+      "t": -2.65
+     },
+     "NG": {
+      "trades": 946,
+      "R": -25.0,
+      "t": -3.14
+     }
+    },
+    "by_year": {
+     "2019": -10.7,
+     "2020": -18.5,
+     "2021": -43.3,
+     "2022": 4.0,
+     "2023": -30.8
+    },
+    "win_trades_pct": 46.6
+   },
+   "holdout": {
+    "trades": 3907,
+    "days": 701,
+    "R_total": -107.1,
+    "R_per_day": -0.1528,
+    "t": -6.48,
+    "pf": 0.502,
+    "win_days_pct": 38.9,
+    "R_per_year": -36.8,
+    "sharpe_annual": -3.8,
+    "max_dd_R": -107.2,
+    "worst_day_R": -2.83,
+    "worst_month_R": -7.34,
+    "markets_positive": 0,
+    "by_market": {
+     "ES": {
+      "trades": 653,
+      "R": -27.1,
+      "t": -4.26
+     },
+     "NQ": {
+      "trades": 653,
+      "R": -16.0,
+      "t": -2.96
+     },
+     "YM": {
+      "trades": 656,
+      "R": -18.2,
+      "t": -3.16
+     },
+     "GC": {
+      "trades": 659,
+      "R": -6.5,
+      "t": -1.9
+     },
+     "CL": {
+      "trades": 637,
+      "R": -18.8,
+      "t": -3.97
+     },
+     "NG": {
+      "trades": 649,
+      "R": -20.5,
+      "t": -3.64
+     }
+    },
+    "by_year": {
+     "2024": -29.8,
+     "2025": -32.2,
+     "2026": -45.1
+    },
+    "win_trades_pct": 43.7
+   },
+   "gate_train": {
+    "checks": {
+     "t>=2.5": false,
+     "PF>=1.15": false,
+     "positive in >= 4 of 6": false
+    },
+    "pass": false
+   },
+   "gate_holdout": {
+    "checks": {
+     "t>=2.0": false,
+     "PF>=1.15": false,
+     "100+ trades": true
+    },
+    "pass": false
+   },
+   "profitable": false,
+   "deflated_sharpe_train": {
+    "daily_sharpe": -0.1135,
+    "annual_sharpe": -1.8,
+    "expected_max_sharpe_of_trials": 0.0705,
+    "dsr": 0.0,
+    "trials": 9
+   }
+  },
+  "S5": {
+   "name": "Gold overnight",
+   "source": "Blose, Gondhalekar & Kort (2018)",
+   "markets": [
+    "GC"
+   ],
+   "train": {
+    "trades": 1057,
+    "days": 1057,
+    "R_total": -29.9,
+    "R_per_day": -0.0283,
+    "t": -1.39,
+    "pf": 0.889,
+    "win_days_pct": 50.2,
+    "R_per_year": -6.8,
+    "sharpe_annual": -0.66,
+    "max_dd_R": -43.5,
+    "worst_day_R": -3.7,
+    "worst_month_R": -5.35,
+    "markets_positive": 0,
+    "by_market": {
+     "GC": {
+      "trades": 1057,
+      "R": -29.9,
+      "t": -1.39
+     }
+    },
+    "by_year": {
+     "2019": -0.1,
+     "2020": 3.7,
+     "2021": -12.3,
+     "2022": -21.4,
+     "2023": 0.2
+    },
+    "win_trades_pct": 50.2
+   },
+   "holdout": {
+    "trades": 693,
+    "days": 693,
+    "R_total": 36.1,
+    "R_per_day": 0.0521,
+    "t": 1.9,
+    "pf": 1.218,
+    "win_days_pct": 57.4,
+    "R_per_year": 12.4,
+    "sharpe_annual": 1.11,
+    "max_dd_R": -8.8,
+    "worst_day_R": -3.68,
+    "worst_month_R": -2.47,
+    "markets_positive": 1,
+    "by_market": {
+     "GC": {
+      "trades": 693,
+      "R": 36.1,
+      "t": 1.9
+     }
+    },
+    "by_year": {
+     "2024": 8.6,
+     "2025": 24.5,
+     "2026": 3.0
+    },
+    "win_trades_pct": 57.4
+   },
+   "gate_train": {
+    "checks": {
+     "t>=2.5": false,
+     "PF>=1.15": false,
+     "positive in >= 1 of 1": false
+    },
+    "pass": false
+   },
+   "gate_holdout": {
+    "checks": {
+     "t>=2.0": false,
+     "PF>=1.15": true,
+     "100+ trades": true
+    },
+    "pass": false
+   },
+   "profitable": false,
+   "deflated_sharpe_train": {
+    "daily_sharpe": -0.0409,
+    "annual_sharpe": -0.65,
+    "expected_max_sharpe_of_trials": 0.0705,
+    "dsr": 0.0001,
+    "trials": 9
+   }
+  },
+  "S6": {
+   "name": "Gold day-session short",
+   "source": "Blose, Gondhalekar & Kort (2018)",
+   "markets": [
+    "GC"
+   ],
+   "train": {
+    "trades": 1059,
+    "days": 1059,
+    "R_total": -18.4,
+    "R_per_day": -0.0174,
+    "t": -0.73,
+    "pf": 0.941,
+    "win_days_pct": 47.3,
+    "R_per_year": -4.2,
+    "sharpe_annual": -0.35,
+    "max_dd_R": -29.0,
+    "worst_day_R": -2.67,
+    "worst_month_R": -7.48,
+    "markets_positive": 0,
+    "by_market": {
+     "GC": {
+      "trades": 1059,
+      "R": -18.4,
+      "t": -0.73
+     }
+    },
+    "by_year": {
+     "2019": -3.1,
+     "2020": -8.7,
+     "2021": -2.0,
+     "2022": -8.7,
+     "2023": 4.0
+    },
+    "win_trades_pct": 47.3
+   },
+   "holdout": {
+    "trades": 695,
+    "days": 695,
+    "R_total": 8.6,
+    "R_per_day": 0.0124,
+    "t": 0.46,
+    "pf": 1.051,
+    "win_days_pct": 49.2,
+    "R_per_year": 3.0,
+    "sharpe_annual": 0.27,
+    "max_dd_R": -22.0,
+    "worst_day_R": -3.06,
+    "worst_month_R": -8.45,
+    "markets_positive": 1,
+    "by_market": {
+     "GC": {
+      "trades": 695,
+      "R": 8.6,
+      "t": 0.46
+     }
+    },
+    "by_year": {
+     "2024": 0.7,
+     "2025": -6.9,
+     "2026": 14.8
+    },
+    "win_trades_pct": 49.2
+   },
+   "gate_train": {
+    "checks": {
+     "t>=2.5": false,
+     "PF>=1.15": false,
+     "positive in >= 1 of 1": false
+    },
+    "pass": false
+   },
+   "gate_holdout": {
+    "checks": {
+     "t>=2.0": false,
+     "PF>=1.15": false,
+     "100+ trades": true
+    },
+    "pass": false
+   },
+   "profitable": false,
+   "deflated_sharpe_train": {
+    "daily_sharpe": -0.0213,
+    "annual_sharpe": -0.34,
+    "expected_max_sharpe_of_trials": 0.0705,
+    "dsr": 0.0009,
+    "trials": 9
+   }
+  },
+  "S7": {
+   "name": "Time-series momentum",
+   "source": "Moskowitz, Ooi & Pedersen (2012); Hurst, Ooi & Pedersen (2017)",
+   "markets": [
+    "ES",
+    "NQ",
+    "YM",
+    "GC",
+    "CL",
+    "NG"
+   ],
+   "train": {
+    "trades": 4993,
+    "days": 870,
+    "R_total": -33.9,
+    "R_per_day": -0.0389,
+    "t": -0.44,
+    "pf": 0.961,
+    "win_days_pct": 51.3,
+    "R_per_year": -9.8,
+    "sharpe_annual": -0.24,
+    "max_dd_R": -101.4,
+    "worst_day_R": -15.73,
+    "worst_month_R": -25.64,
+    "markets_positive": 3,
+    "by_market": {
+     "ES": {
+      "trades": 855,
+      "R": -4.2,
+      "t": -0.18
+     },
+     "NQ": {
+      "trades": 849,
+      "R": 8.7,
+      "t": 0.37
+     },
+     "YM": {
+      "trades": 847,
+      "R": -15.0,
+      "t": -0.67
+     },
+     "GC": {
+      "trades": 830,
+      "R": -29.0,
+      "t": -1.3
+     },
+     "CL": {
+      "trades": 792,
+      "R": 3.2,
+      "t": 0.14
+     },
+     "NG": {
+      "trades": 820,
+      "R": 2.4,
+      "t": 0.1
+     }
+    },
+    "by_year": {
+     "2020": -11.8,
+     "2021": 1.4,
+     "2022": -37.6,
+     "2023": 14.2
+    },
+    "win_trades_pct": 50.3
+   },
+   "holdout": {
+    "trades": 4197,
+    "days": 728,
+    "R_total": -53.6,
+    "R_per_day": -0.0737,
+    "t": -0.72,
+    "pf": 0.928,
+    "win_days_pct": 54.4,
+    "R_per_year": -18.4,
+    "sharpe_annual": -0.42,
+    "max_dd_R": -79.0,
+    "worst_day_R": -14.33,
+    "worst_month_R": -23.05,
+    "markets_positive": 2,
+    "by_market": {
+     "ES": {
+      "trades": 706,
+      "R": -5.5,
+      "t": -0.22
+     },
+     "NQ": {
+      "trades": 703,
+      "R": 0.3,
+      "t": 0.01
+     },
+     "YM": {
+      "trades": 706,
+      "R": -12.5,
+      "t": -0.54
+     },
+     "GC": {
+      "trades": 693,
+      "R": 33.8,
+      "t": 1.37
+     },
+     "CL": {
+      "trades": 689,
+      "R": -32.1,
+      "t": -1.39
+     },
+     "NG": {
+      "trades": 700,
+      "R": -37.6,
+      "t": -2.01
+     }
+    },
+    "by_year": {
+     "2024": -42.8,
+     "2025": 6.9,
+     "2026": -17.8
+    },
+    "win_trades_pct": 50.8
+   },
+   "gate_train": {
+    "checks": {
+     "t>=2.5": false,
+     "PF>=1.15": false,
+     "positive in >= 4 of 6": false
+    },
+    "pass": false
+   },
+   "gate_holdout": {
+    "checks": {
+     "t>=2.0": false,
+     "PF>=1.15": false,
+     "100+ trades": true
+    },
+    "pass": false
+   },
+   "profitable": false,
+   "deflated_sharpe_train": {
+    "daily_sharpe": -0.0129,
+    "annual_sharpe": -0.2,
+    "expected_max_sharpe_of_trials": 0.0705,
+    "dsr": 0.0022,
+    "trials": 9
+   }
+  },
+  "S8": {
+   "name": "Turn of the month",
+   "source": "Lakonishok & Smidt (1988); McConnell & Xu (2008)",
+   "markets": [
+    "ES",
+    "NQ",
+    "YM"
+   ],
+   "train": {
+    "trades": 601,
+    "days": 201,
+    "R_total": -2.8,
+    "R_per_day": -0.0138,
+    "t": -0.05,
+    "pf": 0.99,
+    "win_days_pct": 51.2,
+    "R_per_year": -0.6,
+    "sharpe_annual": -0.03,
+    "max_dd_R": -49.8,
+    "worst_day_R": -15.75,
+    "worst_month_R": -21.2,
+    "markets_positive": 1,
+    "by_market": {
+     "ES": {
+      "trades": 201,
+      "R": -2.8,
+      "t": -0.15
+     },
+     "NQ": {
+      "trades": 201,
+      "R": 1.1,
+      "t": 0.06
+     },
+     "YM": {
+      "trades": 199,
+      "R": -1.1,
+      "t": -0.06
+     }
+    },
+    "by_year": {
+     "2019": -44.4,
+     "2020": 41.4,
+     "2021": -10.9,
+     "2022": -6.0,
+     "2023": 17.1
+    },
+    "win_trades_pct": 51.7
+   },
+   "holdout": {
+    "trades": 396,
+    "days": 132,
+    "R_total": 9.0,
+    "R_per_day": 0.0683,
+    "t": 0.23,
+    "pf": 1.055,
+    "win_days_pct": 56.8,
+    "R_per_year": 3.1,
+    "sharpe_annual": 0.14,
+    "max_dd_R": -35.3,
+    "worst_day_R": -11.45,
+    "worst_month_R": -14.3,
+    "markets_positive": 3,
+    "by_market": {
+     "ES": {
+      "trades": 132,
+      "R": 1.4,
+      "t": 0.1
+     },
+     "NQ": {
+      "trades": 132,
+      "R": 2.1,
+      "t": 0.15
+     },
+     "YM": {
+      "trades": 132,
+      "R": 5.5,
+      "t": 0.4
+     }
+    },
+    "by_year": {
+     "2024": -22.7,
+     "2025": -10.6,
+     "2026": 42.3
+    },
+    "win_trades_pct": 55.6
+   },
+   "gate_train": {
+    "checks": {
+     "t>=2.5": false,
+     "PF>=1.15": false,
+     "positive in >= 2 of 3": false
+    },
+    "pass": false
+   },
+   "gate_holdout": {
+    "checks": {
+     "t>=2.0": false,
+     "PF>=1.15": false,
+     "100+ trades": true
+    },
+    "pass": false
+   },
+   "profitable": false,
+   "deflated_sharpe_train": {
+    "daily_sharpe": -0.0016,
+    "annual_sharpe": -0.02,
+    "expected_max_sharpe_of_trials": 0.0705,
+    "dsr": 0.007,
+    "trials": 9
+   }
+  },
+  "P7": {
+   "name": "All-premia portfolio (no selection)",
+   "source": "equal-R sum of S1, S3, S4, S5, S6, S7, S8",
+   "markets": [
+    "ES",
+    "NQ",
+    "YM",
+    "GC",
+    "CL",
+    "NG"
+   ],
+   "train": {
+    "trades": 19578,
+    "days": 1107,
+    "R_total": -117.5,
+    "R_per_day": -0.1061,
+    "t": -0.87,
+    "pf": 0.929,
+    "win_days_pct": 49.4,
+    "R_per_year": -26.6,
+    "sharpe_annual": -0.42,
+    "max_dd_R": -245.6,
+    "worst_day_R": -29.6,
+    "worst_month_R": -33.95,
+    "markets_positive": 2,
+    "by_market": {
+     "ES": {
+      "trades": 4050,
+      "R": 16.7,
+      "t": 0.35
+     },
+     "NQ": {
+      "trades": 4066,
+      "R": 53.7,
+      "t": 1.21
+     },
+     "YM": {
+      "trades": 4062,
+      "R": -47.1,
+      "t": -1.07
+     },
+     "GC": {
+      "trades": 3933,
+      "R": -102.6,
+      "t": -2.63
+     },
+     "CL": {
+      "trades": 1701,
+      "R": -15.6,
+      "t": -0.65
+     },
+     "NG": {
+      "trades": 1766,
+      "R": -22.6,
+      "t": -0.96
+     }
+    },
+    "by_year": {
+     "2019": -38.9,
+     "2020": 53.5,
+     "2021": -39.6,
+     "2022": -97.4,
+     "2023": 5.0
+    },
+    "win_trades_pct": 47.7
+   },
+   "holdout": {
+    "trades": 13793,
+    "days": 728,
+    "R_total": -32.2,
+    "R_per_day": -0.0442,
+    "t": -0.26,
+    "pf": 0.974,
+    "win_days_pct": 50.7,
+    "R_per_year": -11.0,
+    "sharpe_annual": -0.15,
+    "max_dd_R": -102.8,
+    "worst_day_R": -35.78,
+    "worst_month_R": -43.86,
+    "markets_positive": 2,
+    "by_market": {
+     "ES": {
+      "trades": 2814,
+      "R": -9.7,
+      "t": -0.22
+     },
+     "NQ": {
+      "trades": 2759,
+      "R": 34.4,
+      "t": 0.79
+     },
+     "YM": {
+      "trades": 2805,
+      "R": -19.9,
+      "t": -0.47
+     },
+     "GC": {
+      "trades": 2740,
+      "R": 72.1,
+      "t": 2.03
+     },
+     "CL": {
+      "trades": 1326,
+      "R": -50.9,
+      "t": -2.17
+     },
+     "NG": {
+      "trades": 1349,
+      "R": -58.1,
+      "t": -2.99
+     }
+    },
+    "by_year": {
+     "2024": -55.1,
+     "2025": -3.8,
+     "2026": 26.7
+    },
+    "win_trades_pct": 47.9
+   },
+   "gate_train": {
+    "checks": {
+     "t>=2.5": false,
+     "PF>=1.15": false,
+     "positive in >= 4 of 6": false
+    },
+    "pass": false
+   },
+   "gate_holdout": {
+    "checks": {
+     "t>=2.0": false,
+     "PF>=1.15": false,
+     "100+ trades": true
+    },
+    "pass": false
+   },
+   "profitable": false,
+   "deflated_sharpe_train": {
+    "daily_sharpe": -0.0256,
+    "annual_sharpe": -0.41,
+    "expected_max_sharpe_of_trials": 0.0705,
+    "dsr": 0.0005,
+    "trials": 9
+   }
+  }
+ },
+ "spa_train": {
+  "T": 2.255,
+  "variants": 9,
+  "days": 1160,
+  "bootstrap": 2000,
+  "p_spa_c": 0.087,
+  "p_reality_check": 0.0975
+ },
+ "correlation_train": {
+  "S1": {
+   "S1": 1.0,
+   "S2": 0.74,
+   "S3": 0.02,
+   "S4": 0.06,
+   "S5": 0.01,
+   "S6": 0.0,
+   "S7": 0.14,
+   "S8": 0.25,
+   "P7": 0.63
+  },
+  "S2": {
+   "S1": 0.74,
+   "S2": 1.0,
+   "S3": 0.02,
+   "S4": 0.06,
+   "S5": 0.05,
+   "S6": 0.01,
+   "S7": 0.12,
+   "S8": 0.18,
+   "P7": 0.48
+  },
+  "S3": {
+   "S1": 0.02,
+   "S2": 0.02,
+   "S3": 1.0,
+   "S4": 0.08,
+   "S5": -0.01,
+   "S6": -0.04,
+   "S7": -0.07,
+   "S8": -0.17,
+   "P7": 0.16
+  },
+  "S4": {
+   "S1": 0.06,
+   "S2": 0.06,
+   "S3": 0.08,
+   "S4": 1.0,
+   "S5": 0.01,
+   "S6": -0.08,
+   "S7": -0.01,
+   "S8": 0.07,
+   "P7": 0.24
+  },
+  "S5": {
+   "S1": 0.01,
+   "S2": 0.05,
+   "S3": -0.01,
+   "S4": 0.01,
+   "S5": 1.0,
+   "S6": -0.05,
+   "S7": 0.09,
+   "S8": -0.04,
+   "P7": 0.19
+  },
+  "S6": {
+   "S1": 0.0,
+   "S2": 0.01,
+   "S3": -0.04,
+   "S4": -0.08,
+   "S5": -0.05,
+   "S6": 1.0,
+   "S7": -0.1,
+   "S8": 0.06,
+   "P7": 0.12
+  },
+  "S7": {
+   "S1": 0.14,
+   "S2": 0.12,
+   "S3": -0.07,
+   "S4": -0.01,
+   "S5": 0.09,
+   "S6": -0.1,
+   "S7": 1.0,
+   "S8": 0.12,
+   "P7": 0.66
+  },
+  "S8": {
+   "S1": 0.25,
+   "S2": 0.18,
+   "S3": -0.17,
+   "S4": 0.07,
+   "S5": -0.04,
+   "S6": 0.06,
+   "S7": 0.12,
+   "S8": 1.0,
+   "P7": 0.54
+  },
+  "P7": {
+   "S1": 0.63,
+   "S2": 0.48,
+   "S3": 0.16,
+   "S4": 0.24,
+   "S5": 0.19,
+   "S6": 0.12,
+   "S7": 0.66,
+   "S8": 0.54,
+   "P7": 1.0
+  }
+ },
+ "generated": "2026-12-04 04:30 UTC",
+ "excluded_sessions": {
+  "ES": {
+   "lag": 37,
+   "gap": 1,
+   "thin": 2
+  },
+  "NQ": {
+   "lag": 46,
+   "gap": 3,
+   "thin": 3
+  },
+  "YM": {
+   "lag": 43,
+   "gap": 5,
+   "thin": 4
+  },
+  "GC": {
+   "lag": 70,
+   "gap": 37,
+   "thin": 17
+  },
+  "CL": {
+   "lag": 125,
+   "gap": 13,
+   "thin": 3
+  },
+  "NG": {
+   "lag": 92,
+   "gap": 6,
+   "thin": 3
+  }
+ },
+ "passed_training": []
+}
