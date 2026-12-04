@@ -68,8 +68,25 @@ tools that use what the research did measure (daily regime, noise, release behav
 logged forward in `app/lab/shadow.py`; it may only become a signal if its pre-registered verdict is CONFIRMED and it then
 passes this standard's gates.
 
+2026-12-04: after a full data audit (docs/DATA_AUDIT.md), twelve documented, prop-compatible strategies from the
+literature were pre-registered and run once:
+- overnight drift, with and without the closing-selling filter;
+- noise-area intraday momentum, on the indices and on the commodities;
+- last-half-hour momentum;
+- the gold overnight and day sessions;
+- time-series momentum;
+- turn of the month;
+- FOMC-cycle weeks;
+- daily index reversal;
+- a no-selection portfolio of all of them.
+
+None passed (docs/PREMIA.md, docs/PREMIA2.md); Hansen's SPA over the twelve gives p = 0.11. Costs (about 0.015-0.02
+R per round trip) and the daily flat rule remove what the published effects still earn. Do not re-test these rules
+with new parameters on the same data: a variant needs a forward record.
+
 ## 6. Re-running
 `cd backend && python -m app.lab.study` (hourly lab), `python -m app.lab.study5` (5-minute lab; needs 250+ sessions of 1-minute
 history), `python -m app.lab.search5`, `python -m app.lab.search_tf`, `python -m app.lab.search_mkt`, `python -m app.lab.events`,
-`python -m app.lab.ml`, `python -m app.lab.shadow` (forward log), and for the retired signals `python -m app.chameleon.core`,
+`python -m app.lab.ml`, `python -m app.lab.shadow` (forward log), `python -m app.data.audit` (data audit),
+`python -m app.lab.premia` and `python -m app.lab.premia2` (documented premia; `--report` rewrites the docs only), and for the retired signals `python -m app.chameleon.core`,
 `python -m app.wizard.product`.

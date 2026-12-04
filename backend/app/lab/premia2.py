@@ -285,8 +285,9 @@ SOURCES = [
 
 def report() -> None:
     out = json.loads(OUT_JSON.read_text())
+    notes_md = P.OUT_MD.parent / "PREMIA2_NOTES.md"
     md = P.to_markdown(out, title="# PREMIA-2: a second batch of documented strategies", module="premia2",
-                       tag="PREMIA-2", sources=SOURCES)
+                       tag="PREMIA-2", sources=SOURCES, notes=notes_md.read_text() if notes_md.exists() else None)
     OUT_MD.write_text(md)
     print("written", OUT_MD)
 

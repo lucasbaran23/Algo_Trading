@@ -14,6 +14,15 @@ MVP markets: ES NQ YM GC CL NG (+ micros). Tests: `cd backend && python -m pytes
   futures uses roll-adjusted prices (`app.lab.rolls.adjusted_m1`: Databento's `.v.0` switches contract at 00:00 UTC,
   mid-session; docs/INNOUT.md section 12), and on Databento's days only Databento bars are kept
   (`intraday.databento_only_on_its_days`). The old CHAMELEON / WIZARD signals failed revalidation and stay paused.
+- **Data audit (2026-12-04)**: every bar consumer goes through `intraday.clean` (whole bars only, no prints inside the
+  17:00-18:00 halt, prices on the tick grid). Research leaves out the sessions `audit.excluded_sessions` flags:
+  - Databento's roll lag: the expiring contract stays in `.v.0` 1-3 sessions after the volume moved;
+  - source gaps over 30 minutes;
+  - thin days.
+
+  Re-run `python -m app.data.audit` after any data change (docs/DATA_AUDIT.md). The liquid-roll splice
+  (`rolls.fetch_next` / `rolls.liquid`) replaces the roll-lag exclusion once the owner approves its data purchase
+  (about $7); never spend Databento credit without that approval.
 - **CHAMELEON and WIZARD today are risk tools, not signals** (`backend/app/risk/`, `frontend/chameleon.js`):
   CHAMELEON = adaptive market playbook (daily regime, noise-based minimum stop, release lockouts, micro sizing);
   WIZARD = prop pass planner (Monte Carlo of the trader's own stats under the firm's rules). The ES/NQ research lead
@@ -30,6 +39,10 @@ MVP markets: ES NQ YM GC CL NG (+ micros). Tests: `cd backend && python -m pytes
 - **Research code** lives in `backend/app/lab/` (hourly engine, strategy library, study) and `backend/app/research/`.
   Add new strategies to `app/lab/strategies.py` (+ grid) and run them through `app/lab/study.py`; parameter optimisation
   goes through `app/lab/search.py` (pre-registered grid, walk-forward, SPA/PBO/deflated Sharpe on decidable variants).
+- **Documented premia (2026-12-04)**: PREMIA and PREMIA-2 (`app/lab/premia.py`, `app/lab/premia2.py`,
+  docs/PREMIA.md, docs/PREMIA2.md) ran twelve literature strategies, pre-registered and committed before their runs,
+  on the audited data. None passed. Never show them as trades, and never re-tune them on the same data. New
+  documented rules go in a new pre-registered batch whose snooping statistics count every earlier trial.
 - **A strategy that one day passes every gate ships in the signal layout** (`backend/app/chameleon/`, `backend/app/wizard/product.py`,
   `frontend/chameleon.js`): orders + suggested size + hypothetical holdout backtest, method hidden, Premium-gated
   (`PREMIUM_SETUPS` in `backend/app/main.py`, `FEATURE_PATHS` / `VIEW_TIERS` in `backend/app/accounts/tiers.py`).

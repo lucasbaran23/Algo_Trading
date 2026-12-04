@@ -564,7 +564,8 @@ def _gate(g: dict) -> str:
 
 
 def to_markdown(out: dict, title: str = "# PREMIA: documented strategies on the audited history",
-                module: str = "premia", tag: str = "PREMIA", sources: list[str] | None = None) -> str:
+                module: str = "premia", tag: str = "PREMIA", sources: list[str] | None = None,
+                notes: str | None = None) -> str:
     S = out["strategies"]
     keys = list(S)
     prof = [k for k in keys if S[k]["profitable"]]
@@ -590,7 +591,10 @@ def to_markdown(out: dict, title: str = "# PREMIA: documented strategies on the 
         L.append("")
         L.append("Failed training (failed for good, whatever the holdout shows): " + ", ".join(f"{k} {S[k]['name']}" for k in fails) + ".")
     L += ["", "Gates: training t >= 2.5, PF >= 1.15, positive in most of the strategy's markets; holdout t >= 2.0, "
-          "PF >= 1.15, 100+ trades.", "", "## Training (2019-07 to 2023)", "",
+          "PF >= 1.15, 100+ trades."]
+    if notes:
+        L += ["", notes.strip()]
+    L += ["", "## Training (2019-07 to 2023)", "",
           "| | Strategy | Markets | Trades | t | PF | R / year | Sharpe | Markets + | Max DD (R) | Gate |",
           "|---|---|---|---|---|---|---|---|---|---|---|"]
     for k in keys:
@@ -688,9 +692,13 @@ def to_markdown(out: dict, title: str = "# PREMIA: documented strategies on the 
     return "\n".join(L)
 
 
+NOTES_MD = ROOT.parent / "docs" / "PREMIA_NOTES.md"
+
+
 def report() -> None:
     out = json.loads(OUT_JSON.read_text())
-    OUT_MD.write_text(to_markdown(out))
+    notes = NOTES_MD.read_text() if NOTES_MD.exists() else None
+    OUT_MD.write_text(to_markdown(out, notes=notes))
     print("written", OUT_MD)
 
 
