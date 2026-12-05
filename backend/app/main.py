@@ -279,6 +279,12 @@ async def lifespan(_app: FastAPI):
                 lab.basket(hub.md)
             except Exception as e:  # noqa: BLE001
                 log.warning("Warm-up of the playbook / signal basket failed: %s", e)
+            from .risk import bracket, playbook as pbk    # the bracket planner's history (past sessions as tick grids)
+            for m in pbk.MARKETS:
+                try:
+                    bracket.history(hub.md, m)
+                except Exception as e:  # noqa: BLE001
+                    log.warning("Warm-up of the bracket planner failed for %s: %s", m, e)
         threading.Thread(target=_warm, name="playbook-warmup", daemon=True).start()
     if os.getenv("TV_IMPORT_DIR"):
         import threading
@@ -1327,24 +1333,65 @@ async def prop_size(body: SizeIn, request: Request):
     return _ws(request).prop.risk_size(_sym(body.symbol), body.stop_ticks, body.risk_pct, hub.prices())
 
 
+class BracketIn(BaseModel):
+    symbol: str
+    side: str = "BUY"                       # BUY / SELL
+    price: float | None = None              # the limit price; none = a market order
+    risk_pct: float = Field(default=20, gt=0, le=100)
+    flat_time: str = "16:10"                # the firm's close-out, New York time
+    stop_ticks: int | None = Field(default=None, gt=0)      # the trader's own stop / target (otherwise picked)
+    target_ticks: int | None = Field(default=None, gt=0)
+
+
+@app.post("/api/prop/bracket")
+def prop_bracket(body: BracketIn, request: Request):
+    """The automatic stop and target for the trader's own limit (or market) order: stop just outside the normal
+    15-minute swing, target 2R (shorter late in the session), size under the account's rules, and how the same order
+    went at the same time of day in past sessions (app/risk/bracket.py, docs/BRACKET_PLANNER.md). Decision support,
+    not a signal."""
+    from .risk import bracket
+    w = _ws(request)
+    try:
+        return _clean(bracket.plan(hub.md, w.prop, _sym(body.symbol), body.side, body.price, body.risk_pct,
+                                   body.flat_time, body.stop_ticks, body.target_ticks, hub.prices()))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 @app.post("/api/orders")
 async def place_order(body: OrderIn, request: Request):
     w = _ws(request)
     sym = _sym(body.symbol)
-    qty = body.qty if body.side.upper() == "BUY" else -body.qty
+    side = body.side.upper()
+    if side not in ("BUY", "SELL"):
+        raise HTTPException(400, "side must be BUY or SELL")
+    otype = body.type.upper()
+    if otype not in ("MARKET", "LIMIT", "STOP"):
+        raise HTTPException(400, "type must be MARKET, LIMIT or STOP")
+    price = None
+    if otype != "MARKET":
+        if body.price is None or not math.isfinite(body.price) or body.price <= 0:
+            raise HTTPException(400, f"A {otype.lower()} order needs a price.")
+        from .risk.bracket import on_grid
+        price = on_grid(body.price, universe.get(sym).tick_size)
+    qty = body.qty if side == "BUY" else -body.qty
     check = w.prop.pre_trade_check(sym, qty, body.stop_ticks, hub.prices())
     if body.route == "live":
         if acct_auth.auth_on():                    # hosted: live routing needs per-user broker links (Ultimate)
             raise HTTPException(403, "Live routing in the hosted app is coming with broker linking (Ultimate).")
         if not hub.live_broker:
             raise HTTPException(403, "Live routing disabled. Set LIVE_TRADING_ENABLED=true and BROKER.")
+        if body.stop_ticks or body.target_ticks:   # the adapters send the entry only: never drop a stop silently
+            raise HTTPException(409, {"message": "Live routing sends the entry only: the broker adapters do not send "
+                                                 "stop / target legs yet. Place the bracket on your platform, or send "
+                                                 "the entry without one and set it there.", **check})
         if not check["ok"]:
             raise HTTPException(409, {"message": "Pre-trade risk check failed", **check})
-        o = hub.live_broker.place(Order(sym, qty, body.type.upper(), body.price, body.stop_ticks, body.target_ticks))
+        o = hub.live_broker.place(Order(sym, qty, otype, price))
         return {"order": o.to_dict(), "check": check}
     if not check["ok"] and not body.override:
         raise HTTPException(409, {"message": "Pre-trade risk check failed", **check})
-    o = w.paper.place(Order(sym, qty, body.type.upper(), body.price, body.stop_ticks, body.target_ticks))
+    o = w.paper.place(Order(sym, qty, otype, price, body.stop_ticks, body.target_ticks))
     w.save()
     return _clean({"order": o.to_dict(), "check": check, "prop": w.light(hub.prices())})
 

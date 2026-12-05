@@ -101,30 +101,36 @@ class PaperBroker(BrokerAdapter):
     def _fill(self, o: Order, px: float) -> Order:
         c = universe.get(o.symbol)
         slip = self.slippage_ticks * c.tick_size * (1 if o.qty > 0 else -1) if o.type != "LIMIT" else 0
-        o.fill_price = round(px + slip, 6)
+        inv = round(1 / c.tick_size)
+        o.fill_price = float(round((px + slip) * inv)) / inv           # on the tick grid
         o.status = "FILLED"
         self.on_fill(o)
         self.log.append(o)
         return o
 
     def place(self, order: Order) -> Order:
-        c = universe.get(order.symbol)
-        last = self.get_price(order.symbol)
         if order.type == "MARKET":
-            self._fill(order, last)
-            sign = 1 if order.qty > 0 else -1
-            if order.stop_ticks:
-                self.working_add(Order(order.symbol, -order.qty, "STOP",
-                                       round(order.fill_price - sign * order.stop_ticks * c.tick_size, 6),
-                                       parent=order.id))
-            if order.target_ticks:
-                self.working_add(Order(order.symbol, -order.qty, "LIMIT",
-                                       round(order.fill_price + sign * order.target_ticks * c.tick_size, 6),
-                                       parent=order.id))
+            self._fill(order, self.get_price(order.symbol))
+            self._attach_brackets(order)
         else:
             order.status = "WORKING"
             self.working[order.id] = order
         return order
+
+    def _attach_brackets(self, entry: Order) -> None:
+        """The stop and target legs (one OCO pair) of a filled entry, `stop_ticks` / `target_ticks` from its fill price,
+        on the tick grid. Market entries get them at once, limit and stop entries when they fill."""
+        c = universe.get(entry.symbol)
+        sign = 1 if entry.qty > 0 else -1
+        inv = round(1 / c.tick_size)
+
+        def px(n_ticks: int) -> float:
+            return float(round(entry.fill_price * inv) + sign * n_ticks) / inv
+
+        if entry.stop_ticks:
+            self.working_add(Order(entry.symbol, -entry.qty, "STOP", px(-entry.stop_ticks), parent=entry.id))
+        if entry.target_ticks:
+            self.working_add(Order(entry.symbol, -entry.qty, "LIMIT", px(entry.target_ticks), parent=entry.id))
 
     def working_add(self, o: Order) -> None:
         o.status = "WORKING"
@@ -157,6 +163,8 @@ class PaperBroker(BrokerAdapter):
                     for sid, s in list(self.working.items()):
                         if s.parent == o.parent:
                             self.cancel(sid)
+                else:         # a limit / stop entry: its bracket starts now
+                    self._attach_brackets(o)
         return filled
 
     def account_snapshot(self) -> dict:

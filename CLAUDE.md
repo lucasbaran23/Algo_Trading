@@ -36,6 +36,14 @@ MVP markets: ES NQ YM GC CL NG (+ micros). Tests: `cd backend && python -m pytes
   strategies (pre-registered online ridge with forgetting, arms only when prediction - 1 SE > 0, otherwise stands aside);
   paper only, forward record in `backend/data/agent/log.json` with a pre-registered verdict after 250 trades; never
   present its decisions as trades. Changing its rules restarts the forward record.
+- **Bracket planner** (`backend/app/risk/bracket.py`, `POST /api/prop/bracket`, `frontend/ticket.js`,
+  docs/BRACKET_PLANNER.md): the PROP ticket's automatic stop, target and size for the trader's own limit or market order.
+  - The picks: the stop is CHAMELEON's noise stop; the target is 2R, shorter late in the session; the size follows the
+    account's rules.
+  - The odds: the same order replayed at the same time of day on about a year of sessions, with distances scaled to
+    each day's noise. Fills are on 1-minute bars in whole ticks, worst case inside a bar.
+  - It is decision support: never present a target length as an edge.
+  - Live adapters send entries only, so live orders with a bracket are refused.
 - **Research code** lives in `backend/app/lab/` (hourly engine, strategy library, study) and `backend/app/research/`.
   Add new strategies to `app/lab/strategies.py` (+ grid) and run them through `app/lab/study.py`; parameter optimisation
   goes through `app/lab/search.py` (pre-registered grid, walk-forward, SPA/PBO/deflated Sharpe on decidable variants).

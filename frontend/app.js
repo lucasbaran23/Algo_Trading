@@ -406,6 +406,31 @@ const VIEWS = {
     const defStop = pre ? pre.stop : Math.max(4, Math.round(lv.atr_ticks * 0.2));
     const tSym = pre ? pre.symbol : sym;
     v.innerHTML = `<div class="cols">
+      <div class="box"><div class="sec">ORDER TICKET <span class="muted">paper · auto bracket · pre-trade rule check</span></div>
+        <div class="form">
+          <label>Symbol<select id="t_sym">${Object.keys(S.universe).map((k) => `<option ${k === tSym ? "selected" : ""}>${k}</option>`).join("")}</select></label>
+          <label>Side<select id="t_side"><option>BUY</option><option>SELL</option></select></label>
+          <label>Type<select id="t_type"><option value="LIMIT">LIMIT</option><option value="MARKET">MARKET</option></select></label>
+          <label>Limit price<input id="t_price" type="number" inputmode="decimal" step="${S.universe[tSym]?.tick_size ?? 0.01}" value="${S.rows[tSym]?.last ?? ""}"></label>
+          <label>Qty<input id="t_qty" type="number" min="1" value="${pre ? pre.qty : 1}"></label>
+          <label>Stop (ticks)<input id="t_stop" type="number" min="1" value="${defStop}"></label>
+          <label>Target (ticks)<input id="t_target" type="number" min="1" value="${pre ? pre.target : defStop * 2}"></label>
+          <label>Risk % of buffer<input id="t_risk" type="number" min="1" max="100" value="20"></label>
+          <label>Flat by (New York)<input id="t_flat" type="time" value="16:10"></label>
+          <label>Route<select id="t_route"><option value="paper">PAPER</option><option value="live">LIVE (broker)</option></select></label>
+        </div>
+        <div class="row-actions"><label class="chk"><input type="checkbox" id="t_auto" ${pre ? "" : "checked"}> Auto stop &amp; target</label>
+          <button class="btn" data-act="size">SIZE IT</button><span id="sizeOut" class="muted"></span></div>
+        <div class="row-actions"><button class="btn amber" data-act="placeTicket" id="t_place">PLACE ORDER</button>
+          <button class="btn buy" data-act="order" data-side="BUY">BUY MKT</button><button class="btn sell" data-act="order" data-side="SELL">SELL MKT</button>
+          <span class="muted">Stop + target as OCO</span></div>
+        <div id="ticketMsg"></div>
+      </div>
+      <div class="box"><div id="bracketOut"></div></div></div>
+      <div class="cols">
+        <div class="box"><div class="sec">POSITIONS</div><div id="posTbl"></div><div class="sec">WORKING ORDERS</div><div id="workTbl"></div></div>
+        <div class="box"><div class="sec">TRADE LOG</div><div id="tradeTbl" class="scroll" style="max-height:220px"></div></div>
+      </div>
       <div class="box"><div class="sec">ACCOUNT RULES</div>
         <div class="form">
           <label>Preset<select id="preset">${Object.entries(presets).map(([k, p]) => `<option value="${k}" ${p.name === r.name ? "selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>
@@ -421,26 +446,9 @@ const VIEWS = {
         </div>
         <div class="row-actions"><button class="btn" data-act="loadPreset">LOAD PRESET</button><button class="btn amber" data-act="saveRules">APPLY CUSTOM RULES</button><button class="btn" data-act="resetProp">RESET ACCOUNT</button></div>
         <div class="notice">Presets are generic templates. Enter your firm's current rulebook numbers; firms change rules often.</div>
-      </div>
-      <div class="box"><div class="sec">ORDER TICKET <span class="muted">paper · pre-trade rule check</span></div>
-        <div class="form">
-          <label>Symbol<select id="t_sym">${Object.keys(S.universe).map((k) => `<option ${k === tSym ? "selected" : ""}>${k}</option>`).join("")}</select></label>
-          <label>Qty<input id="t_qty" type="number" min="1" value="${pre ? pre.qty : 1}"></label>
-          <label>Stop (ticks)<input id="t_stop" type="number" min="1" value="${defStop}"></label>
-          <label>Target (ticks)<input id="t_target" type="number" min="1" value="${pre ? pre.target : defStop * 2}"></label>
-          <label>Risk % of buffer<input id="t_risk" type="number" min="1" max="100" value="20"></label>
-          <label>Route<select id="t_route"><option value="paper">PAPER</option><option value="live">LIVE (broker)</option></select></label>
-        </div>
-        <div class="row-actions"><button class="btn" data-act="size">SIZE IT</button><span id="sizeOut" class="muted"></span></div>
-        <div class="row-actions"><button class="btn buy" data-act="order" data-side="BUY">BUY MKT</button><button class="btn sell" data-act="order" data-side="SELL">SELL MKT</button>
-          <span class="muted">Brackets: stop + target as OCO</span></div>
-        <div id="ticketMsg"></div>
-      </div></div>
-      <div class="cols">
-        <div class="box"><div class="sec">POSITIONS</div><div id="posTbl"></div><div class="sec">WORKING ORDERS</div><div id="workTbl"></div></div>
-        <div class="box"><div class="sec">TRADE LOG</div><div id="tradeTbl" class="scroll" style="max-height:220px"></div></div>
       </div>`;
     renderPropTables(st);
+    if (typeof ticketInit === "function") ticketInit(Boolean(pre));
   },
 
   async ALRT(v) {
@@ -557,8 +565,10 @@ async function refreshPropView() {
   renderPropTables(st);
 }
 async function sendOrder(side, opts = {}) {
+  const type = opts.type || "MARKET";
   const body = {
-    symbol: opts.symbol || $("#t_sym")?.value || S.sel, side,
+    symbol: opts.symbol || $("#t_sym")?.value || S.sel, side, type,
+    price: type === "MARKET" ? null : opts.price,
     qty: opts.qty || parseInt($("#t_qty")?.value || "1", 10),
     stop_ticks: opts.stop ?? (parseInt($("#t_stop")?.value || "0", 10) || null),
     target_ticks: opts.target ?? (parseInt($("#t_target")?.value || "0", 10) || null),
@@ -571,11 +581,13 @@ async function sendOrder(side, opts = {}) {
   try {
     const res = await api("/api/orders", { method: "POST", body });
     const o = res.order;
-    toast(`${side} ${body.qty} ${body.symbol} @ ${px(body.symbol, o.fill_price)}`, `Stop ${body.stop_ticks}t · target ${body.target_ticks}t · worst-case ${money(res.check.worst_case_loss)}`, "INFO");
+    const what = o.status === "FILLED" ? `@ ${px(body.symbol, o.fill_price)}` : `${type === "LIMIT" ? "LMT" : type} ${px(body.symbol, o.price)} · ${o.status.toLowerCase()}`;
+    toast(`${side} ${body.qty} ${body.symbol} ${what}`, `Stop ${body.stop_ticks}t · target ${body.target_ticks}t${o.status === "WORKING" ? " (attached when filled)" : ""} · worst-case ${money(res.check.worst_case_loss)}`, "INFO");
     if (msg) msg.innerHTML = res.check.warnings.map((w) => `<div class="notice">${esc(w)}</div>`).join("");
     refreshPropView();
   } catch (e) {
-    const reasons = e.data?.detail?.reasons || [e.message];
+    const d = e.data?.detail;
+    const reasons = d?.reasons?.length ? d.reasons : [d?.message || e.message];
     toast("ORDER REJECTED", reasons.join(" · "), "CRITICAL");
     if (msg) msg.innerHTML = reasons.map((w) => `<div class="notice danger">${esc(w)}</div>`).join("");
   }

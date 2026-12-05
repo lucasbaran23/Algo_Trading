@@ -54,7 +54,7 @@ Run the tests with `cd backend && python -m pytest -q`.
 | F3 | SUPPLY/DEMAND | Stocks vs 5-yr same-week average, deviation σ, weekly surprise vs the normal change |
 | F4 | FORECAST | 5d/20d targets, 1σ/2σ ranges, P(up), model components and the **walk-forward hit rate** |
 | F5 | SIGNAL MATRIX | Every factor × every market as a heat map |
-| F6 | PROP DESK | Rule editor and presets, drawdown/daily-loss/target meters, risk sizer, bracket order ticket, positions, trade log |
+| F6 | PROP DESK | Order ticket with the auto bracket (stop, target, size and past-session odds for your limit or market order), rule editor and presets, drawdown/daily-loss/target meters, positions, trade log |
 | F7 | ALERTS | Built-in triggers plus custom rules |
 | F8 | HELP | Commands and methodology |
 | F9 | BACKTEST LAB | Run, compare, optimise, walk-forward and Monte Carlo strategies, with a prop-evaluation simulator |
@@ -120,16 +120,27 @@ next to `feeds.fetch_live`.
 
 Every order passes a **pre-trade check**: contract cap, plus whether the stop-out loss would breach the
 drawdown buffer or the daily loss allowance. **Risk sizing** turns a stop in ticks and a "% of remaining
-buffer" into contracts. Alerts fire at 75% of the daily loss used, within 25% of the drawdown, on a breach,
+buffer" into contracts.
+
+The **order ticket** takes limit or market orders. Its **bracket planner** (`backend/app/risk/bracket.py`,
+[docs/BRACKET_PLANNER.md](docs/BRACKET_PLANNER.md)) fills in three things:
+- the stop: CHAMELEON's noise stop;
+- the target: 2R, shorter late in the session;
+- the size, under the account's rules.
+
+It also shows how the same order went at the same time of day in about a year of past sessions: fill rate, target
+first / stop first / still open, and the average result after costs against the no-edge figure. It is decision
+support, not a signal. Alerts fire at 75% of the daily loss used, within 25% of the drawdown, on a breach,
 and when the target is hit but the consistency rule fails.
 
 Brokers (`backend/app/prop/brokers.py`):
 
-* `PaperBroker`: works out of the box, with OCO stop/target brackets.
+* `PaperBroker`: works out of the box, with OCO stop/target brackets (attached when a limit or stop entry fills).
 * `TradovateAdapter` and `ProjectXAdapter`: REST skeletons written from the public API docs.
   **Not yet certified against live endpoints.** Test on demo credentials first.
 
-Live routing stays disabled until `LIVE_TRADING_ENABLED=true`. Presets are generic templates. Users must
+Live routing stays disabled until `LIVE_TRADING_ENABLED=true`. The adapters send the entry only, so a live
+order carrying a stop or target is refused rather than sent unprotected. Presets are generic templates. Users must
 enter their own firm's current rules.
 
 ## Day-Trade Insider (default screen)

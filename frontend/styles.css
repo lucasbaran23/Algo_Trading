@@ -463,3 +463,16 @@ label.opt { display: flex; gap: 4px; align-items: center; color: var(--ink-2); c
 .cop-left, .cop-chat { min-width: 0; }
 .cop-plan td, .cop-plan th { white-space: normal; vertical-align: top; }
 .cop-plan tr.cop-why td { font-family: inherit; font-size: 11.5px; padding-top: 0; border-top: none; }
+
+/* Order ticket: auto bracket */
+.chk { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-size: 12px; cursor: pointer; }
+.form label.off { opacity: .45; }
+#bracketOut.stale { opacity: .55; transition: opacity .15s; }
+.bk-tbl tbody tr { cursor: pointer; }
+.bk-tbl td .muted { font-size: 10.5px; }
+.bk-notes { font-size: 11.5px; line-height: 1.45; }
+.bk-notes p { margin: 4px 0; white-space: normal; }
+.bk-tiles .tile small { display: block; margin: 1px 0 0; font-weight: 500; color: var(--ink-2); }
+.bk-tbl th, .bk-tbl td { padding-left: 4px; padding-right: 4px; }
+.bk-legend { font-size: 11px; margin: 4px 0 6px; white-space: normal; }
+.bk-clock { margin: 2px 0 6px; }
